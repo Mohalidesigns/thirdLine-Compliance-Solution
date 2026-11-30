@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,14 +27,9 @@ public class RequirementSeedService {
 
     public record Result(int requirements, int requirementControlLinks) {}
 
-    /**
-     * Seeds the requirements of freshly created tenant obligations. {@code platformToTenant}
-     * translates platform obligation ids to this tenant's ids; controls are resolved by their
-     * toolkit control number. Idempotent: a requirement already present for (obligation, ordinal)
-     * is left untouched, so a tenant's edits survive a re-seed.
-     */
     public Result seed(List<PlatformRegulationSeed.ObligationItem> items,
-                       Map<Long, Long> platformToTenant) {
+                       Map<Long, Long> platformToTenant,
+                       Map<Long, List<Integer>> controlsByObligation) {
         if (items == null || items.isEmpty()) return new Result(0, 0);
 
         Set<String> wantedNumbers = new HashSet<>();
@@ -68,9 +64,15 @@ public class RequirementSeedService {
                     .text(r.getText().trim())
                     .build());
                 newRequirements++;
+                List<Integer> ownLinks = new ArrayList<>();
                 for (String number : orEmpty(r.getControlNumbers())) {
                     Integer controlId = controlIdByNumber.get(number);
-                    if (controlId == null) continue;
+                    if (controlId != null && !ownLinks.contains(controlId)) ownLinks.add(controlId);
+                }
+                if (ownLinks.isEmpty()) {
+                    ownLinks = controlsByObligation.getOrDefault(tenantId, List.of());
+                }
+                for (Integer controlId : ownLinks) {
                     requirementControls.save(new RequirementControl(saved.getRequirementId(), controlId));
                     links++;
                 }

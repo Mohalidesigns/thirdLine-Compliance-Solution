@@ -3,6 +3,7 @@ package com.atheris.compliance.tenant.backend.modules.users.dto;
 import lombok.Builder;
 import lombok.Data;
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @Builder
@@ -13,6 +14,7 @@ public class UserDto {
     private String jobTitle;
     private String department;
     private String role;
+    private String scope;
     private Integer managerUserId;
     private String managerName;
     private Boolean isActive;
@@ -21,4 +23,6 @@ public class UserDto {
     private Boolean isBreakGlass;
     private Instant lastLoginAt;
     private Instant invitedAt;
+    @Builder.Default
+    private Map<String, String> screenAccess = Map.of();
 }

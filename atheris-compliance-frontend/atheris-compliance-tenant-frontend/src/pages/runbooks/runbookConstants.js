@@ -62,7 +62,7 @@ export const SECTION_TYPES = [
 ];
 
 export const COMMAND_LANGS = ['bash', 'powershell', 'sql', 'finacle', 'ui', 'api', 'none'];
-export const STEP_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'AUDITOR', 'IT_OPS', 'DPO', 'CISO', 'CUSTOM'];
+export const STEP_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'VIEWER', 'DEPARTMENT_AUDIT', 'UNIT_AUDIT', 'DPO', 'CISO', 'CUSTOM'];
 export const EVIDENCE_TYPES = [
   'SCREENSHOT', 'LOG_FILE', 'QUERY_OUTPUT', 'TICKET_REF', 'ATTESTATION', 'DOCUMENT',
   'CONFIG_EXPORT', 'EMAIL', 'SIGNED_FORM',
@@ -93,8 +93,8 @@ export const TRIGGER_TYPES = ['MANUAL', 'SCHEDULED', 'INCIDENT', 'FINDING', 'REV
 // Role groups (permission matrix, runbook spec §10).
 export const AUTHOR_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN'];
 export const APPROVER_ROLES = ['CCO', 'TENANT_ADMIN'];
-export const EXECUTOR_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'IT_OPS'];
-export const PACK_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'AUDITOR'];
+export const EXECUTOR_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'DEPARTMENT_VIEW', 'UNIT_VIEW'];
+export const PACK_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN', 'VIEWER', 'DEPARTMENT_AUDIT', 'UNIT_AUDIT'];
 
 export const label = (list, value) =>
   (list.find((x) => (x.value ?? x) === value)?.label) ?? (value ? String(value).replace(/_/g, ' ') : '–');

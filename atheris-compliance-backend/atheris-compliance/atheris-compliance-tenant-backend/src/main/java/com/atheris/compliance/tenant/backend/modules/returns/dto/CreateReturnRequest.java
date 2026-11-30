@@ -31,4 +31,5 @@ public class CreateReturnRequest {
     private java.util.List<String> responsiblePersons;
     private java.util.List<Integer> responsibleStakeholderIds;
     private Long escalationPolicyId;
+    private Boolean active;
 }

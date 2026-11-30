@@ -7,14 +7,10 @@ final class RunbookRoles {
 
     private RunbookRoles() {}
 
-    static final String ALL = "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN
-        + "','" + AppRole.AUDITOR + "','" + AppRole.IT_OPS + "')";
-    static final String AUTHORS = "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')";
-    static final String APPROVERS = AppRole.RUNBOOK_APPROVERS;
-    static final String EXECUTORS = "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN
-        + "','" + AppRole.IT_OPS + "')";
-    static final String PACK = "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN
-        + "','" + AppRole.AUDITOR + "')";
-    static final String SIGNERS = "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN
-        + "','" + AppRole.AUDITOR + "','" + AppRole.IT_OPS + "')";
+    static final String ALL = "isAuthenticated()";
+    static final String AUTHORS = AppRole.WRITE_RUNBOOKS;
+    static final String APPROVERS = "hasAnyRole('" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')";
+    static final String EXECUTORS = AppRole.WRITE_RUNBOOKS;
+    static final String PACK = "isAuthenticated()";
+    static final String SIGNERS = AppRole.WRITE_RUNBOOKS;
 }

@@ -22,6 +22,7 @@ const EMPTY = {
   level1Person: null, level1AfterValue: 3, level1AfterUnit: 'DAYS',
   level2Person: null, level2AfterValue: 7, level2AfterUnit: 'DAYS',
   linkedObligationIds: [],
+  active: 'Active',
 };
 
 const CYCLES = ['Daily', 'Weekly', 'Monthly', 'Quarterly', 'Semi-Annual', 'Annual', 'Biennial'];
@@ -127,6 +128,7 @@ export default function CreateReturnDialog({ open, onClose, onSaved, onSnackbar,
     setError('');
     try {
       const body = { ...form };
+      body.active = form.active === 'Active';
       delete body.linkedObligationIds;
       ['ownerEmail', 'ownerName', 'ownerUserId',
         'level1Person', 'level1AfterValue', 'level1AfterUnit',
@@ -213,6 +215,13 @@ export default function CreateReturnDialog({ open, onClose, onSaved, onSnackbar,
         <Field label="Return Name *">
           <TextField fullWidth size="small" required value={form.returnName}
             onChange={e => set('returnName', e.target.value)} />
+        </Field>
+        <Field label="Status">
+          <TextField select fullWidth size="small" value={form.active}
+            onChange={e => set('active', e.target.value)}>
+            <MenuItem value="Active">Active</MenuItem>
+            <MenuItem value="Inactive">Inactive</MenuItem>
+          </TextField>
         </Field>
         {groundedByObligation ? (
           <Field label="Grounding">

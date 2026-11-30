@@ -29,13 +29,13 @@ public class ControlTestController {
     }
 
     @GetMapping("/api/v1/control-tests/{testId}")
-    @PreAuthorize("hasAnyRole(" + AppRole.CONTROL_REVIEWERS + ")")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<ControlTestResult> testDetail(@PathVariable Long testId) {
         return ResponseEntity.ok(service.getTest(testId));
     }
 
     @PostMapping(value = "/api/v1/controls/{id}/tests", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
     public ResponseEntity<ControlTestResult> recordTest(
             @PathVariable Integer id,
             @Valid @ModelAttribute RecordTestRequest req,
@@ -47,7 +47,7 @@ public class ControlTestController {
 
     /** Email the responsible person (tester) the deterministic link to record this control's test result. */
     @PostMapping("/api/v1/controls/{id}/send-test-link")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlTestLinkSentResponse> sendTestLink(
             @PathVariable Integer id,
             @AuthenticationPrincipal User u) {
@@ -55,7 +55,7 @@ public class ControlTestController {
     }
 
     @PutMapping("/api/v1/controls/{id}/tests/{testId}/review")
-    @PreAuthorize("hasAnyRole(" + AppRole.CONTROL_REVIEWERS + ")")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<ControlTestResult> reviewTest(
             @PathVariable Integer id,
             @PathVariable Long testId,
@@ -73,7 +73,7 @@ public class ControlTestController {
     }
 
     @GetMapping("/api/v1/tests/pending-review")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<List<ControlTestResult>> pendingReview() {
         return ResponseEntity.ok(service.getPendingReview());
     }

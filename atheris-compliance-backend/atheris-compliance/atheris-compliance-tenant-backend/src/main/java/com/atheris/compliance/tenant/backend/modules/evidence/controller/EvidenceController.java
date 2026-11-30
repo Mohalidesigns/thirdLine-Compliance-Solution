@@ -75,7 +75,7 @@ public class EvidenceController {
     }
 
     @PostMapping("/upload")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_EVIDENCE)
     public ResponseEntity<EvidenceFile> upload(
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String sourceType,

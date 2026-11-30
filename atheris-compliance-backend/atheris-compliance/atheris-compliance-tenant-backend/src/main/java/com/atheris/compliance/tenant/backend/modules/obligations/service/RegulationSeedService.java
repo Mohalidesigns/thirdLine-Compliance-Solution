@@ -162,6 +162,7 @@ public class RegulationSeedService {
                     .recurringDeadlineType(o.getRecurringDeadlineType())
                     .effectiveDate(effDate)
                     .status("active")
+                    .active(false)
                     .source("seeded")
                     .riskDescription(o.getRiskDescription())
                     .inherentLikelihood(o.getInherentLikelihood())
@@ -218,7 +219,7 @@ public class RegulationSeedService {
                     .responsiblePersons(r.getResponsiblePerson() != null && !r.getResponsiblePerson().isBlank() ? List.of(r.getResponsiblePerson()) : List.of())
                     .responsibleUnit(r.getResponsibleUnit())
                     .responsiblePerson(r.getResponsiblePerson())
-                    .status(com.atheris.compliance.tenant.backend.modules.returns.entity.RegulatoryReturnStatus.ACTIVE)
+                    .status(com.atheris.compliance.tenant.backend.modules.returns.entity.RegulatoryReturnStatus.INACTIVE)
                     .build());
                 List<Obligation> toLink = createdObligations.isEmpty()
                     ? obligationRepo.findByInstrumentId(instrumentId)
@@ -302,7 +303,7 @@ public class RegulationSeedService {
 
         if (!createdObligations.isEmpty()) {
             Map<Long, Long> requirementLinks = SeedLinks.platformToTenant(bundle.getObligations(), createdObligations);
-            requirementSeed.seed(bundle.getObligations(), requirementLinks);
+            requirementSeed.seed(bundle.getObligations(), requirementLinks, controlsByObligation);
         }
 
         log.debug("Seeded instrument {} ({}): {} obligations, {} sanctions, returns {}, controls {}",

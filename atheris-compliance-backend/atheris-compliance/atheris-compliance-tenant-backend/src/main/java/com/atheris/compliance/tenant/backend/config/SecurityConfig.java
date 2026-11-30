@@ -3,6 +3,7 @@ package com.atheris.compliance.tenant.backend.config;
 import com.atheris.compliance.tenant.backend.modules.auth.filter.JwtAuthFilter;
 import com.atheris.compliance.tenant.backend.modules.cors.repository.CorsWhitelistRepository;
 import com.atheris.compliance.tenant.backend.modules.license.filter.LicenseFilter;
+import com.atheris.compliance.tenant.backend.modules.users.filter.ScreenAccessFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,7 @@ import java.io.IOException;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final ScreenAccessFilter screenAccessFilter;
     private final LicenseFilter licenseFilter;
     private final CorsWhitelistRepository corsRepo;
 
@@ -57,6 +59,7 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, ex) ->
                     writeJson(res, HttpServletResponse.SC_FORBIDDEN, FORBIDDEN_BODY)))
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(screenAccessFilter, JwtAuthFilter.class)
             .addFilterAfter(licenseFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

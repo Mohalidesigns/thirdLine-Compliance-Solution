@@ -63,7 +63,7 @@ public class ControlController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlDto> create(
             @Valid @RequestBody CreateControlRequest req,
             @AuthenticationPrincipal User u) {
@@ -71,13 +71,13 @@ public class ControlController {
     }
 
     @GetMapping("/{id}/escalation")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlEscalationResponse> resolveEscalation(@PathVariable Integer id) {
         return ResponseEntity.ok(service.resolveEscalation(id));
     }
 
     @PutMapping("/{id}/escalation")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlDto> updateEscalation(
             @PathVariable Integer id,
             @RequestBody ControlEscalationRequest req,
@@ -86,7 +86,7 @@ public class ControlController {
     }
 
     @PutMapping("/{id}/tester")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlDto> assignTester(
             @PathVariable Integer id,
             @RequestBody AssignTesterRequest req,
@@ -95,11 +95,19 @@ public class ControlController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlDto> update(
             @PathVariable Integer id,
             @RequestBody CreateControlRequest req,
             @AuthenticationPrincipal User u) {
         return ResponseEntity.ok(service.update(id, req, u.getUserId()));
+    }
+
+    @PostMapping("/bulk-activation")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
+    public ResponseEntity<java.util.Map<String, Integer>> bulkActivation(
+            @RequestBody com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(java.util.Map.of("changed", service.bulkActivation(req, u.getUserId())));
     }
 }

@@ -30,6 +30,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final LdapAuthService ldapAuth;
     private final com.atheris.compliance.tenant.backend.modules.audit.service.AuditService audit;
+    private final com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService screenAccessService;
 
     private static final int INVITE_EXPIRY_HOURS = 72;
     private static final int RESET_EXPIRY_HOURS = 1;
@@ -55,6 +56,7 @@ public class AuthService {
             .fullName(u.getFullName())
             .role(u.getRole())
             .tokenValid(true)
+            .requiresPassword(!ldapAuth.isLdapEnabled() || Boolean.TRUE.equals(u.getIsBreakGlass()))
             .build();
     }
 
@@ -94,7 +96,7 @@ public class AuthService {
         if (!user.getIsActive()) {
             throw LoginFailedException.blocked("Account deactivated");
         }
-        if (STATUS_PENDING.equals(user.getInviteStatus())) {
+        if (STATUS_PENDING.equals(user.getInviteStatus()) && usesLocalPassword(user)) {
             throw LoginFailedException.blocked("Please accept your invite first");
         }
         if (user.getLockedUntil() != null && Instant.now().isBefore(user.getLockedUntil())) {
@@ -107,6 +109,12 @@ public class AuthService {
             verifyDirectoryPassword(user, req.getPassword());
         }
 
+        if (STATUS_PENDING.equals(user.getInviteStatus())) {
+            user.setInviteStatus(STATUS_ACTIVE);
+            user.setEmailVerified(true);
+            audit.log(user.getUserId(), "user_invite_accepted", "user", user.getUserId().longValue(),
+                java.util.Map.of());
+        }
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         user.setLastLoginAt(Instant.now());
@@ -259,6 +267,8 @@ public class AuthService {
                 .email(u.getEmail())
                 .fullName(u.getFullName())
                 .role(u.getRole())
+                .scope(u.getScope())
+                .screenAccess(screenAccessService.effectiveKeys(u))
                 .build())
             .build();
     }

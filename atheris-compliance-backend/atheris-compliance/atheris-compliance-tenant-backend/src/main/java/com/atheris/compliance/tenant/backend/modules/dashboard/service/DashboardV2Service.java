@@ -68,6 +68,15 @@ public class DashboardV2Service {
                 (a, b) -> a));
     }
 
+    private List<ObligationClassification> applicableActive() {
+        java.util.Set<Long> activeIds = obligationRepo.findAll().stream().filter(Obligation::isActive)
+            .map(Obligation::getObligationId).collect(Collectors.toSet());
+        return obligations.findAll().stream()
+            .filter(c -> "applicable".equals(c.getApplicability()))
+            .filter(c -> activeIds.contains(c.getObligationId()))
+            .toList();
+    }
+
     private Map<Long, Boolean> coverageGapByObligation(Collection<ObligationClassification> all) {
         List<Long> ids = all.stream().map(ObligationClassification::getObligationId)
             .filter(Objects::nonNull).distinct().toList();
@@ -323,9 +332,7 @@ public class DashboardV2Service {
         Map<String, Integer> bands = config.getBandThresholds() != null
             ? config.getBandThresholds() : Map.of();
 
-        List<ObligationClassification> all = obligations.findAll().stream()
-            .filter(c -> "applicable".equals(c.getApplicability()))
-            .toList();
+        List<ObligationClassification> all = applicableActive();
 
         boolean residualView = "residual".equals(view);
         Map<Long, com.atheris.compliance.tenant.backend.modules.obligations.service.ObligationResidual.Result> residual =
@@ -529,9 +536,7 @@ public class DashboardV2Service {
     // ------------------------------------------------------------------ control coverage
 
     public ControlCoverageDto getControlCoverageByAreaOfFocus() {
-        List<ObligationClassification> all = obligations.findAll().stream()
-            .filter(c -> "applicable".equals(c.getApplicability()))
-            .toList();
+        List<ObligationClassification> all = applicableActive();
         Map<Long, String> aofMap = buildAreaOfFocusMap();
 
         Map<Long, Boolean> gapMap = coverageGapByObligation(all);
@@ -548,9 +553,7 @@ public class DashboardV2Service {
     }
 
     public ControlCoverageDto getControlCoverageByDepartment() {
-        List<ObligationClassification> all = obligations.findAll().stream()
-            .filter(c -> "applicable".equals(c.getApplicability()))
-            .toList();
+        List<ObligationClassification> all = applicableActive();
 
         Map<Long, Boolean> gapMap = coverageGapByObligation(all);
         Map<String, ControlCoverageDto.CoverageRow> map = new LinkedHashMap<>();
@@ -567,9 +570,7 @@ public class DashboardV2Service {
     }
 
     public ControlCoverageDto getControlCoverageByAct() {
-        List<ObligationClassification> all = obligations.findAll().stream()
-            .filter(c -> "applicable".equals(c.getApplicability()))
-            .toList();
+        List<ObligationClassification> all = applicableActive();
         Map<Long, String> actMap = buildActMap();
 
         Map<Long, Boolean> gapMap = coverageGapByObligation(all);
@@ -622,9 +623,7 @@ public class DashboardV2Service {
     }
 
     public RiskProfileDto getRiskProfile() {
-        List<ObligationClassification> all = obligations.findAll().stream()
-            .filter(c -> "applicable".equals(c.getApplicability()))
-            .toList();
+        List<ObligationClassification> all = applicableActive();
         Map<Long, String> aofMap = buildAreaOfFocusMap();
         Map<Long, String> actMap = buildActMap();
 

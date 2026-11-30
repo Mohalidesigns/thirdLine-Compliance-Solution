@@ -21,4 +21,5 @@ public class ObligationRequest {
     private List<Integer> linkedControlIds;
     private List<String> obligationTexts;
     private String changeReason;
+    private Boolean active;
 }

@@ -334,6 +334,8 @@ export const api = {
     login: (email, password) => request('/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password }),
     }),
+    validateInvite: (token, opts = {}) => request(`/auth/invite/validate?token=${encodeURIComponent(token)}`, { signal: opts.signal }),
+    acceptInvite: (data) => request('/auth/invite/accept', { method: 'POST', body: JSON.stringify(data) }),
   },
   onboarding: {
     status: (opts = {}) => request('/onboarding/status', opts),
@@ -450,6 +452,10 @@ export const api = {
     detail: (id) => request(`/obligations/${id}/detail`),
     history: (id) => request(`/obligations/${id}/history`),
     riskTypes: (opts = {}) => request('/obligations/risk-types', { signal: opts.signal }),
+    setActive: (obligationId, active) => request(`/obligations/${obligationId}/active?active=${active}`, { method: 'PUT' }),
+    bulkActivation: (active, ids) => request('/obligations/bulk-activation', {
+      method: 'POST', body: JSON.stringify({ active, ids }),
+    }),
   },
   requirements: {
     forObligation: (obligationId, opts = {}) =>
@@ -535,6 +541,9 @@ export const api = {
     // Email the control's responsible person (tester) the deterministic link to record the test result.
     sendTestLink: (id) => request(`/controls/${id}/send-test-link`, { method: 'POST' }),
     pendingReviewTests: (opts = {}) => request('/tests/pending-review', { signal: opts.signal }),
+    bulkActivation: (active, ids) => request('/controls/bulk-activation', {
+      method: 'POST', body: JSON.stringify({ active, ids }),
+    }),
   },
   tasks: {
     mine: (opts = {}) => request('/tasks', { signal: opts.signal }),
@@ -572,6 +581,10 @@ export const api = {
     create: (data) => request('/returns', { method: 'POST', body: JSON.stringify(data) }),
     // Delete a return and its undisturbed periods/links (CCO, TENANT_ADMIN). 409 if a period has work.
     remove: (returnId) => request(`/returns/${returnId}`, { method: 'DELETE' }),
+    setActive: (returnId, active) => request(`/returns/${returnId}/active?active=${active}`, { method: 'PUT' }),
+    bulkActivation: (active, ids) => request('/returns/bulk-activation', {
+      method: 'POST', body: JSON.stringify({ active, ids }),
+    }),
     linkObligations: (returnId, linkedObligationIds) => request(`/returns/${returnId}/obligations`, {
       method: 'PUT', body: JSON.stringify({ linkedObligationIds }),
     }),
@@ -999,6 +1012,17 @@ export const api = {
     updateManager: (id, managerUserId) => request(`/users/${id}/manager`, {
       method: 'PUT', body: JSON.stringify({ managerUserId }),
     }),
+    permissions: (id, opts = {}) => request(`/users/${id}/permissions`, { signal: opts.signal }),
+    updatePermissions: (id, data) => request(`/users/${id}/permissions`, {
+      method: 'PUT', body: JSON.stringify(data),
+    }),
+  },
+  rbac: {
+    catalog: (opts = {}) => request('/rbac/catalog', { signal: opts.signal }),
+    roles: (opts = {}) => request('/rbac/roles', { signal: opts.signal }),
+    createRole: (data) => request('/rbac/roles', { method: 'POST', body: JSON.stringify(data) }),
+    updateRole: (id, data) => request(`/rbac/roles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteRole: (id) => request(`/rbac/roles/${id}`, { method: 'DELETE' }),
   },
   ldap: {
     // Directory search for the person picker. Returns { enabled, users:[{email, fullName}] }.

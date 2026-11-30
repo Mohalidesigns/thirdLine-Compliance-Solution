@@ -33,6 +33,24 @@ public class ReturnController {
         return ResponseEntity.ok(service.listActive());
     }
 
+    @PutMapping("/{returnId}/active")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
+    public ResponseEntity<Void> setActive(
+            @PathVariable Long returnId,
+            @RequestParam boolean active,
+            @AuthenticationPrincipal User u) {
+        service.setActive(returnId, active, u.getUserId());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/bulk-activation")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
+    public ResponseEntity<java.util.Map<String, Integer>> bulkActivation(
+            @RequestBody com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(java.util.Map.of("changed", service.bulkActivation(req, u.getUserId())));
+    }
+
     @GetMapping("/calendar")
     public ResponseEntity<Page<ReturnInstanceItem>> calendar(
             @RequestParam(required = false) String period,
@@ -61,8 +79,9 @@ public class ReturnController {
             @RequestParam(required = false) Integer teamId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueTo,
+            @RequestParam(required = false) Boolean active,
             Pageable p) {
-        return ResponseEntity.ok(service.getRegister(q, frequency, regulator, act, frequencyType, responsibleUnit, actId, status, unlinked, departmentId, teamId, dueFrom, dueTo, p));
+        return ResponseEntity.ok(service.getRegister(q, frequency, regulator, act, frequencyType, responsibleUnit, actId, status, unlinked, departmentId, teamId, dueFrom, dueTo, active, p));
     }
 
     @GetMapping("/stats")
@@ -82,7 +101,7 @@ public class ReturnController {
     }
 
     @PutMapping("/instances/{id}/advance")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
     public ResponseEntity<Void> advance(
             @PathVariable Long id,
             @Valid @RequestBody AdvanceStageRequest req,
@@ -92,7 +111,7 @@ public class ReturnController {
     }
 
     @PutMapping(value = "/instances/{id}/submit-draft", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
     public ResponseEntity<ReturnInstanceDetailResponse> submitDraft(
             @PathVariable Long id,
             @RequestParam(value = "evidenceName", required = false) String evidenceName,
@@ -104,7 +123,7 @@ public class ReturnController {
     }
 
     @PostMapping(value = "/instances/{id}/proof-of-filing", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
     public ResponseEntity<ReturnInstanceDetailResponse> proofOfFiling(
             @PathVariable Long id,
             @RequestParam(value = "evidenceName", required = false) String evidenceName,
@@ -115,7 +134,7 @@ public class ReturnController {
     }
 
     @PutMapping("/instances/{id}/data-review")
-    @PreAuthorize("hasAnyRole(" + AppRole.RETURN_REVIEWERS + ")")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<ReturnInstanceDetailResponse> dataReview(
             @PathVariable Long id,
             @RequestBody ReviewFilingRequest req,
@@ -125,7 +144,7 @@ public class ReturnController {
     }
 
     @PutMapping("/instances/{id}/review")
-    @PreAuthorize("hasAnyRole(" + AppRole.RETURN_REVIEWERS + ")")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<ReturnInstanceDetailResponse> review(
             @PathVariable Long id,
             @RequestBody ReviewFilingRequest req,
@@ -135,7 +154,7 @@ public class ReturnController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<Long> create(
             @Valid @RequestBody CreateReturnRequest req,
             @AuthenticationPrincipal User u) {
@@ -145,7 +164,7 @@ public class ReturnController {
 
     /** Edits a return's responsible person(s) and owner (analyst, CC'd on reminders). */
     @PutMapping("/{returnId}")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnRegisterItem> update(
             @PathVariable Long returnId,
             @RequestBody UpdateReturnRequest req,
@@ -154,14 +173,14 @@ public class ReturnController {
     }
 
     @GetMapping("/{returnId}/escalation")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnEscalationResponse> resolveEscalation(@PathVariable Long returnId) {
         return ResponseEntity.ok(service.resolveEscalation(returnId));
     }
 
     /** Sets the return's escalation contact + reminder cadence (stored on a per-return policy). */
     @PutMapping("/{returnId}/escalation")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnRegisterItem> updateEscalation(
             @PathVariable Long returnId,
             @RequestBody UpdateReturnEscalationRequest req,
@@ -171,7 +190,7 @@ public class ReturnController {
 
     /** Sets the frequency and due-date rule; regenerates untouched periods. Returns the updated register row. */
     @PutMapping("/{returnId}/schedule")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnRegisterItem> updateSchedule(
             @PathVariable Long returnId,
             @RequestBody UpdateScheduleRequest req,
@@ -189,7 +208,7 @@ public class ReturnController {
     }
 
     @PutMapping("/{returnId}/event-trigger")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnRegisterItem> configureEventTrigger(
             @PathVariable Long returnId,
             @Valid @RequestBody ConfigureEventTriggerRequest req,
@@ -198,7 +217,7 @@ public class ReturnController {
     }
 
     @PostMapping("/{returnId}/events")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnEventFilingItem> recordEvent(
             @PathVariable Long returnId,
             @Valid @RequestBody RecordReturnEventRequest req,
@@ -207,7 +226,7 @@ public class ReturnController {
     }
 
     @PostMapping(value = "/{returnId}/events/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<ReturnEventFilingItem> recordEventWithEvidence(
             @PathVariable Long returnId,
             @RequestPart("event") @Valid RecordReturnEventRequest req,
@@ -217,19 +236,19 @@ public class ReturnController {
     }
 
     @GetMapping("/{returnId}/events")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "','" + AppRole.AUDITOR + "')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ReturnEventFilingItem>> eventFilings(@PathVariable Long returnId) {
         return ResponseEntity.ok(returnEvents.list(returnId));
     }
 
     @GetMapping("/{returnId}/obligations")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<List<LinkedObligationItem>> linkedObligations(@PathVariable Long returnId) {
         return ResponseEntity.ok(service.linkedObligations(returnId));
     }
 
     @PutMapping("/{returnId}/obligations")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<Void> linkObligations(
             @PathVariable Long returnId,
             @RequestBody LinkObligationsRequest req,
@@ -239,7 +258,7 @@ public class ReturnController {
     }
 
     @PostMapping("/{returnId}/send-filing-link")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<FilingLinkSentResponse> sendFilingLink(
             @PathVariable Long returnId,
             @AuthenticationPrincipal User u) {

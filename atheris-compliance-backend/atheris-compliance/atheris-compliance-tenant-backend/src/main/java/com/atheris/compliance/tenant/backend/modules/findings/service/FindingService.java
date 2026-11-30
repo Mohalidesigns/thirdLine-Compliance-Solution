@@ -46,6 +46,7 @@ public class FindingService {
 
     private final FindingRepository repo;
     private final OwnerRepository ownerRepo;
+    private final com.atheris.compliance.tenant.backend.modules.users.service.ScopeService scopeService;
     private final ControlRepository controlRepo;
     private final ControlTestResultRepository controlTestRepo;
     private final ObligationClassificationRepository obligationClassificationRepo;
@@ -364,6 +365,7 @@ public class FindingService {
     @Transactional
     public Finding submitRemediation(Long id, String notes, List<MultipartFile> files, String evidenceName, Integer userId) throws Exception {
         Finding f = findById(id);
+        scopeService.requireInScope(userId, f.getAssignedDepartmentId(), f.getAssignedTeamId());
         if (!WorkflowStatus.FINDING_IN_REMEDIATION.equals(f.getStatus())
                 && !WorkflowStatus.FINDING_OPEN.equals(f.getStatus())) {
             throw ApiException.conflict("invalid_transition",
@@ -414,7 +416,7 @@ public class FindingService {
                 .map(o -> o.getEmail()).filter(e -> e != null && !e.isBlank()).ifPresent(cc::add);
         }
         String findingsReviewLink = "/findings/" + id + "/review";
-        for (String role : java.util.List.of(AppRole.ANALYST, AppRole.CCO, AppRole.FINDINGS_REVIEW)) {
+        for (String role : java.util.List.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN)) {
             notifications.notifyRoleEmailed(role, NotificationConstants.CATEGORY_FINDINGS,
                 NotificationConstants.SEVERITY_MEDIUM, summary, findingsReviewLink,
                 rendered.subject() != null ? rendered.subject() : "Remediation submitted — review required",

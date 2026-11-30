@@ -50,7 +50,7 @@ public class FindingController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_FINDINGS)
     public ResponseEntity<FindingRaisedResponse> raise(
             @Valid @RequestBody RaiseFindingRequest req,
             @AuthenticationPrincipal User u) {
@@ -59,7 +59,7 @@ public class FindingController {
     }
 
     @PutMapping("/{id}/assign")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_FINDINGS)
     public ResponseEntity<FindingDetailResponse> assign(
             @PathVariable Long id,
             @Valid @RequestBody RaiseRemediationRequest req,
@@ -69,7 +69,7 @@ public class FindingController {
     }
 
     @PutMapping(value = "/{id}/remediate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
     public ResponseEntity<FindingDetailResponse> remediate(
             @PathVariable Long id,
             @RequestParam(value = "evidenceName", required = false) String evidenceName,
@@ -81,7 +81,7 @@ public class FindingController {
     }
 
     @PutMapping("/{id}/link-control")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_FINDINGS)
     public ResponseEntity<FindingDetailResponse> linkControl(
             @PathVariable Long id,
             @RequestParam Integer controlId,
@@ -91,7 +91,7 @@ public class FindingController {
     }
 
     @PutMapping("/{id}/close-gap")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_FINDINGS)
     public ResponseEntity<FindingDetailResponse> closeGap(
             @PathVariable Long id,
             @AuthenticationPrincipal User u) {
@@ -100,7 +100,7 @@ public class FindingController {
     }
 
     @PutMapping("/{id}/review")
-    @PreAuthorize("hasAnyRole(" + AppRole.FINDING_REVIEWERS + ")")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<FindingDetailResponse> review(
             @PathVariable Long id,
             @RequestParam String decision,

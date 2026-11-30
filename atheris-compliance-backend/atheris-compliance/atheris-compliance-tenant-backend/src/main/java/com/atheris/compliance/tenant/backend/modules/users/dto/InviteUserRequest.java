@@ -10,5 +10,7 @@ public class InviteUserRequest {
     @NotBlank private String fullName;
     private String jobTitle;
     private String department;
+    private Integer departmentId;
+    private Integer teamId;
     @NotBlank private String role;
 }

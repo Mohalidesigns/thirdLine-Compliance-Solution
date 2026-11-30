@@ -141,6 +141,7 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
   const [escalation, setEscalation] = useState(null);
   const [levelCount, setLevelCount] = useState(1);
   const [policyChoice, setPolicyChoice] = useState(CUSTOM);
+  const [active, setActive] = useState(item?.active ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -177,6 +178,7 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
     setTab(canEditSchedule ? 0 : 1);
     setSchedule(initialSchedule(item));
     setPeople(initialResponsibility(item));
+    setActive(item?.active ?? true);
     setError('');
   }, [open, item, canEditSchedule]);
 
@@ -240,6 +242,7 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
           ? { email: item.returnOwnerEmail, fullName: item.returnOwnerName || 'Compliance Team' }
           : null));
     const peopleChanged = JSON.stringify(peopleBody) !== JSON.stringify(peopleBefore);
+    const activeChanged = active !== (item?.active ?? true);
     if (peopleChanged && !peopleBody.responsiblePersons.length) {
       setError('Select at least one responsible person.');
       setTab(RESPONSIBILITY_TAB);
@@ -270,6 +273,9 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
       } else {
         await api.returns.updateEscalationPolicy(returnId, Number(policyChoice));
       }
+      if (activeChanged) {
+        await api.returns.setActive(returnId, active);
+      }
       queryClient.invalidateQueries({ queryKey: ['returns'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -287,6 +293,11 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
       <DialogTitle>Edit return</DialogTitle>
       <DialogContent sx={{ '&&': { pt: 1 } }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <TextField select fullWidth size="small" label="Status" value={active ? 'Active' : 'Inactive'}
+          onChange={e => setActive(e.target.value === 'Active')} sx={{ mb: 2 }}>
+          <MenuItem value="Active">Active</MenuItem>
+          <MenuItem value="Inactive">Inactive</MenuItem>
+        </TextField>
         {canEditSchedule && (
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
             <Tab label="Schedule" />

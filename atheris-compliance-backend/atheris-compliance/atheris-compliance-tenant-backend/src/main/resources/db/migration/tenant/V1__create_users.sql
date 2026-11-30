@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     department             VARCHAR(255),
     password_hash          VARCHAR(255),
     role                   VARCHAR(50) NOT NULL,
+    scope                  VARCHAR(20) DEFAULT 'ORGANISATION',
     manager_user_id        INT,
     is_active              BOOLEAN DEFAULT true,
     email_verified         BOOLEAN DEFAULT false,

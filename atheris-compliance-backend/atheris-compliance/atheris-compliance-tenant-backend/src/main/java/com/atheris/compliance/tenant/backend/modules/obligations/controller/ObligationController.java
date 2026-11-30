@@ -44,10 +44,11 @@ public class ObligationController {
             @RequestParam(required = false) String cells,
             @RequestParam(required = false) String riskView,
             @RequestParam(required = false) Integer departmentId,
+            @RequestParam(required = false) Boolean active,
             Pageable p) {
         return ResponseEntity.ok(service.getRegisterList(
             q, risk, regulator, areaOfFocus, owner, status, noControl, instrumentId, act, hasReturns,
-            state, cells, riskView, departmentId, p));
+            state, cells, riskView, departmentId, active, p));
     }
 
     @GetMapping("/stats")
@@ -56,7 +57,7 @@ public class ObligationController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<ObligationRegisterItem> create(
             @Valid @RequestBody ObligationRequest req,
             @AuthenticationPrincipal User u) {
@@ -64,7 +65,7 @@ public class ObligationController {
     }
 
     @PutMapping("/obligation/{obligationId}")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<ObligationRegisterItem> update(
             @PathVariable Long obligationId,
             @Valid @RequestBody ObligationRequest req,
@@ -72,8 +73,26 @@ public class ObligationController {
         return ResponseEntity.ok(service.updateObligation(obligationId, req, u.getUserId()));
     }
 
+    @PutMapping("/{id}/active")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
+    public ResponseEntity<Void> setActive(
+            @PathVariable Long id,
+            @RequestParam boolean active,
+            @AuthenticationPrincipal User u) {
+        service.setActive(id, active, u.getUserId());
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/bulk-activation")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
+    public ResponseEntity<java.util.Map<String, Integer>> bulkActivation(
+            @RequestBody com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(java.util.Map.of("changed", service.bulkActivation(req, u.getUserId())));
+    }
+
     @DeleteMapping("/obligation/{obligationId}")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> delete(
             @PathVariable Long obligationId,
             @AuthenticationPrincipal User u) {
@@ -87,7 +106,7 @@ public class ObligationController {
     }
 
     @PutMapping("/obligation/{obligationId}/returns")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> linkReturns(
             @PathVariable Long obligationId,
             @RequestBody LinkReturnRequest req,
@@ -107,7 +126,7 @@ public class ObligationController {
     }
 
     @PostMapping("/{id}/classify")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<ObligationClassificationDto> classify(
             @PathVariable Long id,
             @Valid @RequestBody ClassifyObligationRequest req,
@@ -116,7 +135,7 @@ public class ObligationController {
     }
 
     @PutMapping("/{id}/classify")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<ObligationClassificationDto> update(
             @PathVariable Long id,
             @Valid @RequestBody ClassifyObligationRequest req,
@@ -125,7 +144,7 @@ public class ObligationController {
     }
 
     @PutMapping("/{id}/owner")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> assignOwner(
             @PathVariable Long id,
             @RequestBody AssignOwnerRequest req,
@@ -135,7 +154,7 @@ public class ObligationController {
     }
 
     @PutMapping("/{id}/risk")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> updateRisk(
             @PathVariable Long id,
             @RequestBody RiskAssessmentRequest req,
@@ -145,7 +164,7 @@ public class ObligationController {
     }
 
     @PutMapping("/{id}/controls")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> linkControls(
             @PathVariable Long id,
             @RequestBody LinkControlsRequest req,
@@ -155,7 +174,7 @@ public class ObligationController {
     }
 
     @PutMapping("/{id}/sanctions")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> linkSanctions(
             @PathVariable Long id,
             @RequestBody LinkSanctionsRequest req,

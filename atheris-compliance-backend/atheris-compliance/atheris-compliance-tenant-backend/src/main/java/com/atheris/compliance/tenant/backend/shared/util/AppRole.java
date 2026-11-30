@@ -1,14 +1,5 @@
 package com.atheris.compliance.tenant.backend.shared.util;
 
-/**
- * Canonical role names. These are persisted values (a user's {@code role} column and Spring
- * Security authorities), so the constants must match exactly the strings in the DB and the
- * JWT. Centralised so controllers, services and import handlers can never drift apart.
- *
- * <p>Because {@code @PreAuthorize} takes a SpEL literal, role checks are written by
- * concatenating these compile-time constants, e.g.
- * {@code @PreAuthorize("hasAnyRole('" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")}.
- */
 public final class AppRole {
 
     private AppRole() {}
@@ -16,26 +7,41 @@ public final class AppRole {
     public static final String ANALYST = "ANALYST";
     public static final String CCO = "CCO";
     public static final String TENANT_ADMIN = "TENANT_ADMIN";
-    public static final String AUDITOR = "AUDITOR";
-    /** Technical operator: runs runbook steps and captures evidence, no compliance authority (runbook spec D5). */
-    public static final String IT_OPS = "IT_OPS";
+    public static final String VIEWER = "VIEWER";
+    public static final String DEPARTMENT_VIEW = "DEPARTMENT_VIEW";
+    public static final String UNIT_VIEW = "UNIT_VIEW";
+    public static final String DEPARTMENT_AUDIT = "DEPARTMENT_AUDIT";
+    public static final String UNIT_AUDIT = "UNIT_AUDIT";
+    public static final String RETURN_CONTRIBUTOR = "RETURN_CONTRIBUTOR";
+    public static final String CONTROL_CONTRIBUTOR = "CONTROL_CONTRIBUTOR";
+    public static final String USER_ADMIN = "USER_ADMIN";
 
-    public static final String CONTROL_TEST_REVIEWER = "CONTROL_TEST_REVIEWER";
-    public static final String FINDINGS_REVIEW = "FINDINGS_REVIEW";
-    public static final String RETURNS_REVIEWER = "RETURNS_REVIEWER";
-    public static final String RUNBOOK_APPROVER = "RUNBOOK_APPROVER";
+    public static final java.util.Set<String> SYSTEM = java.util.Set.of(
+        ANALYST, CCO, TENANT_ADMIN, VIEWER, DEPARTMENT_VIEW, UNIT_VIEW,
+        DEPARTMENT_AUDIT, UNIT_AUDIT, RETURN_CONTRIBUTOR, CONTROL_CONTRIBUTOR, USER_ADMIN);
 
-    /** Every assignable role (validated on invite and role change). */
-    public static final java.util.Set<String> ALL = java.util.Set.of(
-        ANALYST, CCO, TENANT_ADMIN, AUDITOR, IT_OPS,
-        CONTROL_TEST_REVIEWER, FINDINGS_REVIEW, RETURNS_REVIEWER, RUNBOOK_APPROVER);
+    public static final String USER_MANAGERS =
+        "'" + TENANT_ADMIN + "','" + CCO + "','" + USER_ADMIN + "'";
 
-    public static final String CONTROL_REVIEWERS =
-        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + CONTROL_TEST_REVIEWER + "'";
-    public static final String FINDING_REVIEWERS =
-        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + FINDINGS_REVIEW + "'";
-    public static final String RETURN_REVIEWERS =
-        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + RETURNS_REVIEWER + "'";
-    public static final String RUNBOOK_APPROVERS =
-        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + RUNBOOK_APPROVER + "'";
+    public static final String CONTRIBUTORS =
+        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + RETURN_CONTRIBUTOR
+            + "','" + CONTROL_CONTRIBUTOR + "'";
+
+    public static final String REVIEWERS =
+        "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "'";
+
+    public static final java.util.Set<String> READ_ONLY =
+        java.util.Set.of(VIEWER, DEPARTMENT_AUDIT, UNIT_AUDIT);
+
+    public static final String WRITE_OBLIGATIONS = "hasAuthority('PERM_WRITE_OBLIGATIONS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_CONTROLS = "hasAuthority('PERM_WRITE_CONTROLS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_RETURNS = "hasAuthority('PERM_WRITE_RETURNS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_FINDINGS = "hasAuthority('PERM_WRITE_FINDINGS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_ACTS = "hasAuthority('PERM_WRITE_ACTS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_REGULATORS = "hasAuthority('PERM_WRITE_REGULATORS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_EVIDENCE = "hasAuthority('PERM_WRITE_EVIDENCE') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_RUNBOOKS = "hasAuthority('PERM_WRITE_RUNBOOKS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_REVIEW = "hasAuthority('PERM_WRITE_REVIEW_INBOX') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_ORGANIZATION = "hasAuthority('PERM_WRITE_ORGANIZATION') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_SETTINGS = "hasAuthority('PERM_WRITE_SETTINGS') or hasAuthority('PERM_ADMIN')";
 }

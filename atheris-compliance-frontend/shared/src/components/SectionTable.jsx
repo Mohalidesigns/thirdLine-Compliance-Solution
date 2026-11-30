@@ -1,6 +1,6 @@
 import {
   Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  TablePagination, TableSortLabel, Tooltip, Typography, CircularProgress, Alert,
+  TablePagination, TableSortLabel, Tooltip, Typography, CircularProgress, Alert, Checkbox,
 } from '@mui/material';
 import { TL } from '../theme/tokens';
 import { SearchInput } from './FilterBar';
@@ -44,8 +44,13 @@ export default function SectionTable({
   onRowClick, rowKey = (r) => r.id, actions,
   search, emptyMessage = 'No records found.', emptyIcon, dense = false,
   rowsPerPageOptions = [10, 20, 50], children,
+  selectable = false, selectedKeys, onToggleRow, onToggleAll,
 }) {
   const showActions = typeof actions === 'function';
+  const selectedSet = new Set(selectedKeys || []);
+  const pageKeys = rows.map(rowKey);
+  const allSelected = selectable && pageKeys.length > 0 && pageKeys.every((k) => selectedSet.has(k));
+  const someSelected = selectable && !allSelected && pageKeys.some((k) => selectedSet.has(k));
 
   if (loading && rows.length === 0) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}><CircularProgress /></Box>;
@@ -80,6 +85,16 @@ export default function SectionTable({
               <Table stickyHeader size="small" sx={dense ? { '& td, & th': { py: 0.5, px: 1.5 } } : undefined}>
                 <TableHead>
                   <TableRow>
+                    {selectable && (
+                      <TableCell key="__select" padding="checkbox" sx={{ width: 44 }}>
+                        <Checkbox
+                          size="small"
+                          checked={allSelected}
+                          indeterminate={someSelected}
+                          onChange={(e) => onToggleAll && onToggleAll(pageKeys, e.target.checked)}
+                        />
+                      </TableCell>
+                    )}
                     {columns.map((c) => {
                       const sortKey = c.sortField || c.id;
                       const active = sortField === sortKey;
@@ -119,6 +134,15 @@ export default function SectionTable({
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       sx={{ cursor: onRowClick ? 'pointer' : 'default', '& td': { verticalAlign: 'middle' } }}
                     >
+                      {selectable && (
+                        <TableCell key="__select" padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            size="small"
+                            checked={selectedSet.has(rowKey(row))}
+                            onChange={() => onToggleRow && onToggleRow(rowKey(row))}
+                          />
+                        </TableCell>
+                      )}
                       {columns.map((c) => (
                         <TableCell key={c.id}><CellContent col={c} row={row} /></TableCell>
                       ))}

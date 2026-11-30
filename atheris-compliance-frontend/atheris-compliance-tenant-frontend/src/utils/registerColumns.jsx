@@ -32,18 +32,20 @@ export const OBLIGATION_COLUMNS = [
       ? <Chip size="small" label={item.regulatorAbbreviation} />
       : <Typography variant="body2" color="text.secondary">—</Typography>) },
   { id: 'complianceState', label: 'Compliance', minWidth: 150,
-    render: (item) => (
-      <Tooltip title={item.requirementCount
-        ? `${item.coveredRequirementCount ?? 0} of ${item.requirementCount} requirements covered`
-          + (item.gapRequirementCount ? ` · ${item.gapRequirementCount} with no control` : '')
-        : 'No requirements'}>
-        <span>
-          <StatusBadge tone={STATE_TONE[item.complianceState] || 'gray'}
-            label={STATE_LABEL[item.complianceState] || item.complianceState || '—'}
-            dot={item.complianceState === 'NON_COMPLIANT' || item.complianceState === 'GAP'} />
-        </span>
-      </Tooltip>
-    ) },
+    render: (item) => (item.active === false
+      ? <StatusBadge tone="gray" label="Inactive" />
+      : (
+        <Tooltip title={item.requirementCount
+          ? `${item.coveredRequirementCount ?? 0} of ${item.requirementCount} requirements covered`
+            + (item.gapRequirementCount ? ` · ${item.gapRequirementCount} with no control` : '')
+          : 'No requirements'}>
+          <span>
+            <StatusBadge tone={STATE_TONE[item.complianceState] || 'gray'}
+              label={STATE_LABEL[item.complianceState] || item.complianceState || '—'}
+              dot={item.complianceState === 'NON_COMPLIANT' || item.complianceState === 'GAP'} />
+          </span>
+        </Tooltip>
+      )) },
   { id: 'controlCount', label: 'Controls', minWidth: 110,
     render: (item) => {
       const count = item.controlCount ?? 0;

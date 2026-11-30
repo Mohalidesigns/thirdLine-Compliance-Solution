@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box, Typography, Card, CardContent, Button, Alert, CircularProgress,
   TextField, MenuItem, IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
-  Snackbar, Autocomplete, Menu,
+  Snackbar, Autocomplete, Menu, Chip,
 } from '@mui/material';
 import {
   TL, PlusIcon,
@@ -131,8 +131,8 @@ export default function OrganizationTab() {
       <Box sx={TREE_SX}>
         <ul>
           <li>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.25, py: 0.75,
-              border: `1px solid ${TL.gray300}`, borderRadius: '8px', bgcolor: '#fff', width: 220, flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.25, py: 0.6,
+              border: `1px solid ${TL.gray300}`, borderRadius: '8px', bgcolor: '#fff', width: 190, flexShrink: 0 }}>
               <BuildingOffice2Icon size={18} sx={{ color: TL.primary }} />
               <Typography noWrap sx={{ fontWeight: 700, fontSize: '0.95rem', color: TL.gray800 }}>
                 {tree.organizationName || 'Organization'}
@@ -207,7 +207,13 @@ export default function OrganizationTab() {
                     {users.map((u) => (
                       <li key={u.userId}>
                         <TreeRow icon={<UserCircleIcon size={14} sx={{ color: TL.gray500 }} />}
-                          label={u.fullName} title={[u.role, u.email].filter(Boolean).join(' · ')}
+                          label={u.fullName}
+                          title={[u.role,
+                            u.departmentName ? `${u.departmentName}${u.teamName ? ' / ' + u.teamName : ''}` : null,
+                            u.email].filter(Boolean).join(' · ')}
+                          badge={u.stakeholderId
+                            ? <Chip size="small" label="Member" sx={{ height: 18, fontSize: '0.625rem', borderRadius: '4px' }} />
+                            : null}
                           muted={u.isActive === false} />
                       </li>
                     ))}
@@ -273,20 +279,21 @@ export default function OrganizationTab() {
   );
 }
 
-function TreeRow({ icon, label, title, menu, bold, muted, onClick, width = 220 }) {
+function TreeRow({ icon, label, title, menu, bold, muted, onClick, width = 190, badge }) {
   return (
     <Box sx={{
-      display: 'flex', alignItems: 'center', gap: 0.75, minWidth: width, maxWidth: 320, flexShrink: 0,
-      px: 1, py: 0.5, border: `1px solid ${TL.gray200}`, borderRadius: '8px', bgcolor: '#fff',
+      display: 'flex', alignItems: 'center', gap: 0.6, minWidth: width, maxWidth: 300, flexShrink: 0,
+      px: 0.75, py: 0.35, border: `1px solid ${TL.gray200}`, borderRadius: '8px', bgcolor: '#fff',
     }}>
       {icon}
       <Typography onClick={onClick}
-        sx={{ flex: 1, minWidth: 0, lineHeight: 1.3, fontSize: bold ? '0.875rem' : '0.8125rem',
+        sx={{ flex: 1, minWidth: 0, lineHeight: 1.25, fontSize: bold ? '0.875rem' : '0.8rem',
           fontWeight: bold ? 700 : 600, color: TL.gray800,
           cursor: onClick ? 'pointer' : 'default', opacity: muted ? 0.55 : 1 }}>
         {label || '—'}
         {title ? <Box component="span" sx={{ color: TL.gray500, fontWeight: 400 }}> · {title}</Box> : null}
       </Typography>
+      {badge}
       {menu}
     </Box>
   );
@@ -298,8 +305,11 @@ function MemberRow({ member, editable, onEdit, onDelete }) {
       icon={<UserCircleIcon size={14} sx={{ color: TL.gray500 }} />}
       label={member.fullName || member.email}
       title={member.jobTitle}
-      width={200}
+      width={165}
       muted={member.isActive === false}
+      badge={member.userId
+        ? <Chip size="small" label="Login" sx={{ height: 18, fontSize: '0.625rem', borderRadius: '4px' }} />
+        : null}
       onClick={editable ? onEdit : undefined}
       menu={editable ? <CardMenu size={15} items={[
         { label: 'Edit member', onClick: onEdit },

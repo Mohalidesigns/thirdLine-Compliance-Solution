@@ -162,7 +162,7 @@ export function allowedSignoffRoles(user, execution) {
   if (user && execution && user.userId != null && user.userId === execution.operatorUserId) roles.push('OPERATOR');
   if (user?.role === 'ANALYST') roles.push('REVIEWER');
   if (['CCO', 'TENANT_ADMIN'].includes(user?.role)) roles.push('CCO');
-  if (user?.role === 'AUDITOR') roles.push('AUDITOR');
+  if (['VIEWER', 'DEPARTMENT_AUDIT', 'UNIT_AUDIT'].includes(user?.role)) roles.push('AUDITOR');
   return [...new Set(roles)];
 }
 

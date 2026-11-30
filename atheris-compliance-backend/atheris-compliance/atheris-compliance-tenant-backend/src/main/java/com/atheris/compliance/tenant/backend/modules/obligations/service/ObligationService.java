@@ -78,12 +78,16 @@ public class ObligationService {
     public Page<ObligationRegisterItem> getRegisterList(
             String q, String risk, String regulator, String areaOfFocus, String owner,
             String status, Boolean noControl, Long instrumentId,
-            String act, Boolean hasReturns, String state, String cells, String riskView, Integer departmentId, Pageable p) {
+            String act, Boolean hasReturns, String state, String cells, String riskView, Integer departmentId,
+            Boolean active, Pageable p) {
         List<ObligationRegisterItem> rows = buildRegisterRows();
         if (departmentId != null) {
             java.util.Set<Long> ids = classifications.findByAssignedDepartmentId(departmentId).stream()
                 .map(ObligationClassification::getObligationId).collect(java.util.stream.Collectors.toSet());
             rows = rows.stream().filter(r -> ids.contains(r.getObligationId())).toList();
+        }
+        if (active != null) {
+            rows = rows.stream().filter(r -> r.isActive() == active).toList();
         }
         Set<String> heatmapCells = parseHeatmapCells(cells);
         boolean residual = "residual".equalsIgnoreCase(riskView);
@@ -102,20 +106,24 @@ public class ObligationService {
     public ObligationStats getStats() {
         List<ObligationRegisterItem> rows = buildRegisterRows();
         long total = rows.size();
-        long highRisk = rows.stream().filter(i ->
+        long activeCount = rows.stream().filter(ObligationRegisterItem::isActive).count();
+        long inactiveCount = total - activeCount;
+
+        List<ObligationRegisterItem> activeRows = rows.stream().filter(ObligationRegisterItem::isActive).toList();
+        long highRisk = activeRows.stream().filter(i ->
                 "Critical".equals(i.getInherentRiskRating()) || "High".equals(i.getInherentRiskRating())
                     || "Critical".equals(i.getTenantRiskRating()) || "High".equals(i.getTenantRiskRating())).count();
-        long gaps = rows.stream().filter(i -> Boolean.TRUE.equals(i.getHasGap())).count();
-        long gapRequirements = rows.stream().mapToLong(i -> i.getGapRequirementCount() == null ? 0 : i.getGapRequirementCount()).sum();
-        long totalRequirements = rows.stream().mapToLong(i -> i.getRequirementCount() == null ? 0 : i.getRequirementCount()).sum();
-        long compliant = rows.stream().filter(i -> ComplianceState.COMPLIANT.equals(i.getComplianceState())).count();
-        long partial = rows.stream().filter(i -> ComplianceState.PARTIAL.equals(i.getComplianceState())).count();
-        long nonCompliant = rows.stream().filter(i -> ComplianceState.NON_COMPLIANT.equals(i.getComplianceState())).count();
-        long notAssessed = rows.stream().filter(i -> ComplianceState.NOT_ASSESSED.equals(i.getComplianceState())).count();
-        long noRequirements = rows.stream().filter(i -> ComplianceState.NO_REQUIREMENTS.equals(i.getComplianceState())).count();
-        long withReturns = rows.stream().filter(i -> i.getLinkedReturnIds() != null
+        long gaps = activeRows.stream().filter(i -> Boolean.TRUE.equals(i.getHasGap())).count();
+        long gapRequirements = activeRows.stream().mapToLong(i -> i.getGapRequirementCount() == null ? 0 : i.getGapRequirementCount()).sum();
+        long totalRequirements = activeRows.stream().mapToLong(i -> i.getRequirementCount() == null ? 0 : i.getRequirementCount()).sum();
+        long compliant = activeRows.stream().filter(i -> ComplianceState.COMPLIANT.equals(i.getComplianceState())).count();
+        long partial = activeRows.stream().filter(i -> ComplianceState.PARTIAL.equals(i.getComplianceState())).count();
+        long nonCompliant = activeRows.stream().filter(i -> ComplianceState.NON_COMPLIANT.equals(i.getComplianceState())).count();
+        long notAssessed = activeRows.stream().filter(i -> ComplianceState.NOT_ASSESSED.equals(i.getComplianceState())).count();
+        long noRequirements = activeRows.stream().filter(i -> ComplianceState.NO_REQUIREMENTS.equals(i.getComplianceState())).count();
+        long withReturns = activeRows.stream().filter(i -> i.getLinkedReturnIds() != null
                 && !i.getLinkedReturnIds().isEmpty()).count();
-        long underReview = rows.stream().filter(i -> i.getApplicability() == null
+        long underReview = activeRows.stream().filter(i -> i.getApplicability() == null
                 || !i.getApplicability().equals("applicable")
                 || "unclassified".equals(i.getStatus())).count();
 
@@ -140,7 +148,8 @@ public class ObligationService {
             .collect(Collectors.toCollection(TreeSet::new));
 
         return ObligationStats.builder()
-            .total(total).highRisk(highRisk).gaps(gaps).gapRequirements(gapRequirements).totalRequirements(totalRequirements)
+            .total(total).activeCount(activeCount).inactiveCount(inactiveCount)
+            .highRisk(highRisk).gaps(gaps).gapRequirements(gapRequirements).totalRequirements(totalRequirements)
             .compliant(compliant).partial(partial).nonCompliant(nonCompliant).notAssessed(notAssessed).noRequirements(noRequirements)
             .withReturns(withReturns).underReview(underReview)
             .regulators(List.copyOf(regulators))
@@ -151,6 +160,33 @@ public class ObligationService {
             .areas(List.copyOf(themes))
             .acts(List.copyOf(acts))
             .build();
+    }
+
+    @Transactional
+    public void setActive(Long obligationId, boolean active, Integer userId) {
+        Obligation o = obligationRepo.findById(obligationId)
+            .orElseThrow(() -> ApiException.notFound("Obligation not found: " + obligationId));
+        o.setActive(active);
+        obligationRepo.save(o);
+        evictRegisterCache();
+        audit.log(userId, active ? "obligation_activated" : "obligation_deactivated", "obligation", obligationId, Map.of());
+    }
+
+    @Transactional
+    public int bulkActivation(com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req, Integer userId) {
+        if (req.getIds() == null || req.getIds().isEmpty()) return 0;
+        boolean active = req.isActive();
+        int changed = 0;
+        for (Obligation o : obligationRepo.findAllById(req.getIds())) {
+            if (o.isActive() == active) continue;
+            o.setActive(active);
+            obligationRepo.save(o);
+            changed++;
+        }
+        evictRegisterCache();
+        audit.log(userId, active ? "obligations_bulk_activated" : "obligations_bulk_deactivated", "obligation", null,
+            Map.of("count", String.valueOf(changed)));
+        return changed;
     }
 
     /** Every non-deleted obligation as a register row (same regulator/act resolution the register shows). */
@@ -364,6 +400,7 @@ public class ObligationService {
                 .status(c != null ? c.getStatus() : ob.getStatus())
                 .linkedControlIds(c != null ? c.getLinkedControlIds() : null)
                 .controlCount(c != null && c.getLinkedControlIds() != null ? c.getLinkedControlIds().size() : 0)
+                .active(ob.isActive())
                 .requirementCount(requirementSummaries.get(ob.getObligationId()).getRequirementCount())
                 .coveredRequirementCount(requirementSummaries.get(ob.getObligationId()).getCoveredCount())
                 .gapRequirementCount(requirementSummaries.get(ob.getObligationId()).getGapCount())
@@ -546,9 +583,11 @@ public class ObligationService {
             .recurringDeadlineType(req.getRecurringDeadlineType())
             .effectiveDate(req.getEffectiveDate())
             .status("active")
+            .active(req.getActive() == null || req.getActive())
             .source("manual")
             .build();
         Obligation saved = obligationRepo.save(ob);
+        evictRegisterCache();
 
         ObligationClassification c = ObligationClassification.builder()
             .instrumentId(saved.getInstrumentId())
@@ -590,8 +629,10 @@ public class ObligationService {
         if (req.getRecurringDeadlineType() != null) ob.setRecurringDeadlineType(req.getRecurringDeadlineType());
         if (req.getEffectiveDate() != null) ob.setEffectiveDate(req.getEffectiveDate());
         if (req.getTenantRegulatorId() != null) ob.setTenantRegulatorId(req.getTenantRegulatorId());
+        if (req.getActive() != null) ob.setActive(req.getActive());
         ob.setInstrumentId(req.getInstrumentId() != null ? req.getInstrumentId() : ob.getInstrumentId());
         Obligation saved = obligationRepo.save(ob);
+        evictRegisterCache();
 
         ObligationClassification c = loadOrCreateClassification(ob, userId);
         recordHistory(c, ob, req.getChangeReason(), userId);
@@ -684,6 +725,7 @@ public class ObligationService {
             .status(c != null ? c.getStatus() : ob.getStatus())
             .linkedControlIds(c != null ? c.getLinkedControlIds() : null)
             .controlCount(c != null && c.getLinkedControlIds() != null ? c.getLinkedControlIds().size() : 0)
+            .active(ob.isActive())
             .requirementCount(summary.getRequirementCount())
             .coveredRequirementCount(summary.getCoveredCount())
             .gapRequirementCount(summary.getGapCount())
@@ -840,6 +882,7 @@ public class ObligationService {
             .controlOwner(ob.getControlOwner())
             .assignedDepartment(c != null ? c.getAssignedDepartment() : null)
                         .status(c != null ? c.getStatus() : ob.getStatus())
+            .active(ob.isActive())
             .classificationVersion(c != null ? c.getClassificationVersion() : null)
             .classifiedAt(c != null ? c.getClassifiedAt() : null)
             .classifiedByName(c != null && c.getClassifiedByUserId() != null ? userNameById.get(c.getClassifiedByUserId()) : null)

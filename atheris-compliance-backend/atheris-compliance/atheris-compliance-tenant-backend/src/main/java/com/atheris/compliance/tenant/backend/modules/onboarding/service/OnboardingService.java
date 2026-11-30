@@ -214,12 +214,14 @@ public class OnboardingService {
             case "CCO" -> AppRole.CCO;
             case "ANALYST" -> AppRole.ANALYST;
             case "TENANT_ADMIN", "ADMIN" -> AppRole.TENANT_ADMIN;
-            case "AUDITOR" -> AppRole.AUDITOR;
-            case "IT_OPS", "ITOPS", "IT OPS" -> AppRole.IT_OPS;
-            case "CONTROL_TEST_REVIEWER" -> AppRole.CONTROL_TEST_REVIEWER;
-            case "FINDINGS_REVIEW" -> AppRole.FINDINGS_REVIEW;
-            case "RETURNS_REVIEWER" -> AppRole.RETURNS_REVIEWER;
-            case "RUNBOOK_APPROVER" -> AppRole.RUNBOOK_APPROVER;
+            case "VIEWER" -> AppRole.VIEWER;
+            case "DEPARTMENT_VIEW" -> AppRole.DEPARTMENT_VIEW;
+            case "UNIT_VIEW" -> AppRole.UNIT_VIEW;
+            case "DEPARTMENT_AUDIT" -> AppRole.DEPARTMENT_AUDIT;
+            case "UNIT_AUDIT" -> AppRole.UNIT_AUDIT;
+            case "RETURN_CONTRIBUTOR" -> AppRole.RETURN_CONTRIBUTOR;
+            case "CONTROL_CONTRIBUTOR" -> AppRole.CONTROL_CONTRIBUTOR;
+            case "USER_ADMIN", "USERADMIN", "USER ADMIN" -> AppRole.USER_ADMIN;
             default -> null;
         };
     }

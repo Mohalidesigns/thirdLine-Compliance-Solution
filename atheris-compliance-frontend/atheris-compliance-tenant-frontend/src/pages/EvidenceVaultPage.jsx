@@ -13,6 +13,7 @@ import {
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { isReadOnly } from '../utils/roles';
+import { readOnlyScreen } from '../utils/rbac';
 
 const CATEGORIES = [
   { key: 'control_tests', label: 'Control Tests', tone: 'blue', icon: <ClipboardDocumentCheckIcon /> },
@@ -43,7 +44,7 @@ export default function EvidenceVaultPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const canUpload = !isReadOnly(user?.role);
+  const canUpload = !isReadOnly(user?.role) && !readOnlyScreen(user, 'EVIDENCE');
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');

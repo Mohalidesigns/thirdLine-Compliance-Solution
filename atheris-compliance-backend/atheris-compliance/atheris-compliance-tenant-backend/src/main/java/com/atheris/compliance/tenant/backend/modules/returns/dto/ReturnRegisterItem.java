@@ -34,6 +34,7 @@ public class ReturnRegisterItem {
     private String currentPeriod;
     private LocalDate currentDueDate;
     private LocalDate currentExternalDueDate;
+    private boolean active;
     private String currentStatus;
     private String currentStage;
     private Long currentInstanceId;

@@ -20,6 +20,7 @@ import OwnerPicker from '../components/org/OwnerPicker';
 import { useAuth } from '../contexts/AuthContext';
 import ImportDialog from '../components/modals/ImportDialog';
 import { isReadOnly } from '../utils/roles';
+import { readOnlyScreen } from '../utils/rbac';
 import EntityPicker from '../components/modals/EntityPicker';
 import GapControlDialog from '../components/modals/GapControlDialog';
 import RecordTestDialog from '../components/modals/RecordTestDialog';
@@ -57,6 +58,7 @@ export default function FindingsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const { user } = useAuth();
   const canImport = IMPORT_ROLES.includes(user?.role);
+  const readOnly = isReadOnly(user?.role) || readOnlyScreen(user, 'FINDINGS');
   const queryClient = useQueryClient();
 
   const refreshRelated = useCallback(() => {
@@ -196,7 +198,7 @@ export default function FindingsPage() {
                 Import
               </Button>
             )}
-            {!isReadOnly(user?.role) && (
+            {!readOnly && (
               <Button variant="contained" color="error" startIcon={<PlusIcon size={16} />} onClick={() => setRaiseOpen(true)}>
                 Raise Finding
               </Button>

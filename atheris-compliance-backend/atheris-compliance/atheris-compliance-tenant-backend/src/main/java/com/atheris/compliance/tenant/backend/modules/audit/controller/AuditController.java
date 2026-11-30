@@ -21,7 +21,7 @@ public class AuditController {
     private final AuditService service;
 
     @GetMapping("/register")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "','" + AppRole.AUDITOR + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<Page<AuditEventItem>> register(
             @RequestParam(required = false) String subjectType,
             @RequestParam(required = false) String subjectTypes,
@@ -37,7 +37,7 @@ public class AuditController {
     }
 
     @GetMapping("/verify")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "','" + AppRole.AUDITOR + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.REVIEWERS + ")")
     public ResponseEntity<Map<String, Object>> verify() {
         boolean valid = service.verifyChain();
         return ResponseEntity.ok(Map.of(

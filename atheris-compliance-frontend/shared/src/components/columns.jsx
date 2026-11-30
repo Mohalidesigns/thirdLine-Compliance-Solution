@@ -127,25 +127,24 @@ export function controlRegisterColumns() {
   return [
     { id: 'name', label: 'Control', minWidth: 340, sortable: true, sortField: 'name',
       render: (c) => (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-          <Tooltip title={c.name || ''}>
-            <Typography variant="body2" sx={{ ...ellipsis(420), color: 'primary.main', fontWeight: 500 }}>
-              {c.name || 'Untitled control'}
-            </Typography>
-          </Tooltip>
-          {c.status === 'Inactive' && <StatusBadge label="Inactive" tone="gray" />}
-        </Box>
+        <Tooltip title={c.name || ''}>
+          <Typography variant="body2" sx={{ ...ellipsis(420), color: 'primary.main', fontWeight: 500 }}>
+            {c.name || 'Untitled control'}
+          </Typography>
+        </Tooltip>
       ) },
     { id: 'dueDate', label: 'Due Date', minWidth: 140, render: (c) => <ControlDueCell value={c.nextTestDueDate} /> },
     { id: 'effectiveness', label: 'State', minWidth: 150,
-      render: (c) => (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-          <StateBadge value={effectivenessLabel(c.effectivenessState)} tone={effectivenessTone(c.effectivenessState)} />
-          {c.openFindings > 0 && (
-            <Typography variant="caption" color="text.secondary">{c.openFindings} open finding{c.openFindings === 1 ? '' : 's'}</Typography>
-          )}
-        </Box>
-      ) },
+      render: (c) => (c.status === 'Inactive'
+        ? <StatusBadge label="Inactive" tone="gray" />
+        : (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <StateBadge value={effectivenessLabel(c.effectivenessState)} tone={effectivenessTone(c.effectivenessState)} />
+            {c.openFindings > 0 && (
+              <Typography variant="caption" color="text.secondary">{c.openFindings} open finding{c.openFindings === 1 ? '' : 's'}</Typography>
+            )}
+          </Box>
+        )) },
     { id: 'schedule', label: 'Schedule', minWidth: 150,
       render: (c) => (
         <Typography variant="body2">{c.frequency || 'Not set'}</Typography>

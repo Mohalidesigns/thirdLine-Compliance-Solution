@@ -7,7 +7,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
 import {
-  PageHeader, ArrowPathIcon, CalendarIcon, PencilSquareIcon, LinkIcon,
+  PageHeader, ArrowPathIcon, CalendarIcon, PencilSquareIcon, LinkIcon, StatusBadge,
 } from 'shared';
 import { api } from '../services/api';
 import ViewTaskButton from '../components/tasks/ViewTaskButton';
@@ -70,6 +70,17 @@ export default function ReturnsDetailPage() {
   const item = itemQuery.data;
   const escalation = escalationQuery.data;
   const filings = filingsQuery.data?.content || [];
+
+  const toggleActive = useMutation({
+    mutationFn: () => api.returns.setActive(Number(returnId), !item?.active),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['returns'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      setSnackbar(item?.active ? 'Return deactivated.' : 'Return activated.');
+    },
+    onError: (e) => setSnackbar(e.message || 'Failed to change status.'),
+  });
 
   const instanceQuery = useQuery({
     queryKey: ['returns', 'detail', String(selectedInstanceId)],
@@ -176,6 +187,12 @@ export default function ReturnsDetailPage() {
           <>
             <ViewTaskButton subjectType="RETURN" subjectId={Number(returnId)} category="RETURNS" />
             <Tooltip title="Refresh"><IconButton onClick={refresh}><ArrowPathIcon size={18} /></IconButton></Tooltip>
+            {canEditFiling && (
+              <Button variant="outlined" color={item.active ? 'inherit' : 'success'}
+                onClick={() => toggleActive.mutate()} disabled={toggleActive.isPending}>
+                {item.active ? 'Deactivate' : 'Activate'}
+              </Button>
+            )}
             {canEditFiling && !eventDriven && (
               <Button variant="outlined" startIcon={<PencilSquareIcon size={16} />} onClick={() => setEditOpen(true)}>
                 Edit
@@ -205,6 +222,7 @@ export default function ReturnsDetailPage() {
         )}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <StatusBadge label={item.active ? 'Active' : 'Inactive'} tone={item.active ? 'green' : 'gray'} />
           {item.currentStatus && statusBadge(item.hasOverdue ? 'Overdue' : item.currentStatus)}
           <Chip size="small" variant="outlined" label={eventDriven ? 'On event' : (item.frequency || item.frequencyType || 'Ad hoc')} />
           {item.filingRegulator && <Chip size="small" variant="outlined" label={item.filingRegulator} />}

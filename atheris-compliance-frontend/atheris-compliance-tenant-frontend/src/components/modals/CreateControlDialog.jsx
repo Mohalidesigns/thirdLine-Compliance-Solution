@@ -16,6 +16,7 @@ const EMPTY = {
   reminderStartValue: '', reminderStartUnit: 'DAYS', reminderRepeatValue: '', reminderRepeatUnit: 'DAYS',
   level1Person: null, level1AfterValue: '', level1AfterUnit: 'DAYS',
   level2Person: null, level2AfterValue: '', level2AfterUnit: 'DAYS',
+  status: 'Active',
 };
 
 const scopeForFrequency = (f) => (f ? f.toUpperCase().replace(/-/g, '_') : null);
@@ -144,6 +145,12 @@ export default function CreateControlDialog({ open, onClose, onSaved, onSnackbar
           <Field label="Description">
             <TextField fullWidth size="small" multiline minRows={2} placeholder="What this control covers"
               value={form.description} onChange={e => set('description', e.target.value)} />
+          </Field>
+          <Field label="Status">
+            <TextField select fullWidth size="small" value={form.status} onChange={e => set('status', e.target.value)}>
+              <MenuItem value="Active">Active</MenuItem>
+              <MenuItem value="Inactive">Inactive</MenuItem>
+            </TextField>
           </Field>
 
           <Divider sx={{ my: 2 }} />

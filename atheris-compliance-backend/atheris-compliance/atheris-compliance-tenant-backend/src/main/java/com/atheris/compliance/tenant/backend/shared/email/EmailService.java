@@ -53,8 +53,7 @@ public class EmailService {
     public enum Outcome { SENT, DISABLED, NO_RECIPIENT, FAILED }
 
     public String compose(String body, String link) {
-        String full = link != null && !link.isBlank() ? body + "\n\n" + link + "\n" : body;
-        return full + "\n— Verity Compliance Platform";
+        return body + "\n— Verity Compliance Platform";
     }
 
     public Outcome send(String to, String subject, String body, String link) {

@@ -29,6 +29,10 @@ public class UserService {
     private final RefreshTokenRepository refreshTokens;
     private final PasswordEncoder passwordEncoder;
     private final LdapAuthService ldapAuth;
+    private final ScreenAccessService screenAccessService;
+    private final com.atheris.compliance.tenant.backend.shared.email.EmailService emailService;
+    private final com.atheris.compliance.tenant.backend.modules.org.repository.OwnerRepository owners;
+    private final com.atheris.compliance.tenant.backend.modules.users.repository.RoleRepository roles;
 
     public List<UserDto> findAll() {
         return findAll(null, false);
@@ -60,38 +64,60 @@ public class UserService {
 
     public UserDto findById(Integer id) {
         return toDto(users.findById(id)
-            .orElseThrow(() -> ApiException.notFound("User not found: " + id)));
+            .orElseThrow(() -> ApiException.notFound("User not found: " + id)), true);
     }
 
     @Transactional
     public UserDto invite(InviteUserRequest req, Integer invitedBy) {
         if (users.existsByEmail(req.getEmail().toLowerCase()))
             throw ApiException.conflict("already_exists", "A user with this email already exists");
-        if (req.getRole() == null || !AppRole.ALL.contains(req.getRole()))
+        if (req.getRole() == null || roles.findByCodeAndIsActiveTrue(req.getRole()).isEmpty())
             throw ApiException.badRequest("Invalid role: " + req.getRole());
 
-        // On an LDAP tenant the directory owns the password, so the user is created ACTIVE
-        // (exactly as onboarding does) and can sign in immediately — no invite-accept step.
-        // On a local tenant they still need to set a password via the invite link.
-        boolean ldap = ldapAuth.isLdapEnabled();
         User user = User.builder()
             .email(req.getEmail().toLowerCase().trim()).fullName(req.getFullName())
             .jobTitle(req.getJobTitle()).department(req.getDepartment()).role(req.getRole())
-            .inviteStatus(ldap ? "active" : "pending").invitedByUserId(invitedBy).invitedAt(Instant.now())
+            .scope(screenAccessService.defaultScopeForRole(req.getRole()).name())
+            .inviteStatus("pending").invitedByUserId(invitedBy).invitedAt(Instant.now())
             .isActive(true).build();
         users.save(user);
-        if (ldap) {
-            log.info("LDAP user provisioned active: {} (role: {})", user.getEmail(), user.getRole());
-            return toDto(user);
-        }
+        placeStakeholder(user, req);
         String raw = generateToken();
         inviteTokens.save(InviteToken.builder()
             .userId(user.getUserId()).token(raw).tokenHash(sha256(raw))
             .tokenType("invite")
             .expiresAt(Instant.now().plus(72, ChronoUnit.HOURS))
             .createdByUserId(invitedBy).build());
+        sendInviteEmail(user, raw);
         log.info("Invite sent to {} (role: {})", user.getEmail(), user.getRole());
-        return toDto(user);
+        return toDto(user, true);
+    }
+
+    private void placeStakeholder(User user, InviteUserRequest req) {
+        com.atheris.compliance.tenant.backend.modules.org.entity.Owner existing =
+            owners.findFirstByEmailIgnoreCase(user.getEmail()).orElse(null);
+        if (existing != null) {
+            if (existing.getUserId() == null) existing.setUserId(user.getUserId());
+            if (req.getDepartmentId() != null) existing.setDepartmentId(req.getDepartmentId());
+            if (req.getTeamId() != null) existing.setTeamId(req.getTeamId());
+            owners.save(existing);
+            return;
+        }
+        if (req.getDepartmentId() != null) {
+            owners.save(com.atheris.compliance.tenant.backend.modules.org.entity.Owner.builder()
+                .fullName(user.getFullName()).email(user.getEmail())
+                .departmentId(req.getDepartmentId()).teamId(req.getTeamId())
+                .userId(user.getUserId()).isActive(true).build());
+        }
+    }
+
+    private void sendInviteEmail(User user, String token) {
+        String link = emailService.baseUrl() + "/accept-invite/" + token;
+        String body = "Hello " + user.getFullName() + ",\n\n"
+            + "You have been invited to your organisation's Verity compliance workspace.\n\n"
+            + "Role: " + user.getRole() + "\n"
+            + "This invite link expires in 72 hours.";
+        emailService.send(user.getEmail(), "You're invited to Verity Compliance", body, link);
     }
 
     @Transactional
@@ -145,7 +171,7 @@ public class UserService {
     public UserDto updateRole(Integer id, String role) {
         User u = users.findById(id)
             .orElseThrow(() -> ApiException.notFound("User not found: " + id));
-        if (role == null || !AppRole.ALL.contains(role)) throw ApiException.badRequest("Invalid role: " + role);
+        if (role == null || roles.findByCodeAndIsActiveTrue(role).isEmpty()) throw ApiException.badRequest("Invalid role: " + role);
         if (AppRole.TENANT_ADMIN.equals(u.getRole()) && !AppRole.TENANT_ADMIN.equals(role)
                 && Boolean.TRUE.equals(u.getIsActive()) && activeAdmins() <= 1)
             throw ApiException.conflict("last_admin", "This is the last active tenant admin — make someone else an admin first");
@@ -172,15 +198,22 @@ public class UserService {
     }
 
     private UserDto toDto(User u) {
+        return toDto(u, false);
+    }
+
+    private UserDto toDto(User u, boolean withAccess) {
         String managerName = u.getManagerUserId() == null ? null
             : users.findById(u.getManagerUserId()).map(User::getFullName).orElse(null);
         return UserDto.builder()
             .userId(u.getUserId()).email(u.getEmail()).fullName(u.getFullName())
             .jobTitle(u.getJobTitle()).department(u.getDepartment()).role(u.getRole())
+            .scope(u.getScope())
             .managerUserId(u.getManagerUserId()).managerName(managerName)
             .isActive(u.getIsActive()).inviteStatus(u.getInviteStatus())
             .isBreakGlass(u.getIsBreakGlass())
-            .lastLoginAt(u.getLastLoginAt()).invitedAt(u.getInvitedAt()).build();
+            .lastLoginAt(u.getLastLoginAt()).invitedAt(u.getInvitedAt())
+            .screenAccess(withAccess ? screenAccessService.effectiveKeys(u) : java.util.Map.of())
+            .build();
     }
 
     private String generateToken() {

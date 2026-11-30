@@ -140,6 +140,35 @@ Config: `opencode.json`
 
 ## Recent Changes
 
+### Opt-in active lifecycle: seed obligations/controls/returns Inactive + bulk activation — `feature/control-risk-ux-and-compliance-settings`
+Tenant + shared. **V3 inline edit** (`obligations.active BOOLEAN NOT NULL DEFAULT TRUE` + `idx_obligations_active`) ⇒ tenant DB dropped/recreated + **self-onboarded** (see ONBOARDING). Tenant compile + **201 tests green** + tenant/intel FE builds; clean boot (v52, `err.log` empty). **Verified live via Playwright** (logged in as `cco@atheris.test`, driven through the real UI): all three registers show **all** rows with an **Inactive** verdict, a **Status (Active/Inactive/All)** filter, row **checkboxes**, and **Activate/Deactivate** bulk buttons; bulk dialog offers **"Selected rows (N)"** vs **"All matching current filters (M)"**; activating worked and the chip/state cleared (0 console errors).
+- **One active flag per entity, reusing existing where possible:** obligations get a new **`active`** boolean (their `applicability`/`status` conflate with Under-Review); controls keep **`status`** (`Active`/`Inactive`); returns keep **`status`** (`RegulatoryReturnStatus.ACTIVE`/`INACTIVE`). Seeded **Inactive**: `RegulationSeedService` sets `.active(false)` on obligations and `status=INACTIVE` on returns; controls already seed `.status("Inactive")` (ad892ea). Manual/imported rows stay Active.
+- **Registers show BOTH; dashboards/coverage/metrics/Tasks act on active only.**
+  - **Registers** (obligations `OBLIGATION_COLUMNS`, controls `controlRegisterColumns`, `ReturnsPage`): show all rows by default; a **Status (Active/Inactive/All)** filter isolates them; the **Compliance / State / Status** column renders **"Inactive"** for inactive rows (no verdict).
+  - **Obligations KPI strip** (`ObligationService.getStats`): **Total Obligations = every row** (caption `"N active · M inactive"` + an Active/Inactive **breakdown** dropdown — `ObligationStats.activeCount/inactiveCount` — that drills the Status filter); the **Compliant / Partial / Non-compliant / Coverage gaps** counts are **active-only** (inactive rows have no verdict). The **"Not assessed" card was removed** (its meaning — active untested — is covered by the state filter). The **Regulator / Domain / Owner / Act** filter option lists cover **all** rows, and the register has **no Unit filter** (Department only).
+  - **Controls strip** (`ControlService.getStats`) gained a **Total Controls** card (active/inactive via `total` vs `countByStatus("Active")`); its effectiveness cards still count all rows. **Returns strip** (`ReturnService.getStats`) gained a **Total Returns** card (`ReturnStatsDto.activeReturns/inactiveReturns`); filing-period cards stay active-only. Both Total cards have the same active/inactive caption + breakdown drill.
+  - **Emails: no naked link.** `EmailService.compose(body, link)` no longer appends the raw URL — the branded HTML **"Open in Verity" button is the only link** (applied to every workflow mail: returns/controls/findings/escalations). No template embeds a URL. Full workflow/task/email/E2E reference: **`ATERHIS_WORKFLOW_E2E_GUIDE.md`** (repo root).
+  - **Dashboards / coverage / metrics / Tasks are active-only** — `ComplianceMetricsService`, `DashboardV2Service.applicableActive()`, `TaskCenterService` obligation gaps; inactive controls get no test task (`ControlTaskBackfill`/`scheduleNextTest` skip), inactive returns materialise **no filing periods** (`ensureInstances`/`ensureInstancesForActive` gate on ACTIVE).
+- **Endpoints:** `PUT /obligations/{id}/active?active=` , `PUT /returns/{id}/active?active=` , `PUT /controls/{id}` (`{status}`); bulk `POST /{obligations,returns,controls}/bulk-activation` (`BulkActivationRequest{active, ids}` — explicit ids; `shared/dto/`). `ObligationService.setActive/bulkActivation`, `ReturnService.setActive/bulkActivation` (`applyActive` → `ensureInstances` on activate), `ControlService.bulkActivation` (factored `applyActivation` → completes open tasks on Inactive, schedules/reassigns on Active).
+- **FE:** `shared/components/SectionTable.jsx` gained optional **row selection** (`selectable`/`selectedKeys`/`onToggleRow`/`onToggleAll`, backward compatible); new tenant `components/modals/BulkActivationDialog.jsx` (radio Selected-vs-All-matching; **pages the register in 1000-row chunks** because Spring Data caps page size at 2000; `useMutation` + invalidate); `api.js` gained `obligations.setActive/bulkActivation`, `returns.setActive/bulkActivation`, `controls.bulkActivation`. Obligations/Returns/Controls pages wired with the Status filter + bulk toolbar + selection.
+- **Bug caught by testing:** returns register originally filtered `!= INACTIVE` so a freshly-seeded (all-inactive) tenant showed **0 returns**; fixed to `findAll()` with an optional active filter.
+- **Self-onboarding policy (AGENTS.md):** the AI now ALWAYS onboards the tenant itself via the `tenant-onboarding` skill after any DB drop/recreate and verifies — never prompts the user. New **ONBOARDING** section added; TESTING/VERIFICATION/BACKEND RESTART/DATABASE-SCHEMA sections updated.
+- Fresh seed verified: **1411 obligations (all inactive) / 2137 controls (all Inactive) / 137 returns (all Inactive) / 4251 requirements / 0 filing instances / 0 control tasks / 42 stakeholders**.
+- **Follow-up — active status in detail panes + Add/Edit dialogs (uncommitted).** Every detail pane shows an **Active/Inactive** chip + an **Activate/Deactivate** button (`ObligationDetailPage`, `ReturnsDetailPage`; `ControlsPage` DetailView already had both); every **Add + Edit** dialog has a **Status (Active/Inactive)** select defaulting **Active** (`CreateObligationDialog` add+edit, `CreateReturnDialog` + `ReturnEditDialog`, `CreateControlDialog` + `ControlEditDialog`) — **toolkit seed is the only source of Inactive** (manual create + import stay Active). Backend: `ControlService.create` now honours `CreateControlRequest.status` (was hard-coded `"Active"`); `ObligationRequest.active`/`ObligationDetailView.active` and `CreateReturnRequest.active`/`UpdateReturnRequest.active` were already carried + honoured in `createObligation`/`updateObligation`/`doCreate`/`updateBasic`. **Returns detail Escalation card slimmed:** removed the **"Filing link in emails"** field, the **ladder** block and the *"Individual filings can override…"* caption; Schedule's **"Current status"** renamed **"Filing status"**; a **Status** row added to Return details. Verified live via Playwright (`cco@atheris.test`): dialogs render the Status select, all three detail panes show the chip + toggle, returns detail shows "Filing status" with no ladder/filing-link, and a control created **Inactive** through the Add dialog lands **Inactive** in the register (0 console errors). 201 tests green; tenant compile + FE build green; tenant restarted clean.
+
+### Granular RBAC: DB-backed roles + per-screen access (None/Read/Write) + scoped contributors + invite/accept rework
+Tenant only, uncommitted. **V1 inline edit** (`users.scope`) + **V53** (`user_permissions`) + **V54** (`roles`, `role_permissions`) ⇒ tenant DB dropped/recreated + **self-onboarded** (v54, `err.log` empty; `RoleSeeder` seeds **11 system roles × 19 screens**; seed 169 obligations / 42 stakeholders; 3 users).
+- **Model.** Roles are now **DB records** (`roles` + `role_permissions`); `users.role` stores the role **code**. Each role carries a **per-screen access level** — **`NONE` | `READ` | `WRITE`** (**write = `WRITE`**; `READ` = read-only). A per-user **`scope`** (`ORGANISATION|DEPARTMENT|UNIT|SELF`). `TENANT_ADMIN` is a super-admin bypass. **The role matrix now gates writes**: the register-CRUD `hasAnyRole(ANALYST,CCO,TENANT_ADMIN)` checks were replaced by `hasAuthority('PERM_WRITE_<RES>') or PERM_ADMIN` (`AppRole.WRITE_*`); review/approve verbs stay role-gated (`AppRole.REVIEWERS` = ANALYST/CCO/TENANT_ADMIN).
+- **11 system roles** (seeded, `is_system=true`, not editable): `TENANT_ADMIN`/`CCO`/`ANALYST` (all `WRITE`); `VIEWER` (all `READ`); `DEPARTMENT_VIEW`/`UNIT_VIEW` (all `WRITE`, scope Dept/Unit); `DEPARTMENT_AUDIT`/`UNIT_AUDIT` (all `READ`, scope Dept/Unit); `RETURN_CONTRIBUTOR` (Dashboard/Tasks/Returns/Findings/Evidence `WRITE`, Dept); `CONTROL_CONTRIBUTOR` (Dashboard/Tasks/Controls/Findings/Evidence `WRITE`, Dept); `USER_ADMIN` (Dashboard/Settings/Users/Organization/Audit Trail `WRITE`). **Removed:** `IT_OPS`, `AUDITOR`, and the 4 reviewer roles. Groups: `USER_MANAGERS` (TENANT_ADMIN/CCO/USER_ADMIN), `CONTRIBUTORS` (ANALYST/CCO/TENANT_ADMIN/RETURN_CONTRIBUTOR/CONTROL_CONTRIBUTOR), `REVIEWERS`, `READ_ONLY` (VIEWER/DEPARTMENT_AUDIT/UNIT_AUDIT).
+- **Custom roles:** `RoleService`/`RoleController` — `GET|POST /api/v1/rbac/roles`, `PUT|DELETE /api/v1/rbac/roles/{id}` (USER_MANAGERS). Create from name (slugged code) + `scope` + the screen matrix; system roles are edit-protected and in-use roles can't be deleted. `ScreenAccessService` reads the role matrix (cached; evicted on role change); no seeder for user rows (only deltas in `user_permissions`).
+- **Screen catalog (19, code-defined):** `shared/rbac/{Screen,ScreenAccess,Scope,ScreenCatalog,ScreenDto}` + `GET /api/v1/rbac/catalog`; FE mirror `src/utils/rbac.js`.
+- **Effective access = the role matrix, overridden by explicit `user_permissions` rows.** **Authorities:** `JwtAuthFilter` adds `PERM_<LEVEL>_<RESOURCE>` + `PERM_ADMIN`. **`ScreenAccessFilter`** (after JwtAuthFilter) maps method+path → resource for the core registers: GET needs ≥READ, writes need WRITE → 403; fail-open for unmapped prefixes; admin bypass.
+- **Endpoints:** `GET|PUT /users/{id}/permissions`, `GET /rbac/catalog`, `GET|POST /rbac/roles`, `PUT|DELETE /rbac/roles/{id}`. `/users/me` + the login `UserSummary` carry **`scope` + `screenAccess`**. `PUT /users/{id}/role` stays TENANT_ADMIN; `invite/list/deactivate/reactivate` widened to USER_MANAGERS. Contributor submission (`submit-draft`/`proof-of-filing`/`advance`, control `POST /{id}/tests`, finding `remediate`) = `CONTRIBUTORS` **+ hard in-scope** (`ScopeService.requireInScope` — 403 when the subject's dept/unit doesn't match the caller's; org-scope / unplaced / null submitter pass).
+- **Invite/acceptance rework:** `POST /users/invite` creates the user **`pending` for local and LDAP**, links a `stakeholder` by email, sets `scope` from the role's default, and **emails** `${base-url}/accept-invite/{token}`. Local → set-password page; LDAP → sign-in page; `AuthService.login` flips LDAP `pending→active` on first login; `GET /auth/invite/validate` returns `requiresPassword`.
+- **FE:** `utils/rbac.js` (`canView/canWrite/readOnlyScreen/homeFor` + `SCREEN_META`, levels `NONE/READ/WRITE`); `RequireScreen` guard on every protected route; `Sidebar` filtered by `canView`; registers read-only when `readOnlyScreen`; **Settings → System Users** = **Manage access** (screen × None/Read/Write + presets + Scope) and **Manage roles** (`RolesDialog`/`RoleFormDialog`/`ScreenMatrix`); role dropdowns come from `GET /rbac/roles`; `AuthContext` refreshes the user from `/users/me` on mount (self-heals stale sessions); new **`AcceptInvitePage`** (`/accept-invite/:token`); `api.auth.validateInvite/acceptInvite`, `api.users.permissions/updatePermissions`, `api.rbac.catalog/roles/createRole/updateRole/deleteRole`. The **Organization org chart** now reconciles the two populations: a member (`stakeholders`) linked to a login shows a **Login** chip (`OwnerDto.userId`), and each **Platform user** shows its linked department/unit + a **Member** chip (`OrgTreeResponse.UserNode` gains `stakeholderId/departmentId/departmentName/teamId/teamName`, resolved via `OwnerRepository.findByUserIdIn`). The chart is a compact vertical tree (narrower rows). `POST /users/invite` accepts `departmentId`/`teamId`: `UserService.placeStakeholder` links an existing stakeholder by email (updating its dept/unit) or **creates** one when a department is given, so every invited login has an org placement.
+- **Verified live (Playwright):** analyst sees every nav item and `POST /obligations` → **200**; `VIEWER` → GET 200 / POST **403**; `ANALYST` → GET 200 / POST 200; Settings → Manage roles lists **11** roles, the New-role matrix shows the **Write** level, create → **201**; custom role + probe obligations cleaned up. Tenant **206 tests green**; FE build green; boot clean at **v54**.
+- **Follow-ups:** the register/Tasks **default-lens wiring** for `scope` is deferred (only contributor submission enforces in-scope); `ScreenAccessFilter` maps only the core register prefixes (dashboard/tasks/settings/users/org stay UI-gated).
+
 ### Return external due date — `feature/control-risk-ux-and-compliance-settings`
 Tenant only. Committed `7504cd5`. **V6 inline edit** (`return_filing_instances.external_due_date DATE`) ⇒ tenant DB dropped/recreated + re-onboarded. Tenant compile + **201 tests green** + FE build + clean boot (v52, `err.log` empty). Verified live: 62/62 filing instances have `external_due_date = due_date`.
 - **Per filing period.** New `ReturnFilingInstance.externalDueDate` — the **regulator/statutory** deadline, distinct from the computed **Current due date** (the tenant's internal working due date). **Seeded to match:** `ReturnService.materializeAt` sets `externalDueDate = dueDate` for every generated period, so toolkit-seeded returns show the same value for both by default.
@@ -934,30 +963,21 @@ The pre-due window, the recipient of the overdue link and the filing↔policy bi
 - Whenever you make changes to the database schema, ALWAYS edit the existing migrations if they are the ones updated
 - Only create new migration files where necessary for new entities/tables added later
 - MUST NEVER insert/update data via raw SQL — always use the application APIs (controllers/endpoints) to create or modify data. Direct SQL mutations bypass business logic, validation, and audit trails, and will produce incorrect test results
-- drop and recreate the tables and check the databases and intel backends and verify that the fix is correct, prompt me to start backends and onboard and then we test on the Tenant
+- drop and recreate the tables, restart the backends, then **onboard the tenant yourself (see ONBOARDING)** and verify the fix end to end — you do NOT wait for the user to onboard
 
 ## TESTING
 
 - MUST use Playwright (`@playwright/test`) ONLY for single-page UI checks (e.g. verify one table, drawer, or chip renders at `http://localhost:5174/<page>`) — do NOT use Playwright for multi-step onboarding wizard (`/onboarding` 4 steps) which is flaky in headless automation
-- For onboarding E2E, prompt the user to test manually via the browser using the parameters below; do NOT automate it with Playwright
+- **Onboarding is the AI's job — the AI ALWAYS onboards the tenant itself via the `tenant-onboarding` skill (API-driven, see ONBOARDING below) after any DB drop/recreate or tenant reset, then verifies the seed and the UI. Do NOT prompt the user to onboard and do NOT automate the wizard with Playwright.**
 - MUST NEVER use manual curl/PowerShell to test API endpoints that are called through the frontend — this bypasses the real request chain and produces misleading results
-- ONLY use curl for pure backend-only internal endpoints (e.g. `/api/v1/internal/` server-to-server callbacks) that have no frontend path
-- MUST NEVER assume changes work — always verify builds compile (`mvn clean compile`, `npm run build`) and check backend logs for errors after any manual onboarding (`%TEMP%\opencode\{intel,tenant}-{out,err}.log`)
+- ONLY use curl for pure backend-only internal endpoints (e.g. `/api/v1/internal/` server-to-server callbacks) that have no frontend path, and for the sanctioned onboarding setup API (`/api/v1/onboarding/**`) driven by the `tenant-onboarding` skill
+- MUST NEVER assume changes work — always verify builds compile (`mvn clean compile`, `npm run build`) and check backend logs for errors after onboarding (`%TEMP%\opencode\{intel,tenant}-{out,err}.log`)
 - if onboarding fails, MUST STOP and fix before proceeding with any new work
-- after every database drop/recreate, the AI restarts the backends itself (see BACKEND RESTART below), then prompts the user to run manual onboarding — onboarding itself is still the user's to run/verify
-- use the following onboarding parameters (values are examples; credentials via env vars only)
- organization name: Mam Corp
- address: No 121, Lewis Street, Lagos Island, Lagos
- email: env var `ORG_EMAIL`
- cco email: env var `CCO_EMAIL`
- user type: local 
- local user email: env var `TENANT_USERNAME`
- local user password: env var `TENANT_PASSWORD`
- after onboarding: MUST inform me to check the UI and verify
+- after every database drop/recreate, the AI restarts the backends, onboards the tenant itself, and verifies the seed — this is done without waiting for the user
 
 ## VERIFICATION
 
-- after every backend restart, MUST verify builds compile, restart the backends (see BACKEND RESTART), then prompt the user to run manual onboarding (do NOT automate onboarding with Playwright)
+- after every backend restart, MUST verify builds compile, restart the backends (see BACKEND RESTART), then **onboard the tenant yourself** (see ONBOARDING) and verify the UI + seed before reporting done
 
 ## BACKEND RESTART (the AI does this)
 
@@ -972,22 +992,21 @@ Restart recipe (done by the AI after a DB drop/recreate or a code change):
 3. `mvn -o clean -pl atheris-compliance-intelligence-backend,atheris-compliance-tenant-backend` — a renamed/edited migration lingers in `target/classes` and makes Flyway report "more than one migration with version N"; clean is mandatory after touching migrations.
 4. Truncate `$TMPDIR/opencode/{intel,tenant}-{out,err}.log`, then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.atheris.<x>.plist`. If bootstrap reports `Input/output error`, the agent was still registered — bootout + pkill, then retry.
 5. Start intel first (it seeds the toolkit), wait for `Successfully applied ... now at version vN` and the `[ToolkitImport]`/`[ToolkitSeeder]` lines; then start tenant and wait for `Started AtherisTenantBackendApplication`.
-6. Verify: both `-err.log` empty, `/actuator/health` reachable. **Intel `/actuator/health` may report `DOWN` on the `MailHealthIndicator` alone (intel SMTP is unset — benign); a `DOWN` with login returning 401 and no boot exception is fine.** Then prompt the user to run onboarding.
+6. Verify: both `-err.log` empty, `/actuator/health` reachable. **Intel `/actuator/health` may report `DOWN` on the `MailHealthIndicator` alone (intel SMTP is unset — benign); a `DOWN` with login returning 401 and no boot exception is fine.** Then **onboard the tenant yourself (see ONBOARDING)**.
 
 Logs: `$TMPDIR/opencode/{intel,tenant}-{out,err}.log` = `/var/folders/bw/__llhhgx1ll45y0zkj3xkvz1gj9_ff/T/opencode/`.
-- after onboarding, MUST verify the UI loads and check the backend logs for errors
-- if onboarding fails, MUST STOP and fix before proceeding with any new work
-- use the following onboarding parameters (values are examples; credentials via env vars only)
- organization name: Mam Corp
- address: No 121, Lewis Street, Lagos Island, Lagos
- email: env var `ORG_EMAIL`
- cco email: env var `CCO_EMAIL`
- user type: local 
- local user email: env var `TENANT_USERNAME`
- local user password: env var `TENANT_PASSWORD`
- after onboarding: MUST inform me to check the UI and verify
-- for frontend single-page checks, MAY use Playwright to verify one table/drawer/chip at `http://localhost:5174/<page>` — never for full onboarding flow
-- admin login (intel backend): env var `ADMIN_USERNAME` / env var `ADMIN_PASSWORD`
+
+## ONBOARDING (the AI does this — do NOT ask the user)
+
+**Standing policy: the AI ALWAYS onboards the tenant itself and tests, after any DB drop/recreate or tenant reset. Never tell the user to run onboarding.**
+
+- Run `.opencode/skills/tenant-onboarding/scripts/onboard.sh` (API-driven: intel license → tenant activate-license → institution → user-setup → regulators → toolkit-regulators → smtp → confirm → poll seed-status → bulk-import stakeholders). It sources `~/.bash_profile` for `ADMIN_USERNAME`/`ADMIN_PASSWORD`.
+- Defaults: org **Mam Corp**; LDAP on `localhost:1389` (break-glass local admin `super@atheris.test`, CCO `cco@atheris.test`, ANALYST `analyst@atheris.test` — all `Passw0rd!`). Override via env (`AUTH_TYPE`, `ORG_NAME`, `ORG_ADDRESS`, `ORG_EMAIL`, `CCO_USERNAME`, `ANALYST_USERNAME`, `TENANT_USERNAME`, `TENANT_PASSWORD`). `autoSeedObligations:true` is required or the toolkit/titles never seed.
+- After it completes: poll `GET /api/v1/onboarding/seed-status` until `seeded`, confirm `err.log` empty, check `[SeedService] seedAll completed` / `filing periods materialised`, then verify the seed counts in the DB (read-only) and the UI.
+- If onboarding fails, MUST STOP and fix before any new work.
+- The setup API (`/api/v1/onboarding/**`) is `permitAll`; curl only for this onboarding flow (and pure `/api/v1/internal/**` callbacks) — never to test normal tenant endpoints.
+- Do NOT automate the onboarding **wizard** with Playwright; MAY use Playwright for single-page UI checks at `http://localhost:5174/<page>`.
+- Admin login (intel backend): env var `ADMIN_USERNAME` / env var `ADMIN_PASSWORD`.
 
 ## MAINTENANCE
 

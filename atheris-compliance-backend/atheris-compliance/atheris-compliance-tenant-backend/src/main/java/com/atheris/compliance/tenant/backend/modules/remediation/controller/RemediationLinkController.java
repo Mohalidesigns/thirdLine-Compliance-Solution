@@ -23,7 +23,7 @@ public class RemediationLinkController {
 
     /** Creates a link and returns the token plus a relative path for the client to resolve. */
     @PostMapping("/{id}/remediation-link")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_FINDINGS)
     public ResponseEntity<Map<String, Object>> create(
             @PathVariable Long id,
             @AuthenticationPrincipal User u) {

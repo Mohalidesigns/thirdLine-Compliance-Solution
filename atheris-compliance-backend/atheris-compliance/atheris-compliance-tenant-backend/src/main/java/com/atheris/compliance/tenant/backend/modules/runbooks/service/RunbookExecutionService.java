@@ -55,7 +55,7 @@ import static com.atheris.compliance.tenant.backend.modules.runbooks.RunbookCons
 @RequiredArgsConstructor
 public class RunbookExecutionService {
 
-    static final Set<String> EXECUTOR_ROLES = Set.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN, AppRole.IT_OPS);
+    static final Set<String> EXECUTOR_ROLES = Set.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN);
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "png", "jpg", "jpeg", "gif", "webp", "txt", "csv",
         "log", "json", "xml", "xlsx", "xls", "docx", "doc", "zip", "eml", "msg", "cfg", "conf", "yaml", "yml", "html", "md");
     private static final long MAX_EVIDENCE_BYTES = 25L * 1024 * 1024;
@@ -581,7 +581,7 @@ public class RunbookExecutionService {
         RunbookExecutionEscalation esc = execEscalations.findById(escId)
             .filter(x -> x.getExecutionId().equals(execId)).orElseThrow(() -> ApiException.notFound("Escalation not found"));
         if (esc.getAcknowledgedAt() != null) throw ApiException.conflict("Already acknowledged");
-        if (AppRole.AUDITOR.equals(user.getRole())) throw ApiException.conflict("Auditors have read-only access");
+        if (AppRole.READ_ONLY.contains(user.getRole())) throw ApiException.conflict("Auditors have read-only access");
         esc.setAcknowledgedAt(Instant.now());
         esc.setAcknowledgedByUserId(user.getUserId());
         execEscalations.save(esc);
@@ -641,7 +641,7 @@ public class RunbookExecutionService {
                 if (!pending) throw ApiException.conflict("The CCO sign-off has already closed this execution");
             }
             case SIGN_AUDITOR -> {
-                if (!AppRole.AUDITOR.equals(userRole)) throw forbidden("Only an Auditor can record the auditor acceptance");
+                if (!AppRole.READ_ONLY.contains(userRole)) throw forbidden("Only a Viewer or Auditor can record the auditor acceptance");
             }
             case SIGN_REVIEWER -> {
                 if (!Set.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN).contains(userRole)) throw forbidden("Reviewer sign-off needs an Analyst, CCO or Tenant Admin");

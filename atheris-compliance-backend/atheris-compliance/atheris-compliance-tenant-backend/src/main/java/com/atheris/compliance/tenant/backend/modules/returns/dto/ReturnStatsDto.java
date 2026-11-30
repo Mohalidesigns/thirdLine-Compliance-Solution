@@ -24,6 +24,8 @@ public class ReturnStatsDto {
     private List<String> actNames;
     /** Aliases consumed by the shared intel register config. */
     private long totalReturns;
+    private long activeReturns;
+    private long inactiveReturns;
     private long frequencyTypeCount;
     private long responsibleUnitCount;
     private long unassignedCount;

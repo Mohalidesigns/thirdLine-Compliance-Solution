@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-quer
 import {
   Box, Typography, Chip, Button, CircularProgress, Alert, IconButton,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
-  Tooltip, TablePagination, TableSortLabel, TextField,
+  Tooltip, TablePagination, TableSortLabel, TextField, Checkbox,
   Snackbar, Alert as MuiAlert,
 } from '@mui/material';
 import {
@@ -17,9 +17,11 @@ import { api } from '../services/api';
 import { usePlacementOptions, departmentOptions } from '../hooks/usePlacementOptions';
 import { useAuth } from '../contexts/AuthContext';
 import { isReadOnly } from '../utils/roles';
+import { readOnlyScreen } from '../utils/rbac';
 import CreateReturnDialog from '../components/modals/CreateReturnDialog';
 import ImportDialog from '../components/modals/ImportDialog';
 import ReturnRepairDialog from '../components/modals/ReturnRepairDialog';
+import BulkActivationDialog from '../components/modals/BulkActivationDialog';
 
 const IMPORT_ROLES = ['CCO', 'TENANT_ADMIN'];
 const DUE_DATE_NEEDED = 'Due date needed';
@@ -65,14 +67,19 @@ export default function ReturnsPage() {
   const { user } = useAuth();
   const canImport = IMPORT_ROLES.includes(user?.role);
   const isTenantAdmin = user?.role === 'TENANT_ADMIN';
+  const readOnly = isReadOnly(user?.role) || readOnlyScreen(user, 'RETURNS');
 
   const [importOpen, setImportOpen] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [snackbar, setSnackbar] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkActive, setBulkActive] = useState(true);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState('All');
   const [regulatorFilter, setRegulatorFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
   const [dueFrom, setDueFrom] = useState('');
@@ -84,17 +91,20 @@ export default function ReturnsPage() {
   const [sortField, setSortField] = useState('');
   const [sortDir, setSortDir] = useState('asc');
 
-  const hasFilters = search || statusFilter !== 'All' || regulatorFilter !== 'All' || unlinkedFilter
+  const hasFilters = search || statusFilter !== 'All' || activeFilter !== 'All' || regulatorFilter !== 'All' || unlinkedFilter
     || deptFilter !== 'All' || dueFrom || dueTo;
 
-  const params = { page, size: rowsPerPage };
-  if (search) params.q = search;
-  if (statusFilter !== 'All') params.status = statusFilter;
-  if (regulatorFilter !== 'All') params.regulator = regulatorFilter;
-  if (deptFilter !== 'All') params.departmentId = deptFilter;
-  if (dueFrom) params.dueFrom = dueFrom;
-  if (dueTo) params.dueTo = dueTo;
-  if (unlinkedFilter) params.unlinked = 'true';
+  const filterParams = {};
+  if (search) filterParams.q = search;
+  if (statusFilter !== 'All') filterParams.status = statusFilter;
+  if (activeFilter !== 'All') filterParams.active = activeFilter === 'Active';
+  if (regulatorFilter !== 'All') filterParams.regulator = regulatorFilter;
+  if (deptFilter !== 'All') filterParams.departmentId = deptFilter;
+  if (dueFrom) filterParams.dueFrom = dueFrom;
+  if (dueTo) filterParams.dueTo = dueTo;
+  if (unlinkedFilter) filterParams.unlinked = 'true';
+
+  const params = { page, size: rowsPerPage, ...filterParams };
   if (sortField) params.sort = `${sortField},${sortDir}`;
 
   const listQuery = useQuery({
@@ -129,9 +139,23 @@ export default function ReturnsPage() {
     queryClient.invalidateQueries({ queryKey: ['evidence'] });
   }
   function clearFilters() {
-    setSearch(''); setStatusFilter('All'); setRegulatorFilter('All');
+    setSearch(''); setStatusFilter('All'); setActiveFilter('All'); setRegulatorFilter('All');
     setDeptFilter('All'); setDueFrom(''); setDueTo('');
-    setUnlinkedFilter(false); setPage(0);
+    setUnlinkedFilter(false); setSelectedIds([]); setPage(0);
+  }
+  function toggleRow(id) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+  function toggleAll(keys, checked) {
+    setSelectedIds((prev) => {
+      const set = new Set(prev);
+      keys.forEach((k) => (checked ? set.add(k) : set.delete(k)));
+      return [...set];
+    });
+  }
+  function openBulk(active) {
+    setBulkActive(active);
+    setBulkOpen(true);
   }
   function applyKpiFilter(type) {
     setPage(0);
@@ -144,13 +168,22 @@ export default function ReturnsPage() {
     else setStatusFilter('All');
   }
 
+  function onReturnsKpiDrill(key, label) {
+    if (key === 'totalReturns') { setActiveFilter(label); setPage(0); }
+  }
+
   const KPI_STATUS = { overdue: 'Overdue', inProgress: 'In Progress', submitted: 'Submitted' };
   const kpis = [
+    { key: 'totalReturns', label: 'Total Returns',
+      value: (stats?.activeReturns ?? 0) + (stats?.inactiveReturns ?? 0), tone: 'blue', icon: <ClipboardDocumentListIcon />,
+      caption: `${stats?.activeReturns ?? 0} active · ${stats?.inactiveReturns ?? 0} inactive`,
+      breakdown: { Active: stats?.activeReturns ?? 0, Inactive: stats?.inactiveReturns ?? 0 },
+      active: activeFilter !== 'All' },
     { key: 'total', label: 'Filing Periods', value: stats?.total ?? 0, tone: 'blue', icon: <ClipboardDocumentListIcon /> },
     { key: 'overdue', label: 'Overdue', value: stats?.overdue ?? 0, tone: 'red', icon: <ExclamationTriangleIcon /> },
     { key: 'inProgress', label: 'In Progress', value: stats?.inProgress ?? 0, tone: 'orange', icon: <PresentationChartLineIcon /> },
     { key: 'submitted', label: 'Submitted', value: stats?.submitted ?? 0, tone: 'green', icon: <CheckCircleIcon /> },
-  ].map((k) => ({ ...k, active: KPI_STATUS[k.key] != null && KPI_STATUS[k.key] === statusFilter }));
+  ].map((k) => ({ ...k, active: k.active ?? (KPI_STATUS[k.key] != null && KPI_STATUS[k.key] === statusFilter) }));
   const opts = (list) => (list || []).map((v) => ({ value: v, label: v }));
 
   const snackbarEl = (
@@ -173,7 +206,7 @@ export default function ReturnsPage() {
                 Import
               </Button>
             )}
-            {!isReadOnly(user?.role) && (
+            {!readOnly && (
               <Button variant="contained" startIcon={<PlusIcon size={16} />} onClick={() => setCreateOpen(true)}>
                 Add Return
               </Button>
@@ -197,11 +230,13 @@ export default function ReturnsPage() {
         </Alert>
       )}
 
-      <KpiCards items={kpis} onSelect={applyKpiFilter} columns={4} />
+      <KpiCards items={kpis} onSelect={applyKpiFilter} onDrill={onReturnsKpiDrill} columns={5} />
 
       <FilterBar
         search={{ value: search, onChange: (v) => { setSearch(v); setPage(0); }, placeholder: 'Search return, act, or regulator...' }}
         filters={[
+          { key: 'active', label: 'Status', value: activeFilter, onChange: (v) => { setActiveFilter(v); setPage(0); },
+            options: [{ value: 'Active', label: 'Active' }, { value: 'Inactive', label: 'Inactive' }], allLabel: 'All statuses', minWidth: 150 },
           { key: 'regulator', label: 'Regulator', value: regulatorFilter, onChange: (v) => { setRegulatorFilter(v); setPage(0); },
             options: opts(stats?.regulators), allLabel: 'All', minWidth: 170 },
           { key: 'department', label: 'Department', value: deptFilter, onChange: (v) => { setDeptFilter(v); setPage(0); },
@@ -221,6 +256,21 @@ export default function ReturnsPage() {
         </FilterField>
       </FilterBar>
 
+      {!readOnly && (
+        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            {selectedIds.length > 0 ? `${selectedIds.length} selected` : 'Bulk status'}
+          </Typography>
+          <Button size="small" variant="outlined" color="success" startIcon={<CheckCircleIcon size={16} />}
+            onClick={() => openBulk(true)}>Activate</Button>
+          <Button size="small" variant="outlined" color="error" startIcon={<ExclamationTriangleIcon size={16} />}
+            onClick={() => openBulk(false)}>Deactivate</Button>
+          {selectedIds.length > 0 && (
+            <Button size="small" onClick={() => setSelectedIds([])}>Clear selection</Button>
+          )}
+        </Box>
+      )}
+
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>
       ) : items.length === 0 ? (
@@ -234,6 +284,17 @@ export default function ReturnsPage() {
             <Table stickyHeader size="small">
               <TableHead>
                 <TableRow>
+                  {!readOnly && (
+                    <TableCell padding="checkbox" sx={{ width: 44 }}>
+                      <Checkbox
+                        size="small"
+                        checked={items.length > 0 && items.every((i) => selectedIds.includes(i.returnId))}
+                        indeterminate={items.some((i) => selectedIds.includes(i.returnId))
+                          && !items.every((i) => selectedIds.includes(i.returnId))}
+                        onChange={(e) => toggleAll(items.map((i) => i.returnId), e.target.checked)}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell sx={{ minWidth: 50 }}>#</TableCell>
                   {COLUMNS.map(c => {
                     const active = sortField === c.sortField;
@@ -269,9 +330,14 @@ export default function ReturnsPage() {
                     <TableRow key={item.returnId} hover
                       sx={{ cursor: 'pointer', bgcolor: rowBg, '&:hover': { bgcolor: isOverdue ? '#FEE2E2' : undefined } }}
                       onClick={() => navigate(`/returns/${item.returnId}`)}>
+                      {!readOnly && (
+                        <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox size="small" checked={selectedIds.includes(item.returnId)}
+                            onChange={() => toggleRow(item.returnId)} />
+                        </TableCell>
+                      )}
                       <TableCell sx={{ color: 'text.secondary', fontFamily: '"Roboto Mono", monospace', fontSize: '0.75rem' }}>{page * rowsPerPage + idx + 1}</TableCell>
 
-                      {/* Return title */}
                       <TableCell sx={{ minWidth: 320, maxWidth: 400 }}>
                         <Tooltip title={item.returnName || 'Untitled'}>
                           <Typography variant="body2" sx={{ maxWidth: 380, fontWeight: 500, color: 'primary.main', lineHeight: 1.3,
@@ -305,10 +371,12 @@ export default function ReturnsPage() {
 
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
-                          {shownStatus
-                            ? statusBadge(shownStatus, shownStatus === 'Overdue' ? 'OVERDUE' : undefined)
-                            : <StatusBadge label={isEventDriven(item) ? 'On event' : 'No period'} tone="gray" />}
-                          {isEventDriven(item) && item.eventFilingCount > 0 && (
+                          {item.active === false
+                            ? <StatusBadge label="Inactive" tone="gray" />
+                            : (shownStatus
+                              ? statusBadge(shownStatus, shownStatus === 'Overdue' ? 'OVERDUE' : undefined)
+                              : <StatusBadge label={isEventDriven(item) ? 'On event' : 'No period'} tone="gray" />)}
+                          {item.active !== false && isEventDriven(item) && item.eventFilingCount > 0 && (
                             <StatusBadge label={`${item.eventFilingCount} filing${item.eventFilingCount === 1 ? '' : 's'}`}
                               tone={item.eventOverdueCount > 0 ? 'red' : 'gray'} />
                           )}
@@ -350,6 +418,25 @@ export default function ReturnsPage() {
           invalidateKeys={[['returns'], ['obligations'], ['dashboard']]}
           onClose={() => setImportOpen(false)}
           onImported={(r) => setSnackbar(`Imported ${r?.importedRows ?? 0} returns.`)} />
+      )}
+      {!readOnly && bulkOpen && (
+        <BulkActivationDialog
+          open
+          onClose={() => setBulkOpen(false)}
+          entityLabel="returns"
+          active={bulkActive}
+          selectedIds={selectedIds}
+          filterParams={filterParams}
+          registerFn={(p) => api.returns.register(p)}
+          idKey="returnId"
+          bulkFn={api.returns.bulkActivation}
+          invalidateKeys={[['returns'], ['dashboard'], ['tasks']]}
+          onDone={(n, act) => {
+            setSelectedIds([]);
+            refresh();
+            setSnackbar(`${act ? 'Activated' : 'Deactivated'} ${n} return${n === 1 ? '' : 's'}.`);
+          }}
+        />
       )}
       {snackbarEl}
     </Box>

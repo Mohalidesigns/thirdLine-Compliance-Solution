@@ -41,7 +41,7 @@ import static com.atheris.compliance.tenant.backend.modules.runbooks.RunbookCons
 @RequiredArgsConstructor
 public class RunbookEvidencePackService {
 
-    private static final Set<String> PACK_ROLES = Set.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN, AppRole.AUDITOR);
+    private static final Set<String> PACK_ROLES = Set.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN);
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm").withZone(ZoneId.of("Africa/Lagos"));
 
     private final RunbookExecutionService executionService;
@@ -155,7 +155,7 @@ public class RunbookEvidencePackService {
 
     @Transactional(readOnly = true)
     public Map.Entry<String, byte[]> download(Long execId, User user) {
-        if (!PACK_ROLES.contains(user.getRole()) && !AppRole.IT_OPS.equals(user.getRole())) {
+        if (!PACK_ROLES.contains(user.getRole()) && !AppRole.READ_ONLY.contains(user.getRole())) {
             throw new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "forbidden", "Your role cannot download evidence packs");
         }
         RunbookExecution e = executionService.find(execId);

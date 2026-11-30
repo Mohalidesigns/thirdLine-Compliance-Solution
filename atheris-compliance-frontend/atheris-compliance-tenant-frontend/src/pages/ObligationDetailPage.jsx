@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import {
   Box, Typography, Button, CircularProgress, Alert, IconButton, Snackbar,
 } from '@mui/material';
@@ -118,6 +118,16 @@ export default function ObligationDetailPage() {
     notify('success', message);
   };
 
+  const toggleActive = useMutation({
+    mutationFn: () => api.obligations.setActive(obligationId, !selected?.active),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['obligations'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      notify('success', selected?.active ? 'Obligation deactivated.' : 'Obligation activated.');
+    },
+    onError: (e) => notify('error', e.message || 'Failed to change status.'),
+  });
+
   const controls = useMemo(() => selected?.linkedControls || [], [selected]);
   const returns = useMemo(() => selected?.linkedReturns || [], [selected]);
   const sanctions = useMemo(() => selected?.sanctions || [], [selected]);
@@ -227,6 +237,7 @@ export default function ObligationDetailPage() {
         statusTone={complianceTone}
         meta={(
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+            <StatusBadge label={selected.active ? 'Active' : 'Inactive'} tone={selected.active ? 'green' : 'gray'} />
             {selected.actName && (
               <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 500, mr: 0.5, display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                 <LinkIcon size={14} />
@@ -238,6 +249,10 @@ export default function ObligationDetailPage() {
         right={(
           <Box sx={{ display: 'flex', gap: 1 }}>
             <ViewTaskButton subjectType="OBLIGATION" subjectId={obligationId} category="OBLIGATIONS" />
+            <Button size="small" variant="outlined" color={selected.active ? 'inherit' : 'success'}
+              onClick={() => toggleActive.mutate()} disabled={toggleActive.isPending}>
+              {selected.active ? 'Deactivate' : 'Activate'}
+            </Button>
             <Button size="small" variant="outlined" startIcon={<PencilSquareIcon size={16} />}
               onClick={() => setEditOpen(true)}>Edit</Button>
           </Box>

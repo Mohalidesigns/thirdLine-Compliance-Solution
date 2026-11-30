@@ -49,6 +49,7 @@ public class ObligationRegisterItem {
     private String controlOwner;
     private String assignedDepartment;
     private String status;
+    private boolean active;
     private List<Integer> linkedControlIds;
     private Integer controlCount;
     private Integer requirementCount;

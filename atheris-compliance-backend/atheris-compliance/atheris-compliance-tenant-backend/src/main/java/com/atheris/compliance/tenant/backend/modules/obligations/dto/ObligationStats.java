@@ -7,6 +7,8 @@ import java.util.List;
 @Data @Builder
 public class ObligationStats {
     private long total;
+    private long activeCount;
+    private long inactiveCount;
     private long highRisk;
     private long gaps;
     private long gapRequirements;

@@ -399,7 +399,7 @@ public class ControlService {
             .testFrequency(req.getTestFrequency())
             .firstDueDate(req.getFirstDueDate())
             .linkedObligationIds(new ArrayList<>())
-            .status("Active")
+            .status(req.getStatus() != null && !req.getStatus().isBlank() ? req.getStatus() : "Active")
             .createdByUserId(userId)
             .build();
         Control saved = repo.save(c);
@@ -451,8 +451,13 @@ public class ControlService {
         }
         audit.log(userId, "control_updated", "control", id.longValue(), Map.of());
         Control saved = repo.save(c);
+        applyActivation(saved);
+        return toDto(saved);
+    }
+
+    private void applyActivation(Control saved) {
         boolean inactive = "Inactive".equalsIgnoreCase(saved.getStatus());
-        List<ControlTask> openTasks = taskRepo.findByControlId(id).stream()
+        List<ControlTask> openTasks = taskRepo.findByControlId(saved.getControlId()).stream()
             .filter(t -> !WorkflowStatus.TASK_COMPLETED.equals(t.getStatus())).toList();
         if (inactive) {
             if (!openTasks.isEmpty()) {
@@ -464,7 +469,27 @@ public class ControlService {
         } else {
             testService.reassignOpenTasks(saved);
         }
-        return toDto(saved);
+    }
+
+    @Transactional
+    public int bulkActivation(com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req, Integer userId) {
+        if (req.getIds() == null || req.getIds().isEmpty()) return 0;
+        boolean active = req.isActive();
+        List<Integer> ids = req.getIds().stream().map(Long::intValue).toList();
+        int changed = 0;
+        for (Control c : repo.findAllById(ids)) {
+            boolean isActive = !"Inactive".equalsIgnoreCase(c.getStatus());
+            if (isActive == active) continue;
+            c.setStatus(active ? "Active" : "Inactive");
+            repo.save(c);
+            applyActivation(c);
+            changed++;
+        }
+        if (changed > 0) {
+            audit.log(userId, active ? "controls_bulk_activated" : "controls_bulk_deactivated", "control", null,
+                Map.of("count", String.valueOf(changed)));
+        }
+        return changed;
     }
 
     @Transactional(readOnly = true)

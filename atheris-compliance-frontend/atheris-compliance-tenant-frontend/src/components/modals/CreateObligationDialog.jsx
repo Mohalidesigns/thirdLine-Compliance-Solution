@@ -16,6 +16,7 @@ const EMPTY = {
   instrumentId: null, name: '', tenantRegulatorId: '', requirements: [''], areaOfFocus: '', sectionReference: '', effectiveDate: '',
   impactRating: '', likelihoodRating: '',
   assignedOwnerId: null, linkedControlIds: [], linkedReturnIds: [],
+  active: 'Active',
 };
 
 const IMPACT_LEVELS = ['Insignificant', 'Minor', 'Moderate', 'Major', 'Severe'];
@@ -66,6 +67,7 @@ export default function CreateObligationDialog({ open, onClose, onSaved, onSnack
       assignedOwnerId: initial.assignedOwnerId ?? null,
       linkedControlIds: [...(initial.linkedControlIds || [])],
       linkedReturnIds: [...(initial.linkedReturnIds || [])],
+      active: initial.active === false ? 'Inactive' : 'Active',
     };
   }, [isEditing, initial, existingRequirements]);
 
@@ -138,6 +140,7 @@ function ObligationForm({ open, onClose, onSaved, onSnackbar, isEditing, obligat
         effectiveDate: form.effectiveDate || null,
         linkedControlIds: (form.linkedControlIds || []).map(Number),
         obligationTexts: (form.requirements || []).map((t) => t.trim()).filter(Boolean),
+        active: form.active === 'Active',
       };
       delete body.assignedOwnerId;
       delete body.requirements;
@@ -171,6 +174,12 @@ function ObligationForm({ open, onClose, onSaved, onSnackbar, isEditing, obligat
           <Field label="Name *">
             <TextField fullWidth size="small" placeholder="e.g. Quarterly regulatory return filing"
               required value={form.name} onChange={e => set('name', e.target.value)} />
+          </Field>
+          <Field label="Status">
+            <TextField select fullWidth size="small" value={form.active} onChange={e => set('active', e.target.value)}>
+              <MenuItem value="Active">Active</MenuItem>
+              <MenuItem value="Inactive">Inactive</MenuItem>
+            </TextField>
           </Field>
 
           <Divider sx={{ my: 2 }} />

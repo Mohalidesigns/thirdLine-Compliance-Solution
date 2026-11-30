@@ -81,6 +81,7 @@ public class ReturnService {
     private final com.atheris.compliance.tenant.backend.modules.returns.repository.ReturnResponsibleStakeholderRepository responsibleStakeholders;
     private final com.atheris.compliance.tenant.backend.modules.org.service.PlacementService placement;
     private final ComplianceSettingsService complianceSettings;
+    private final com.atheris.compliance.tenant.backend.modules.users.service.ScopeService scopeService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -214,9 +215,15 @@ public class ReturnService {
                                                  String act, String frequencyType, String responsibleUnit,
                                                  Long actId, String status, Boolean unlinked,
                                                  Integer departmentId, Integer teamId,
-                                                 LocalDate dueFrom, LocalDate dueTo, Pageable p) {
+                                                 LocalDate dueFrom, LocalDate dueTo, Boolean active, Pageable p) {
 
-        List<RegulatoryReturn> allReturns = returns.findByStatus(RegulatoryReturnStatus.ACTIVE);
+        List<RegulatoryReturn> allReturns = returns.findAll();
+        if (Boolean.TRUE.equals(active)) {
+            allReturns = allReturns.stream().filter(r -> r.getStatus() == RegulatoryReturnStatus.ACTIVE).toList();
+        } else if (Boolean.FALSE.equals(active)) {
+            allReturns = allReturns.stream().filter(r -> r.getStatus() == RegulatoryReturnStatus.INACTIVE).toList();
+        }
+        allReturns = allReturns.stream().filter(r -> r.getStatus() != null).toList();
 
         if (departmentId != null) {
             allReturns = allReturns.stream().filter(r -> departmentId.equals(r.getDepartmentId())).toList();
@@ -368,6 +375,9 @@ public class ReturnService {
                     ? req.getReturnOwnerName() : "Compliance Team");
                 r.setReturnOwnerEmail(req.getReturnOwnerEmail().trim());
             }
+            if (req.getActive() != null) {
+                r.setStatus(req.getActive() ? RegulatoryReturnStatus.ACTIVE : RegulatoryReturnStatus.INACTIVE);
+            }
             returns.save(r);
             if (req.getResponsibleStakeholderIds() != null) {
                 applyResponsibleStakeholders(r, req.getResponsibleStakeholderIds());
@@ -375,7 +385,7 @@ public class ReturnService {
             }
             audit.log(userId, "return_updated", "return", returnId,
                 Collections.singletonMap("responsiblePersons", String.valueOf(persons.size())));
-            ensureInstances(r);
+            if (r.getStatus() == RegulatoryReturnStatus.ACTIVE) ensureInstances(r);
             return buildRegisterItem(r, instances.findByReturnId(returnId), LocalDate.now());
         } catch (Throwable e) {
             rollback();
@@ -604,6 +614,7 @@ public class ReturnService {
             .prepDays(r.getFilingDeadlineOffsetDays())
             .deadlineText(r.getDeadlineText())
             .dueDateSource(r.getDueDateSource())
+            .active(r.getStatus() == RegulatoryReturnStatus.ACTIVE)
             .eventTriggerConfigured(r.getEventTriggerLabel() != null && !r.getEventTriggerLabel().isBlank()
                 && r.getEventDeadlineMode() != null)
             .eventTriggerLabel(r.getEventTriggerLabel())
@@ -752,6 +763,8 @@ public class ReturnService {
             .dueDateNeeded(dueDateNeeded)
             .frequencies(frequencies).regulators(regulators).actNames(actNames)
             .totalReturns(allReturns.size())
+            .activeReturns(allReturns.size())
+            .inactiveReturns(returns.findByStatus(RegulatoryReturnStatus.INACTIVE).size())
             .frequencyTypeCount(byFrequencyType.size())
             .responsibleUnitCount(byResponsibleUnit.size())
             .unassignedCount(unassigned)
@@ -791,9 +804,43 @@ public class ReturnService {
     }
 
     @Transactional
+    public void setActive(Long returnId, boolean active, Integer userId) {
+        RegulatoryReturn r = returns.findById(returnId)
+            .orElseThrow(() -> ApiException.notFound("Return not found: " + returnId));
+        if (applyActive(r, active)) {
+            audit.log(userId, active ? "return_activated" : "return_deactivated", "return", returnId, Map.of());
+        }
+    }
+
+    @Transactional
+    public int bulkActivation(com.atheris.compliance.tenant.backend.shared.dto.BulkActivationRequest req, Integer userId) {
+        if (req.getIds() == null || req.getIds().isEmpty()) return 0;
+        boolean active = req.isActive();
+        int changed = 0;
+        for (RegulatoryReturn r : returns.findAllById(req.getIds())) {
+            if (applyActive(r, active)) changed++;
+        }
+        if (changed > 0) {
+            audit.log(userId, active ? "returns_bulk_activated" : "returns_bulk_deactivated", "return", null,
+                Map.of("count", String.valueOf(changed)));
+        }
+        return changed;
+    }
+
+    private boolean applyActive(RegulatoryReturn r, boolean active) {
+        RegulatoryReturnStatus target = active ? RegulatoryReturnStatus.ACTIVE : RegulatoryReturnStatus.INACTIVE;
+        if (r.getStatus() == target) return false;
+        r.setStatus(target);
+        returns.save(r);
+        if (active) ensureInstances(r);
+        return true;
+    }
+
+    @Transactional
     public void advanceStage(Long instanceId, AdvanceStageRequest req, Integer userId, String userName) {
         ReturnFilingInstance inst = instances.findById(instanceId)
             .orElseThrow(() -> ApiException.notFound("Return instance not found: " + instanceId));
+        requireInstanceScope(inst, userId);
         if (inst.getDueDate() == null) throw ApiException.conflict("due_date_missing", "This filing instance has no due date.");
         ReturnStage from = inst.getCurrentStage();
         int idx = STAGES.indexOf(from);
@@ -900,10 +947,18 @@ public class ReturnService {
     }
 
     @Transactional
+    private void requireInstanceScope(ReturnFilingInstance inst, Integer userId) {
+        RegulatoryReturn owner = returns.findById(inst.getReturnId()).orElse(null);
+        scopeService.requireInScope(userId,
+            owner != null ? owner.getDepartmentId() : null,
+            owner != null ? owner.getTeamId() : null);
+    }
+
     public void submitDraft(Long instanceId, List<MultipartFile> files, String notes, String evidenceName, Integer userId) {
         try {
             ReturnFilingInstance inst = instances.findById(instanceId)
                 .orElseThrow(() -> ApiException.notFound("Return instance not found: " + instanceId));
+            requireInstanceScope(inst, userId);
             if (inst.getCurrentStage() != ReturnStage.DRAFT)
                 throw ApiException.conflict("invalid_transition",
                     "The drafted report can only be submitted from the Draft stage.");
@@ -1357,9 +1412,12 @@ public class ReturnService {
             .responsiblePersons(persons)
             .responsibleUnit(units.isEmpty() ? null : units.get(0))
             .responsiblePerson(persons.isEmpty() ? null : persons.get(0))
-            .escalationPolicyId(req.getEscalationPolicyId()).build();
+            .escalationPolicyId(req.getEscalationPolicyId())
+            .status(req.getActive() != null && !req.getActive()
+                ? RegulatoryReturnStatus.INACTIVE : RegulatoryReturnStatus.ACTIVE)
+            .build();
         RegulatoryReturn saved = returns.save(r);
-        ensureInstances(saved);
+        if (saved.getStatus() == RegulatoryReturnStatus.ACTIVE) ensureInstances(saved);
         applyExternalDueDate(saved.getReturnId(), req.getExternalDueDate());
         audit.log(userId, "return_created", "return", saved.getReturnId(),
             Collections.singletonMap("name", saved.getReturnName()));

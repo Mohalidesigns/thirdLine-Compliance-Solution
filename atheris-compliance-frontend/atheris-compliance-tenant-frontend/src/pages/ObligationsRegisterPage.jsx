@@ -6,22 +6,24 @@ import {
   Tooltip, Snackbar, Alert as MuiAlert,
 } from '@mui/material';
 import { api } from '../services/api';
-import { usePlacementOptions, departmentOptions, unitOptions } from '../hooks/usePlacementOptions';
+import { usePlacementOptions, departmentOptions } from '../hooks/usePlacementOptions';
 import {
   SectionTable, PageHeader, KpiCards, FilterBar,
   ArrowPathIcon, PlusIcon, PencilSquareIcon, TrashIcon, InformationCircleIcon, ArrowUpTrayIcon,
   ScaleIcon, ExclamationTriangleIcon, ShieldCheckIcon, ExclamationCircleIcon, EyeIcon, CalendarDaysIcon,
-  CheckCircleIcon, ClockIcon,
+  CheckCircleIcon,
 } from 'shared';
 import CreateObligationDialog from '../components/modals/CreateObligationDialog';
 import ImportDialog from '../components/modals/ImportDialog';
+import BulkActivationDialog from '../components/modals/BulkActivationDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { isReadOnly } from '../utils/roles';
+import { readOnlyScreen } from '../utils/rbac';
 import { OBLIGATION_COLUMNS, STATE_TONE, STATE_LABEL } from '../utils/registerColumns';
 
 export default function ObligationsRegisterPage() {
   const { user } = useAuth();
-  const readOnly = isReadOnly(user?.role);
+  const readOnly = isReadOnly(user?.role) || readOnlyScreen(user, 'OBLIGATIONS');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -37,10 +39,10 @@ export default function ObligationsRegisterPage() {
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'All');
   const [stateFilter, setStateFilter] = useState(searchParams.get('state') || 'All');
   const [deptFilter, setDeptFilter] = useState(searchParams.get('departmentId') || 'All');
-  const [unitFilter, setUnitFilter] = useState(searchParams.get('teamId') || 'All');
-  const { departments, units } = usePlacementOptions();
+  const { departments } = usePlacementOptions();
   const [noControl, setNoControl] = useState(() => searchParams.get('noControl') === 'true');
   const [withReturns, setWithReturns] = useState(() => searchParams.get('hasReturns') === 'true');
+  const [activeFilter, setActiveFilter] = useState('All');
   // Risk-heatmap drill-down (dashboard → register): the clicked cells, the heatmap view, and a label.
   const [heatmapDrill, setHeatmapDrill] = useState(() => (searchParams.get('cells')
     ? { cells: searchParams.get('cells'), riskView: searchParams.get('riskView') || 'inherent', label: searchParams.get('drill') || 'Selected cells' }
@@ -55,24 +57,30 @@ export default function ObligationsRegisterPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [snackbar, setSnackbar] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkActive, setBulkActive] = useState(true);
 
   const hasFilters = search || riskFilter !== 'All' || regulatorFilter !== 'All'
     || areaFilter !== 'All' || statusFilter !== 'All' || stateFilter !== 'All'
-    || deptFilter !== 'All' || unitFilter !== 'All'
+    || deptFilter !== 'All'
+    || activeFilter !== 'All'
     || noControl || withReturns || heatmapDrill;
 
-  const params = { page, size: rowsPerPage };
-  if (search) params.q = search;
-  if (riskFilter !== 'All') params.risk = riskFilter;
-  if (regulatorFilter !== 'All') params.regulator = regulatorFilter;
-  if (areaFilter !== 'All') params.areaOfFocus = areaFilter;
-  if (statusFilter !== 'All') params.status = statusFilter;
-  if (stateFilter !== 'All') params.state = stateFilter;
-  if (deptFilter !== 'All') params.departmentId = deptFilter;
-  if (unitFilter !== 'All') params.teamId = unitFilter;
-  if (noControl) params.noControl = 'true';
-  if (withReturns) params.hasReturns = 'true';
-  if (heatmapDrill) { params.cells = heatmapDrill.cells; params.riskView = heatmapDrill.riskView; }
+  const filterParams = {};
+  if (search) filterParams.q = search;
+  if (riskFilter !== 'All') filterParams.risk = riskFilter;
+  if (regulatorFilter !== 'All') filterParams.regulator = regulatorFilter;
+  if (areaFilter !== 'All') filterParams.areaOfFocus = areaFilter;
+  if (statusFilter !== 'All') filterParams.status = statusFilter;
+  if (stateFilter !== 'All') filterParams.state = stateFilter;
+  if (deptFilter !== 'All') filterParams.departmentId = deptFilter;
+  if (activeFilter !== 'All') filterParams.active = activeFilter === 'Active';
+  if (noControl) filterParams.noControl = 'true';
+  if (withReturns) filterParams.hasReturns = 'true';
+  if (heatmapDrill) { filterParams.cells = heatmapDrill.cells; filterParams.riskView = heatmapDrill.riskView; }
+
+  const params = { page, size: rowsPerPage, ...filterParams };
   if (sortField) params.sort = `${sortField},${sortDir}`;
 
   const listQuery = useQuery({
@@ -108,8 +116,26 @@ export default function ObligationsRegisterPage() {
   function clearFilters() {
     setSearch(''); setRiskFilter('All'); setRegulatorFilter('All');
     setAreaFilter('All'); setStatusFilter('All'); setStateFilter('All'); setNoControl(false); setWithReturns(false);
+    setActiveFilter('All'); setSelectedIds([]);
     clearHeatmapDrill();
     setPage(0);
+  }
+
+  function toggleRow(id) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleAll(keys, checked) {
+    setSelectedIds((prev) => {
+      const set = new Set(prev);
+      keys.forEach((k) => (checked ? set.add(k) : set.delete(k)));
+      return [...set];
+    });
+  }
+
+  function openBulk(active) {
+    setBulkActive(active);
+    setBulkOpen(true);
   }
 
   function clearHeatmapDrill() {
@@ -146,29 +172,36 @@ export default function ObligationsRegisterPage() {
   function applyKpiFilter(type) {
     setRiskFilter('All'); setRegulatorFilter('All'); setAreaFilter('All');
     setStatusFilter('All'); setStateFilter('All'); setNoControl(false); setWithReturns(false);
-    setDeptFilter('All'); setUnitFilter('All');
+    setDeptFilter('All');
     clearHeatmapDrill();
     if (type === 'highRisk') { setRiskFilter('High'); }
     else if (type === 'compliant') { setStateFilter('COMPLIANT'); }
     else if (type === 'partial') { setStateFilter('PARTIAL'); }
     else if (type === 'nonCompliant') { setStateFilter('NON_COMPLIANT'); }
-    else if (type === 'notAssessed') { setStateFilter('NOT_ASSESSED'); }
     else if (type === 'gaps') { setNoControl(true); }
     setPage(0);
+  }
+
+  function onKpiDrill(key, label) {
+    setPage(0);
+    if (key === 'total') {
+      setActiveFilter(label === 'Active' ? 'Active' : 'Inactive');
+    }
   }
 
   const activeKpi = stateFilter === 'COMPLIANT' ? 'compliant'
     : stateFilter === 'PARTIAL' ? 'partial'
       : stateFilter === 'NON_COMPLIANT' ? 'nonCompliant'
-        : stateFilter === 'NOT_ASSESSED' ? 'notAssessed'
-          : riskFilter === 'High' ? 'highRisk'
+        : riskFilter === 'High' ? 'highRisk'
+          : activeFilter !== 'All' ? 'total'
             : noControl ? 'gaps' : null;
   const kpis = [
-    { key: 'total', label: 'Total Obligations', value: stats?.total ?? 0, tone: 'blue', icon: <ScaleIcon /> },
+    { key: 'total', label: 'Total Obligations', value: stats?.total ?? 0, tone: 'blue', icon: <ScaleIcon />,
+      caption: `${stats?.activeCount ?? 0} active · ${stats?.inactiveCount ?? 0} inactive`,
+      breakdown: { Active: stats?.activeCount ?? 0, Inactive: stats?.inactiveCount ?? 0 } },
     { key: 'compliant', label: 'Compliant', value: stats?.compliant ?? 0, tone: 'green', icon: <CheckCircleIcon /> },
     { key: 'partial', label: 'Partial', value: stats?.partial ?? 0, tone: 'amber', icon: <InformationCircleIcon /> },
     { key: 'nonCompliant', label: 'Non-compliant', value: stats?.nonCompliant ?? 0, tone: 'red', icon: <ExclamationTriangleIcon /> },
-    { key: 'notAssessed', label: 'Not assessed', value: stats?.notAssessed ?? 0, tone: 'gray', icon: <ClockIcon /> },
     { key: 'gaps', label: 'Coverage gaps', value: stats?.gaps ?? 0, tone: 'orange', icon: <ShieldCheckIcon /> },
   ].map((k) => ({ ...k, active: k.key === activeKpi }));
 
@@ -201,16 +234,16 @@ export default function ObligationsRegisterPage() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      <KpiCards items={kpis} onSelect={applyKpiFilter} columns={6} />
+      <KpiCards items={kpis} onSelect={applyKpiFilter} onDrill={onKpiDrill} columns={5} />
 
       <FilterBar
         search={{ value: search, onChange: (v) => { setSearch(v); setPage(0); }, placeholder: 'Search obligation, title or regulator...' }}
         filters={[
+          { key: 'active', label: 'Status', value: activeFilter, onChange: (v) => { setActiveFilter(v); setPage(0); }, options: [{ value: 'Active', label: 'Active' }, { value: 'Inactive', label: 'Inactive' }], allLabel: 'All statuses', minWidth: 150 },
           { key: 'risk', label: 'Risk', value: riskFilter, onChange: (v) => { setRiskFilter(v); setPage(0); }, options: opts(riskLevels), allLabel: 'All', minWidth: 130 },
           { key: 'regulator', label: 'Regulator', value: regulatorFilter, onChange: (v) => { setRegulatorFilter(v); setPage(0); }, options: opts(stats?.regulators), allLabel: 'All', minWidth: 140 },
           { key: 'area', label: 'Domain', value: areaFilter, onChange: (v) => { setAreaFilter(v); setPage(0); }, options: opts(stats?.themes), allLabel: 'All', minWidth: 160 },
-          { key: 'department', label: 'Department', value: deptFilter, onChange: (v) => { setDeptFilter(v); setUnitFilter('All'); setPage(0); }, options: departmentOptions(departments), allLabel: 'All', minWidth: 170 },
-          { key: 'unit', label: 'Unit', value: unitFilter, onChange: (v) => { setUnitFilter(v); setPage(0); }, options: unitOptions(units, deptFilter), allLabel: 'All', minWidth: 170 },
+          { key: 'department', label: 'Department', value: deptFilter, onChange: (v) => { setDeptFilter(v); setPage(0); }, options: departmentOptions(departments), allLabel: 'All', minWidth: 170 },
         ]}
         showClear={!!hasFilters}
         onClear={clearFilters}
@@ -230,6 +263,21 @@ export default function ObligationsRegisterPage() {
         </Box>
       )}
 
+      {!readOnly && (
+        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            {selectedIds.length > 0 ? `${selectedIds.length} selected` : 'Bulk status'}
+          </Typography>
+          <Button size="small" variant="outlined" color="success" startIcon={<CheckCircleIcon size={16} />}
+            onClick={() => openBulk(true)}>Activate</Button>
+          <Button size="small" variant="outlined" color="error" startIcon={<ExclamationCircleIcon size={16} />}
+            onClick={() => openBulk(false)}>Deactivate</Button>
+          {selectedIds.length > 0 && (
+            <Button size="small" onClick={() => setSelectedIds([])}>Clear selection</Button>
+          )}
+        </Box>
+      )}
+
       <SectionTable
         columns={OBLIGATION_COLUMNS}
         rows={items}
@@ -238,6 +286,10 @@ export default function ObligationsRegisterPage() {
         size={rowsPerPage}
         loading={loading}
         error={null}
+        selectable={!readOnly}
+        selectedKeys={selectedIds}
+        onToggleRow={toggleRow}
+        onToggleAll={toggleAll}
         sortField={sortField}
         sortDir={sortDir}
         onSort={(field) => {
@@ -292,6 +344,25 @@ export default function ObligationsRegisterPage() {
       <ImportDialog entityType="obligations" entityLabel="obligations" open={importOpen}
         onClose={() => setImportOpen(false)}
         onImported={(r) => setSnackbar(`Imported ${r?.importedRows ?? 0} obligations.`)} />
+
+      {!readOnly && bulkOpen && (
+        <BulkActivationDialog
+          open
+          onClose={() => setBulkOpen(false)}
+          entityLabel="obligations"
+          active={bulkActive}
+          selectedIds={selectedIds}
+          filterParams={filterParams}
+          registerFn={(p) => api.obligations.register(p)}
+          idKey="obligationId"
+          bulkFn={api.obligations.bulkActivation}
+          invalidateKeys={[['obligations'], ['dashboard']]}
+          onDone={(n, act) => {
+            setSelectedIds([]);
+            setSnackbar(`${act ? 'Activated' : 'Deactivated'} ${n} obligation${n === 1 ? '' : 's'}.`);
+          }}
+        />
+      )}
 
       <Snackbar open={!!snackbar} autoHideDuration={3000} onClose={() => setSnackbar('')}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>

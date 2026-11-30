@@ -6,7 +6,10 @@ import { api } from '../../services/api';
 import NotificationsPanel from '../notifications/NotificationsPanel';
 
 const ROLE_LABEL = {
-  TENANT_ADMIN: 'Tenant Admin', CCO: 'Chief Compliance Officer', ANALYST: 'Compliance Analyst', AUDITOR: 'Auditor', IT_OPS: 'IT Operations',
+  TENANT_ADMIN: 'Tenant Admin', CCO: 'Chief Compliance Officer', ANALYST: 'Compliance Analyst',
+  VIEWER: 'Viewer', DEPARTMENT_VIEW: 'Department Viewer', UNIT_VIEW: 'Unit Viewer',
+  DEPARTMENT_AUDIT: 'Department Auditor', UNIT_AUDIT: 'Unit Auditor',
+  RETURN_CONTRIBUTOR: 'Return Contributor', CONTROL_CONTRIBUTOR: 'Control Contributor', USER_ADMIN: 'User Admin',
 };
 
 export default function TopBar({ offset, onMenuClick }) {

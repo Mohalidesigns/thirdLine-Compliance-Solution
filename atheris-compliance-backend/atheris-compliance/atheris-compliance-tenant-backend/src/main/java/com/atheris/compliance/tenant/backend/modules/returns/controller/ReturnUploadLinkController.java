@@ -24,7 +24,7 @@ public class ReturnUploadLinkController {
     private final ReturnUploadLinkService service;
 
     @PostMapping("/{returnId}/upload-link")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<Map<String, Object>> create(
             @PathVariable Long returnId,
             @RequestBody(required = false) CreateReturnUploadLinkRequest req,

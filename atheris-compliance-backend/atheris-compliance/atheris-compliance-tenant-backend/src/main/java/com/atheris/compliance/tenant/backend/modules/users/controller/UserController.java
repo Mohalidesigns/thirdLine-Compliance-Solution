@@ -33,14 +33,14 @@ public class UserController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.TENANT_ADMIN + "','" + AppRole.CCO + "','" + AppRole.ANALYST + "')")
+    @PreAuthorize("hasAnyRole('" + AppRole.TENANT_ADMIN + "','" + AppRole.CCO + "','" + AppRole.ANALYST + "','" + AppRole.USER_ADMIN + "')")
     public ResponseEntity<List<UserDto>> list(@RequestParam(required = false) String q,
                                               @RequestParam(defaultValue = "false") boolean includeInactive) {
         return ResponseEntity.ok(service.findAll(q, includeInactive));
     }
 
     @PostMapping("/invite")
-    @PreAuthorize("hasAnyRole('" + AppRole.TENANT_ADMIN + "','" + AppRole.CCO + "','" + AppRole.ANALYST + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.USER_MANAGERS + ")")
     public ResponseEntity<UserDto> invite(
             @Valid @RequestBody InviteUserRequest req,
             @AuthenticationPrincipal User u) {
@@ -56,7 +56,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}/deactivate")
-    @PreAuthorize("hasRole('" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.USER_MANAGERS + ")")
     public ResponseEntity<Void> deactivate(@PathVariable Integer id, @AuthenticationPrincipal User u) {
         service.deactivate(id, u.getUserId());
         return ResponseEntity.noContent().build();
@@ -74,7 +74,7 @@ public class UserController {
     }
 
     @PutMapping("/{id}/reactivate")
-    @PreAuthorize("hasRole('" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize("hasAnyRole(" + AppRole.USER_MANAGERS + ")")
     public ResponseEntity<UserDto> reactivate(@PathVariable Integer id) {
         return ResponseEntity.ok(service.reactivate(id));
     }

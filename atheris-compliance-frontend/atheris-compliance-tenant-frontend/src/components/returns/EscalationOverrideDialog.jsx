@@ -19,7 +19,7 @@ const TARGETS = [
   { value: 'PERSON', label: 'A specific person' },
   { value: 'ROLE', label: 'Everyone in a role' },
 ];
-const ROLES = ['TENANT_ADMIN', 'CCO', 'ANALYST', 'AUDITOR', 'IT_OPS'];
+const ROLES = ['TENANT_ADMIN', 'CCO', 'ANALYST', 'VIEWER', 'DEPARTMENT_VIEW', 'UNIT_VIEW'];
 
 function normalizeLevels(levels, count = 3) {
   const byNo = new Map((levels || []).map((l) => [l.levelNo, l]));

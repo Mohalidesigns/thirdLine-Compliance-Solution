@@ -24,6 +24,8 @@ public class User {
     private String passwordHash;
     @Column(nullable = false)
     private String role;
+    @Builder.Default
+    private String scope = "ORGANISATION";
     private Integer managerUserId;
     @Builder.Default
     private Boolean isActive = true;

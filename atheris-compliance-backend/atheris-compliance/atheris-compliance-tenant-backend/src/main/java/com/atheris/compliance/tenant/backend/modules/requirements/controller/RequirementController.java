@@ -19,8 +19,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RequirementController {
 
-    private static final String WRITERS =
-        "hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')";
+    private static final String WRITERS = AppRole.WRITE_OBLIGATIONS;
 
     private final RequirementService service;
 

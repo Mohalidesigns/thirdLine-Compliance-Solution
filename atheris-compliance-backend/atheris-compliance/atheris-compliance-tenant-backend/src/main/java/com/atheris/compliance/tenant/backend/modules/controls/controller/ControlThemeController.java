@@ -26,14 +26,14 @@ public class ControlThemeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlThemeDto> create(@RequestBody ControlThemeRequest req,
                                                   @AuthenticationPrincipal User u) {
         return ResponseEntity.ok(service.create(req, u == null ? null : u.getUserId()));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('" + AppRole.ANALYST + "','" + AppRole.CCO + "','" + AppRole.TENANT_ADMIN + "')")
+    @PreAuthorize(AppRole.WRITE_CONTROLS)
     public ResponseEntity<ControlThemeDto> update(@PathVariable Integer id,
                                                   @RequestBody ControlThemeRequest req,
                                                   @AuthenticationPrincipal User u) {

@@ -25,6 +25,7 @@ public class Obligation {
     private String recurringDeadlineType;
     private LocalDate effectiveDate;
     @Builder.Default private String status = "active";
+    @Builder.Default private boolean active = true;
     @Builder.Default private String source = "ai_extracted";
     @Column(columnDefinition = "text") private String riskDescription;
     private String inherentLikelihood;

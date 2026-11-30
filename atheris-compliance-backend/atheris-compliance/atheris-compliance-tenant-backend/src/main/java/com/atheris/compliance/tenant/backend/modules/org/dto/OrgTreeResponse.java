@@ -43,5 +43,10 @@ public class OrgTreeResponse {
         private String role;
         private String department;
         private Boolean isActive;
+        private Integer stakeholderId;
+        private Integer departmentId;
+        private String departmentName;
+        private Integer teamId;
+        private String teamName;
     }
 }

@@ -10,4 +10,5 @@ public class InviteValidationResult {
     private String fullName;
     private String role;
     private Boolean tokenValid;
+    private Boolean requiresPassword;
 }

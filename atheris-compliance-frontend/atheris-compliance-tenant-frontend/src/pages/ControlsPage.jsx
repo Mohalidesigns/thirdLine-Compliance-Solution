@@ -24,8 +24,10 @@ import OwnerPicker from '../components/org/OwnerPicker';
 import ControlEditDialog from '../components/controls/ControlEditDialog';
 import CreateControlDialog from '../components/modals/CreateControlDialog';
 import ImportDialog from '../components/modals/ImportDialog';
+import BulkActivationDialog from '../components/modals/BulkActivationDialog';
 import { Section, Field, FieldGrid, StatTile } from '../components/detailKit';
 import { isReadOnly } from '../utils/roles';
+import { readOnlyScreen } from '../utils/rbac';
 
 function formatDate(d) {
   if (!d) return '-';
@@ -39,7 +41,7 @@ const COLUMNS = controlRegisterColumns();
 
 export default function ControlsPage() {
   const { user: currentUser } = useAuth();
-  const readOnly = isReadOnly(currentUser?.role);
+  const readOnly = isReadOnly(currentUser?.role) || readOnlyScreen(currentUser, 'CONTROLS');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
@@ -75,6 +77,9 @@ export default function ControlsPage() {
   const [recordTestOpen, setRecordTestOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [snackbar, setSnackbar] = useState('');
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkActive, setBulkActive] = useState(true);
 
   useEffect(() => {
     const cid = searchParams.get('controlId');
@@ -86,16 +91,18 @@ export default function ControlsPage() {
     || deptFilter !== 'All' || unitFilter !== 'All'
     || effectivenessFilter !== 'All' || obligationFilter != null || dueFrom || dueTo;
 
-  const params = { page, size: rowsPerPage };
-  if (search) params.q = search;
-  if (themeFilter !== 'All') params.theme = themeFilter;
-  if (statusFilter !== 'All') params.status = statusFilter;
-  if (effectivenessFilter !== 'All') params.effectiveness = effectivenessFilter;
-  if (deptFilter !== 'All') params.departmentId = deptFilter;
-  if (unitFilter !== 'All') params.teamId = unitFilter;
-  if (dueFrom) params.dueFrom = dueFrom;
-  if (dueTo) params.dueTo = dueTo;
-  if (obligationFilter != null) params.obligationId = obligationFilter;
+  const filterParams = {};
+  if (search) filterParams.q = search;
+  if (themeFilter !== 'All') filterParams.theme = themeFilter;
+  if (statusFilter !== 'All') filterParams.status = statusFilter;
+  if (effectivenessFilter !== 'All') filterParams.effectiveness = effectivenessFilter;
+  if (deptFilter !== 'All') filterParams.departmentId = deptFilter;
+  if (unitFilter !== 'All') filterParams.teamId = unitFilter;
+  if (dueFrom) filterParams.dueFrom = dueFrom;
+  if (dueTo) filterParams.dueTo = dueTo;
+  if (obligationFilter != null) filterParams.obligationId = obligationFilter;
+
+  const params = { page, size: rowsPerPage, ...filterParams };
   if (sortField) params.sort = `${sortField},${sortDir}`;
 
   const listQuery = useQuery({
@@ -169,11 +176,32 @@ export default function ControlsPage() {
     setSearch(''); setThemeFilter('All');
     setOwnerFilter('All'); setStatusFilter('All'); setEffectivenessFilter('All');
     setDeptFilter('All'); setUnitFilter('All'); setDueFrom(''); setDueTo('');
-    setObligationFilter(null);
+    setObligationFilter(null); setSelectedIds([]);
     setPage(0);
   }
 
+  function toggleRow(id) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleAll(keys, checked) {
+    setSelectedIds((prev) => {
+      const set = new Set(prev);
+      keys.forEach((k) => (checked ? set.add(k) : set.delete(k)));
+      return [...set];
+    });
+  }
+
+  function openBulk(active) {
+    setBulkActive(active);
+    setBulkOpen(true);
+  }
+
+  const inactiveControls = (stats?.total ?? 0) - (stats?.active ?? 0);
   const kpis = [
+    { key: 'total', label: 'Total Controls', value: stats?.total ?? 0, tone: 'blue', icon: <QueueListIcon />,
+      caption: `${stats?.active ?? 0} active · ${inactiveControls} inactive`,
+      breakdown: { Active: stats?.active ?? 0, Inactive: inactiveControls } },
     { key: 'effective', label: 'Effective', value: stats?.effective ?? 0, tone: 'green', icon: <ShieldCheckIcon />,
       drill: () => setEffectivenessFilter('EFFECTIVE') },
     { key: 'partial', label: 'Partially Effective', value: stats?.partiallyEffective ?? 0, tone: 'amber', icon: <ExclamationCircleIcon />,
@@ -186,7 +214,8 @@ export default function ControlsPage() {
 
   const kpiItems = kpis.map((k) => ({
     key: k.key, label: k.label, tone: k.tone, icon: k.icon, value: k.value, breakdown: k.breakdown,
-    active: false,
+    caption: k.caption,
+    active: k.key === 'total' ? statusFilter !== 'All' : false,
   }));
 
   const onKpiSelect = (key) => {
@@ -197,6 +226,7 @@ export default function ControlsPage() {
 
   const onKpiDrill = (key, label) => {
     setPage(0);
+    if (key === 'total') { setStatusFilter(label); return; }
     const hit = kpis.find((k) => k.key === key);
     if (hit?.drill) hit.drill(label);
   };
@@ -324,6 +354,22 @@ export default function ControlsPage() {
           </Typography>
         </Box>
       )}
+
+      {!readOnly && (
+        <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            {selectedIds.length > 0 ? `${selectedIds.length} selected` : 'Bulk status'}
+          </Typography>
+          <Button size="small" variant="outlined" color="success" startIcon={<ShieldCheckIcon size={16} />}
+            onClick={() => openBulk(true)}>Activate</Button>
+          <Button size="small" variant="outlined" color="error" startIcon={<ExclamationTriangleIcon size={16} />}
+            onClick={() => openBulk(false)}>Deactivate</Button>
+          {selectedIds.length > 0 && (
+            <Button size="small" onClick={() => setSelectedIds([])}>Clear selection</Button>
+          )}
+        </Box>
+      )}
+
       <SectionTable
         columns={COLUMNS}
         rows={items}
@@ -332,6 +378,10 @@ export default function ControlsPage() {
         size={rowsPerPage}
         loading={loading}
         error={null}
+        selectable={!readOnly}
+        selectedKeys={selectedIds}
+        onToggleRow={toggleRow}
+        onToggleAll={toggleAll}
         sortField={sortField}
         sortDir={sortDir}
         onSort={(field) => {
@@ -359,6 +409,26 @@ export default function ControlsPage() {
         onClose={() => setImportOpen(false)}
         onImported={(r) => setSnackbar(`Imported ${r?.importedRows ?? 0} controls.`)} />
 
+      {!readOnly && bulkOpen && (
+        <BulkActivationDialog
+          open
+          onClose={() => setBulkOpen(false)}
+          entityLabel="controls"
+          active={bulkActive}
+          selectedIds={selectedIds}
+          filterParams={filterParams}
+          registerFn={(p) => api.controls.register(p)}
+          idKey="controlId"
+          bulkFn={api.controls.bulkActivation}
+          invalidateKeys={[['controls'], ['dashboard'], ['tasks']]}
+          onDone={(n, act) => {
+            setSelectedIds([]);
+            refreshAll();
+            setSnackbar(`${act ? 'Activated' : 'Deactivated'} ${n} control${n === 1 ? '' : 's'}.`);
+          }}
+        />
+      )}
+
       <Snackbar open={!!snackbar} autoHideDuration={3000} onClose={() => setSnackbar('')}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <MuiAlert severity="success" variant="filled" onClose={() => setSnackbar('')}>{snackbar}</MuiAlert>
@@ -372,7 +442,7 @@ function DetailView({ detail, onBack, onRefresh, onEdit, onRecordTest, editOpen,
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const readOnly = isReadOnly(user?.role);
+  const readOnly = isReadOnly(user?.role) || readOnlyScreen(user, 'CONTROLS');
   const canReview = ['ANALYST', 'CCO', 'TENANT_ADMIN'].includes(user?.role);
   const isInactive = detail.status === 'Inactive';
   const statusMutation = useMutation({
@@ -416,7 +486,7 @@ function DetailView({ detail, onBack, onRefresh, onEdit, onRecordTest, editOpen,
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           {detail.controlType && <StateBadge value={detail.controlType} />}
-          {detail.status && <StateBadge value={detail.status} />}
+          {detail.status && <StateBadge value={detail.status} tone={detail.status === 'Active' ? 'green' : 'gray'} />}
           {detail.effectivenessState && (
             <StateBadge value={effectivenessLabel(detail.effectivenessState)}
               tone={effectivenessTone(detail.effectivenessState)} />

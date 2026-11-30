@@ -105,6 +105,10 @@ public class ComplianceMetricsService {
         // ── Obligations ──
         List<ObligationClassification> applicable = allClassifications.stream()
             .filter(c -> "applicable".equals(c.getApplicability()))
+            .filter(c -> {
+                Obligation o = c.getObligationId() == null ? null : obligationById.get(c.getObligationId());
+                return o != null && o.isActive();
+            })
             .toList();
 
         Map<String, Integer> byRisk = new TreeMap<>();

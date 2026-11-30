@@ -57,6 +57,7 @@ public class ObligationDetailView {
     private String controlOwner;
     private String assignedDepartment;
     private String status;
+    private boolean active;
     private Integer classificationVersion;
     private Instant classifiedAt;
     private String classifiedByName;

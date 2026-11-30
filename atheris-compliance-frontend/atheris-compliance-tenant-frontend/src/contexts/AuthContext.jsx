@@ -12,10 +12,13 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+    let token = null;
+    let saved = null;
     try {
-      const token = localStorage.getItem(STORAGE_KEY_TOKEN);
+      token = localStorage.getItem(STORAGE_KEY_TOKEN);
       const refresh = localStorage.getItem(STORAGE_KEY_REFRESH);
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_USER) || 'null');
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY_USER) || 'null');
       if (token && saved) {
         setToken(token);
         if (refresh) setRefreshToken(refresh);
@@ -23,6 +26,17 @@ export function AuthProvider({ children }) {
       }
     } catch {}
     setLoading(false);
+    if (token && saved) {
+      api.users.me()
+        .then((fresh) => {
+          if (!cancelled && fresh) {
+            setUser(fresh);
+            try { localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(fresh)); } catch {}
+          }
+        })
+        .catch(() => {});
+    }
+    return () => { cancelled = true; };
   }, []);
 
   function save(token, refresh, userData) {
@@ -53,12 +67,18 @@ export function AuthProvider({ children }) {
     return res;
   }
 
+  async function completeInvite(data) {
+    const res = await api.auth.acceptInvite(data);
+    save(res.accessToken, res.refreshToken, res.user);
+    return res;
+  }
+
   function logout() {
     clear();
   }
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, completeInvite, logout, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

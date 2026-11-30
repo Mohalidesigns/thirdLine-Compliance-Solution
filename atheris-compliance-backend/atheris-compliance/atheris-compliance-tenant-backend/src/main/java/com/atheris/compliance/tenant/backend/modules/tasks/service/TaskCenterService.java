@@ -436,7 +436,7 @@ public class TaskCenterService {
         List<TaskItemDto> out = new ArrayList<>();
         for (ObligationClassification c : gaps) {
             Obligation o = byId.get(c.getObligationId());
-            if (o == null) continue;
+            if (o == null || !o.isActive()) continue;
             String risk = c.getTenantRiskRating() != null ? c.getTenantRiskRating() : c.getInherentRiskRating();
             boolean high = WorkflowStatus.RISK_CRITICAL.equalsIgnoreCase(risk) || WorkflowStatus.RISK_HIGH.equalsIgnoreCase(risk);
             out.add(TaskItemDto.builder()

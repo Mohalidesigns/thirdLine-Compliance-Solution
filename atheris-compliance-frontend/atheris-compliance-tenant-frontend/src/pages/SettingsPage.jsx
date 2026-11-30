@@ -20,14 +20,15 @@ import TemplatesTab from '../components/settings/TemplatesTab';
 import ThemesTab from '../components/settings/ThemesTab';
 import ComplianceSettingsTab from '../components/settings/ComplianceSettingsTab';
 
-const ROLE_OPTIONS = ['TENANT_ADMIN', 'CCO', 'ANALYST', 'AUDITOR', 'IT_OPS',
+const ROLE_OPTIONS = ['TENANT_ADMIN', 'CCO', 'ANALYST', 'AUDITOR', 'IT_OPS', 'USER_ADMIN', 'CONTRIBUTOR',
   'CONTROL_TEST_REVIEWER', 'FINDINGS_REVIEW', 'RETURNS_REVIEWER', 'RUNBOOK_APPROVER'];
 
 export default function SettingsPage() {
   const [tab, setTab] = useState(0);
   const { user } = useAuth();
   const isAdmin = user?.role === 'TENANT_ADMIN';
-  const canManageWorkspace = isAdmin || user?.role === 'CCO';
+  const canManageUsers = isAdmin || user?.role === 'CCO' || user?.role === 'USER_ADMIN';
+  const canManageWorkspace = canManageUsers;
 
   return (
     <Box>
@@ -55,7 +56,7 @@ export default function SettingsPage() {
       {tab === 0 && <GeneralTab canEdit={isAdmin || user?.role === 'CCO'} />}
       {tab === 1 && <OrganizationTab />}
       {tab === 2 && canManageWorkspace && <FederalHolidaysTab />}
-      {tab === 3 && canManageWorkspace && <SystemUsersTab isAdmin={isAdmin} />}
+      {tab === 3 && canManageWorkspace && <SystemUsersTab isAdmin={isAdmin} canManage={canManageUsers} />}
       {tab === 4 && <SmtpTab />}
       {tab === 5 && <NotificationsTab />}
       {tab === 6 && <TemplatesTab />}
@@ -306,12 +307,15 @@ function FederalHolidaysTab() {
 
 /* ------------------------------------------------------------- System Users */
 
-function SystemUsersTab({ isAdmin }) {
+function SystemUsersTab({ isAdmin, canManage }) {
   const { user: me } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [accessUser, setAccessUser] = useState(null);
+  const [rolesOpen, setRolesOpen] = useState(false);
+  const { data: roleList = [] } = useQuery({ queryKey: ['rbac', 'roles'], queryFn: () => api.rbac.roles() });
 
   const load = useCallback(() => {
     setLoading(true);
@@ -354,10 +358,13 @@ function SystemUsersTab({ isAdmin }) {
             Operators with access to this tenant workspace
           </Typography>
         </Box>
-        {isAdmin && (
-          <Button variant="contained" startIcon={<PlusIcon size={16} />} onClick={() => setInviteOpen(true)}>
-            Invite User
-          </Button>
+        {canManage && (
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button variant="outlined" onClick={() => setRolesOpen(true)}>Manage roles</Button>
+            <Button variant="contained" startIcon={<PlusIcon size={16} />} onClick={() => setInviteOpen(true)}>
+              Invite User
+            </Button>
+          </Box>
         )}
       </Box>
 
@@ -387,7 +394,7 @@ function SystemUsersTab({ isAdmin }) {
                       <TextField select size="small" value={u.role}
                         onChange={e => handleRole(u, e.target.value)}
                         sx={{ minWidth: 140 }}>
-                        {ROLE_OPTIONS.map(r => <MenuItem key={r} value={r}>{r}</MenuItem>)}
+                        {roleList.map(r => <MenuItem key={r.code} value={r.code}>{r.name}</MenuItem>)}
                       </TextField>
                     ) : <Chip size="small" label={u.role} />}
                   </TableCell>
@@ -407,7 +414,10 @@ function SystemUsersTab({ isAdmin }) {
                     <StateBadge value={u.isActive ? (u.inviteStatus === 'pending' ? 'Pending' : 'Active') : 'Inactive'} />
                   </TableCell>
                   <TableCell align="right">
-                    {isAdmin && u.userId !== me?.userId && (
+                    {canManage && (
+                      <Button size="small" onClick={() => setAccessUser(u)}>Manage access</Button>
+                    )}
+                    {canManage && u.userId !== me?.userId && (
                       <Tooltip title={u.isActive ? 'Deactivate' : 'Reactivate'}>
                         <Button size="small" color={u.isActive ? 'error' : 'primary'} onClick={() => handleToggleActive(u)}>
                           {u.isActive ? 'Deactivate' : 'Reactivate'}
@@ -422,20 +432,257 @@ function SystemUsersTab({ isAdmin }) {
         </TableContainer>
       </Card>
 
-      <InviteUserDialog open={inviteOpen} onClose={() => setInviteOpen(false)}
+      <InviteUserDialog open={inviteOpen} roles={roleList} onClose={() => setInviteOpen(false)}
         onSaved={() => { setInviteOpen(false); load(); }} onError={setError} />
+      {accessUser && (
+        <ManageAccessDialog user={accessUser} onClose={() => setAccessUser(null)} onError={setError} />
+      )}
+      {rolesOpen && (
+        <RolesDialog onClose={() => setRolesOpen(false)} onError={setError} />
+      )}
     </Box>
   );
 }
 
-function InviteUserDialog({ open, onClose, onSaved, onError }) {
+function ScreenMatrix({ catalog, groups, access, onSet }) {
+  return (
+    <>
+      {groups.map((g) => (
+        <Box key={g} sx={{ mb: 2 }}>
+          <Typography sx={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: TL.gray500, mb: 1 }}>{g}</Typography>
+          {catalog.filter((c) => c.group === g).map((c) => (
+            <Box key={c.resource} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
+              <Typography sx={{ fontSize: '0.875rem' }}>{c.label}</Typography>
+              <Box>
+                {['NONE', 'READ', 'WRITE'].map((level) => (
+                  <Button key={level} size="small"
+                    variant={(access[c.resource] || 'NONE') === level ? 'contained' : 'text'}
+                    onClick={() => onSet(c.resource, level)}
+                    sx={{ minWidth: 68 }}>
+                    {level === 'NONE' ? 'None' : level === 'READ' ? 'Read' : 'Write'}
+                  </Button>
+                ))}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </>
+  );
+}
+
+function RolesDialog({ onClose, onError }) {
+  const queryClient = useQueryClient();
+  const { data: roleList = [], isLoading } = useQuery({ queryKey: ['rbac', 'roles'], queryFn: () => api.rbac.roles() });
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(null);
+
+  const remove = useMutation({
+    mutationFn: (id) => api.rbac.deleteRole(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rbac', 'roles'] }),
+    onError: (e) => onError?.(e.message),
+  });
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>Roles</DialogTitle>
+      <DialogContent dividers>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+          <Button variant="contained" size="small" startIcon={<PlusIcon size={16} />} onClick={() => setCreating(true)}>New role</Button>
+        </Box>
+        {isLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress /></Box>
+        ) : (
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Name</TableCell>
+                <TableCell>Scope</TableCell>
+                <TableCell>Type</TableCell>
+                <TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {roleList.map((r) => (
+                <TableRow key={r.roleId} hover>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell>{r.scope}</TableCell>
+                  <TableCell>{r.isSystem ? 'System' : 'Custom'}</TableCell>
+                  <TableCell align="right">
+                    {!r.isSystem && <Button size="small" onClick={() => setEditing(r)}>Edit</Button>}
+                    {!r.isSystem && <Button size="small" color="error" onClick={() => remove.mutate(r.roleId)}>Delete</Button>}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Close</Button>
+      </DialogActions>
+      {(creating || editing) && (
+        <RoleFormDialog role={editing} onClose={() => { setCreating(false); setEditing(null); }}
+          onSaved={() => { setCreating(false); setEditing(null); queryClient.invalidateQueries({ queryKey: ['rbac', 'roles'] }); }}
+          onError={onError} />
+      )}
+    </Dialog>
+  );
+}
+
+function RoleFormDialog({ role, onClose, onSaved, onError }) {
+  const { data: catalog = [] } = useQuery({ queryKey: ['rbac', 'catalog'], queryFn: () => api.rbac.catalog() });
+  const [name, setName] = useState(role?.name || '');
+  const [scope, setScope] = useState(role?.scope || 'ORGANISATION');
+  const [perms, setPerms] = useState(role?.permissions || {});
+  const [error, setError] = useState('');
+
+  const save = useMutation({
+    mutationFn: () => {
+      const body = {
+        name,
+        scope,
+        permissions: catalog.map((c) => ({ resource: c.resource, access: perms[c.resource] || 'NONE' })),
+      };
+      return role ? api.rbac.updateRole(role.roleId, body) : api.rbac.createRole(body);
+    },
+    onSuccess: onSaved,
+    onError: (e) => { setError(e.message); onError?.(e.message); },
+  });
+
+  const groups = [...new Set(catalog.map((c) => c.group))];
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>{role ? 'Edit role' : 'New role'}</DialogTitle>
+      <DialogContent dividers>
+        <TextField label="Role name" fullWidth size="small" value={name}
+          onChange={(e) => setName(e.target.value)} sx={{ mb: 2 }} />
+        <TextField select label="Scope" size="small" value={scope}
+          onChange={(e) => setScope(e.target.value)} sx={{ minWidth: 220, mb: 2 }}>
+          {['ORGANISATION', 'DEPARTMENT', 'UNIT', 'SELF'].map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+        </TextField>
+        <ScreenMatrix catalog={catalog} groups={groups} access={perms}
+          onSet={(res, lvl) => setPerms((p) => ({ ...p, [res]: lvl }))} />
+        {error && <Alert severity="error">{error}</Alert>}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={() => save.mutate()} disabled={save.isPending || !name.trim()}>Save</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ManageAccessDialog({ user, onClose, onError }) {
+  const queryClient = useQueryClient();
+  const [scope, setScope] = useState(null);
+  const [access, setAccess] = useState(null);
+  const [error, setError] = useState('');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['user-permissions', user.userId],
+    queryFn: ({ signal }) => api.users.permissions(user.userId, { signal }),
+  });
+
+  const catalog = data?.catalog || [];
+  const effective = data?.effective || {};
+  const currentScope = scope ?? data?.scope ?? 'ORGANISATION';
+  const currentAccess = access ?? effective;
+
+  const setOne = (key, level) => setAccess((a) => ({ ...(a ?? effective), [key]: level }));
+
+  const applyPreset = (preset) => {
+    if (!data) return;
+    const m = {};
+    if (preset === 'default') { catalog.forEach((c) => { m[c.resource] = data.defaults[c.resource] || 'NONE'; }); }
+    else if (preset === 'full') { catalog.forEach((c) => { m[c.resource] = 'WRITE'; }); }
+    else if (preset === 'readonly') { catalog.forEach((c) => { m[c.resource] = 'READ'; }); }
+    else { catalog.forEach((c) => { m[c.resource] = 'NONE'; }); }
+    setAccess(m);
+  };
+
+  const save = useMutation({
+    mutationFn: () => api.users.updatePermissions(user.userId, {
+      scope: currentScope,
+      permissions: catalog.map((c) => ({ resource: c.resource, access: currentAccess[c.resource] || 'NONE' })),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      onClose();
+    },
+    onError: (e) => { setError(e.message); onError?.(e.message); },
+  });
+
+  const groups = [...new Set(catalog.map((c) => c.group))];
+
+  return (
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>Access — {user.fullName}</DialogTitle>
+      <DialogContent dividers>
+        {isLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>
+        ) : (
+          <>
+            <Typography sx={{ fontSize: '0.8125rem', color: TL.gray500, mb: 1 }}>Role: {data.role}</Typography>
+            <TextField select size="small" label="Scope" value={currentScope}
+              onChange={(e) => setScope(e.target.value)} sx={{ minWidth: 220, mb: 2 }}>
+              {['ORGANISATION', 'DEPARTMENT', 'UNIT', 'SELF'].map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+            </TextField>
+
+            <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
+              <Button size="small" variant="outlined" onClick={() => applyPreset('default')}>Role default</Button>
+              <Button size="small" variant="outlined" onClick={() => applyPreset('readonly')}>Read-only</Button>
+              <Button size="small" variant="outlined" onClick={() => applyPreset('full')}>Full access</Button>
+              <Button size="small" variant="outlined" onClick={() => applyPreset('clear')}>Clear</Button>
+            </Box>
+
+            {groups.map((g) => (
+              <Box key={g} sx={{ mb: 2 }}>
+                <Typography sx={{ fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: TL.gray500, mb: 1 }}>{g}</Typography>
+                {catalog.filter((c) => c.group === g).map((c) => (
+                  <Box key={c.resource} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 0.5 }}>
+                    <Typography sx={{ fontSize: '0.875rem' }}>{c.label}</Typography>
+                    <Box>
+                      {['NONE', 'READ', 'WRITE'].map((level) => (
+                        <Button key={level} size="small"
+                          variant={(currentAccess[c.resource] || 'NONE') === level ? 'contained' : 'text'}
+                          onClick={() => setOne(c.resource, level)}
+                          sx={{ minWidth: 68 }}>
+                          {level === 'NONE' ? 'None' : level === 'READ' ? 'Read' : 'Write'}
+                        </Button>
+                      ))}
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            ))}
+
+            {error && <Alert severity="error">{error}</Alert>}
+          </>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancel</Button>
+        <Button variant="contained" onClick={() => save.mutate()} disabled={save.isPending || isLoading}>Save</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function InviteUserDialog({ open, roles = [], onClose, onSaved, onError }) {
   const [person, setPerson] = useState(null);
-  const [form, setForm] = useState({ jobTitle: '', department: '', role: 'ANALYST' });
+  const [form, setForm] = useState({ jobTitle: '', departmentId: '', teamId: '', role: 'ANALYST' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const deptsQuery = useQuery({ queryKey: ['org', 'departments', false], queryFn: () => api.org.departments(false), enabled: open });
+  const teamsQuery = useQuery({ queryKey: ['org', 'teams'], queryFn: () => api.org.teams(), enabled: open });
+  const departments = deptsQuery.data || [];
+  const teams = (teamsQuery.data || []).filter((t) => !form.departmentId || t.departmentId === Number(form.departmentId));
+
   useEffect(() => {
-    if (open) { setPerson(null); setForm({ jobTitle: '', department: '', role: 'ANALYST' }); setError(''); }
+    if (open) { setPerson(null); setForm({ jobTitle: '', departmentId: '', teamId: '', role: 'ANALYST' }); setError(''); }
   }, [open]);
 
   const email = person?.email || '';
@@ -449,7 +696,8 @@ function InviteUserDialog({ open, onClose, onSaved, onError }) {
     try {
       const body = { email: email.trim(), fullName: fullName.trim(), role: form.role };
       if (form.jobTitle.trim()) body.jobTitle = form.jobTitle.trim();
-      if (form.department.trim()) body.department = form.department.trim();
+      if (form.departmentId) body.departmentId = Number(form.departmentId);
+      if (form.teamId) body.teamId = Number(form.teamId);
       await api.users.invite(body);
       onSaved();
     } catch (e) { setError(e.message); onError(e.message); }
@@ -464,18 +712,29 @@ function InviteUserDialog({ open, onClose, onSaved, onError }) {
           <Grid size={{ xs: 12 }}>
             <PersonPicker mode="user" label="User" value={person} onChange={setPerson} />
           </Grid>
-          <Grid size={{ xs: 6 }}>
+          <Grid size={{ xs: 12 }}>
             <TextField label="Job title" fullWidth size="small" value={form.jobTitle}
               onChange={e => setForm(f => ({ ...f, jobTitle: e.target.value }))} />
           </Grid>
           <Grid size={{ xs: 6 }}>
-            <TextField label="Department" fullWidth size="small" value={form.department}
-              onChange={e => setForm(f => ({ ...f, department: e.target.value }))} />
+            <TextField select label="Department" fullWidth size="small" value={form.departmentId}
+              onChange={e => setForm(f => ({ ...f, departmentId: e.target.value, teamId: '' }))}>
+              <MenuItem value="">— None —</MenuItem>
+              {departments.map(d => <MenuItem key={d.departmentId} value={String(d.departmentId)}>{d.name}</MenuItem>)}
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 6 }}>
+            <TextField select label="Unit" fullWidth size="small" value={form.teamId}
+              disabled={!form.departmentId}
+              onChange={e => setForm(f => ({ ...f, teamId: e.target.value }))}>
+              <MenuItem value="">— None —</MenuItem>
+              {teams.map(t => <MenuItem key={t.teamId} value={String(t.teamId)}>{t.name}</MenuItem>)}
+            </TextField>
           </Grid>
           <Grid size={{ xs: 12 }}>
             <TextField select label="Role" fullWidth size="small" required value={form.role}
               onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
-              {ROLE_OPTIONS.map(r => <MenuItem key={r} value={r}>{r}</MenuItem>)}
+              {roles.map(r => <MenuItem key={r.code} value={r.code}>{r.name}</MenuItem>)}
             </TextField>
           </Grid>
           {error && <Grid size={{ xs: 12 }}><Alert severity="error">{error}</Alert></Grid>}

@@ -13,4 +13,5 @@ public class UpdateReturnRequest {
     private Integer returnOwnerUserId;
     private String returnOwnerName;
     private String returnOwnerEmail;
+    private Boolean active;
 }

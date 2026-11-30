@@ -4,12 +4,12 @@ import {
   Section, Field, FieldGrid,
 } from '../detailKit';
 import {
-  CalendarIcon, LinkIcon, ExclamationTriangleIcon, ClipboardDocumentListIcon,
+  CalendarIcon, LinkIcon, ExclamationTriangleIcon, ClipboardDocumentListIcon, StatusBadge,
 } from 'shared';
 import { useNavigate } from 'react-router-dom';
 import {
   responsibleUnits, responsiblePersons, dueRuleText, isEventDriven, formatDate,
-  escalationLadder, statusBadge,
+  statusBadge,
 } from './returnCommon';
 
 function Chips({ values }) {
@@ -28,7 +28,6 @@ function externalDiffers(item) {
 export default function ReturnDetailsCard({ item, obligations, obligationsLoading, escalation, escalationLoading }) {
   const navigate = useNavigate();
   const [showObligations, setShowObligations] = useState(false);
-  const ladder = escalationLadder(escalation?.levels);
   const eventDriven = isEventDriven(item);
   const currentStatus = item.hasOverdue ? 'Overdue' : item.currentStatus;
 
@@ -36,6 +35,7 @@ export default function ReturnDetailsCard({ item, obligations, obligationsLoadin
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2.5, alignItems: 'start', mb: 2.5 }}>
       <Section icon={<ClipboardDocumentListIcon />} title="Return details" sx={{ mb: 0 }}>
         <FieldGrid min={180}>
+          <Field label="Status" value={<StatusBadge label={item.active ? 'Active' : 'Inactive'} tone={item.active ? 'green' : 'gray'} />} />
           <Field label="Act" value={item.actName || 'No act recorded'} />
           <Field label="Regulator" value={item.filingRegulator} />
           <Field label="Frequency" value={eventDriven ? 'On event' : (item.frequency || item.frequencyType)} />
@@ -63,7 +63,7 @@ export default function ReturnDetailsCard({ item, obligations, obligationsLoadin
               {externalDiffers(item) && <Chip size="small" color="warning" variant="outlined" label="Differs from current" />}
             </Box>
           )} />
-          <Field label="Current status" value={currentStatus ? statusBadge(currentStatus) : '—'} />
+          <Field label="Filing status" value={currentStatus ? statusBadge(currentStatus) : '—'} />
           {item.dueDateSource === 'user' && <Field label="Due rule source" value="Set by your team" />}
         </FieldGrid>
         {item.dueDateNeeded && !eventDriven && (
@@ -113,19 +113,7 @@ export default function ReturnDetailsCard({ item, obligations, obligationsLoadin
               <Field label="Repeat every" value={escalation.reminderRepeatValue != null
                 ? `${escalation.reminderRepeatValue} ${(escalation.reminderRepeatUnit || '').toLowerCase()}`
                 : '—'} />
-              <Field label="Filing link in emails" value={escalation.sendLink ? 'Yes' : 'No'} />
             </FieldGrid>
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="overline" color="text.secondary">Ladder (after the due date)</Typography>
-              {ladder.length === 0
-                ? <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>No escalation levels — overdue filings are not escalated.</Typography>
-                : ladder.map((line) => (
-                  <Typography key={line} variant="body2" sx={{ fontSize: '0.85rem', mt: 0.5 }}>• {line}</Typography>
-                ))}
-            </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-              Individual filings can override this — open a filing and use its Escalation button.
-            </Typography>
           </>
         )}
       </Section>

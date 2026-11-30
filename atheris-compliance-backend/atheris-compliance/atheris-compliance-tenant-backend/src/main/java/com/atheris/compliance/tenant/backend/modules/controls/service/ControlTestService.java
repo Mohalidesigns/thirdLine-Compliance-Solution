@@ -50,6 +50,7 @@ public class ControlTestService {
     private final EmailService email;
     private final EvidenceVaultService evidenceVault;
     private final ComplianceSettingsService complianceSettings;
+    private final com.atheris.compliance.tenant.backend.modules.users.service.ScopeService scopeService;
 
     @Autowired @Lazy
     private ControlTestLinkService testLinks;
@@ -120,6 +121,7 @@ public class ControlTestService {
                                      boolean autoAccept) {
         Control control = controls.findById(controlId)
             .orElseThrow(() -> ApiException.notFound("Control not found: " + controlId));
+        scopeService.requireInScope(testerUserId, control.getControlOwnerDepartmentId(), control.getControlOwnerTeamId());
         ControlTestResult result = ControlTestResult.builder()
             .controlId(controlId)
             .testDate(req.getTestDate())
@@ -165,7 +167,7 @@ public class ControlTestService {
         String reviewBody = review.body() != null ? review.body() : reviewSummary;
         String reviewLink = "/controls/tests/" + result.getTestId() + "/review";
         List<String> reviewCc = ownerCc(control);
-        for (String role : List.of(AppRole.ANALYST, AppRole.CCO, AppRole.CONTROL_TEST_REVIEWER)) {
+        for (String role : List.of(AppRole.ANALYST, AppRole.CCO, AppRole.TENANT_ADMIN)) {
             notifications.notifyRoleEmailed(role, NotificationConstants.CATEGORY_CONTROLS, NotificationConstants.SEVERITY_MEDIUM,
                 reviewSummary, reviewLink, reviewSubject, reviewBody, reviewCc, testerUserId);
         }

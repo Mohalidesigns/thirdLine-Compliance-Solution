@@ -395,18 +395,37 @@ public class OrgService {
             .map(department -> buildDepartmentNode(department, allDepartments, allTeams, allOwners, titleNames))
             .toList();
 
-        List<OrgTreeResponse.UserNode> userNodes = users.findByIsActiveTrue().stream()
-            .sorted(Comparator.comparing(com.atheris.compliance.tenant.backend.modules.users.entity.User::getFullName,
-                Comparator.nullsLast(String::compareToIgnoreCase)))
-            .map(user -> OrgTreeResponse.UserNode.builder()
-                .userId(user.getUserId())
-                .fullName(user.getFullName())
-                .email(user.getEmail())
-                .jobTitle(user.getJobTitle())
-                .role(user.getRole())
-                .department(user.getDepartment())
-                .isActive(user.getIsActive())
-                .build())
+        List<com.atheris.compliance.tenant.backend.modules.users.entity.User> activeUsers =
+            users.findByIsActiveTrue().stream()
+                .sorted(Comparator.comparing(com.atheris.compliance.tenant.backend.modules.users.entity.User::getFullName,
+                    Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        Map<Integer, Owner> ownerByUser = activeUsers.isEmpty() ? Map.of()
+            : owners.findByUserIdIn(activeUsers.stream()
+                    .map(com.atheris.compliance.tenant.backend.modules.users.entity.User::getUserId).toList())
+                .stream().filter(o -> o.getUserId() != null)
+                .collect(java.util.stream.Collectors.toMap(Owner::getUserId, o -> o, (a, b) -> a));
+
+        List<OrgTreeResponse.UserNode> userNodes = activeUsers.stream()
+            .map(user -> {
+                Owner linked = ownerByUser.get(user.getUserId());
+                return OrgTreeResponse.UserNode.builder()
+                    .userId(user.getUserId())
+                    .fullName(user.getFullName())
+                    .email(user.getEmail())
+                    .jobTitle(user.getJobTitle())
+                    .role(user.getRole())
+                    .department(user.getDepartment())
+                    .isActive(user.getIsActive())
+                    .stakeholderId(linked != null ? linked.getOwnerId() : null)
+                    .departmentId(linked != null ? linked.getDepartmentId() : null)
+                    .departmentName(linked != null && linked.getDepartmentId() != null
+                        ? resolveDepartmentName(allDepartments, linked.getDepartmentId()) : null)
+                    .teamId(linked != null ? linked.getTeamId() : null)
+                    .teamName(linked != null && linked.getTeamId() != null
+                        ? resolveTeamName(allTeams, linked.getTeamId()) : null)
+                    .build();
+            })
             .toList();
 
         List<OwnerDto> unassignedOwners = allOwners.stream()
