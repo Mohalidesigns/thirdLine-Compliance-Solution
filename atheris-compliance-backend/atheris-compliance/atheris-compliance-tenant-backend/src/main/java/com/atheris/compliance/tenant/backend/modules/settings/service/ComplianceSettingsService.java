@@ -19,6 +19,7 @@ public class ComplianceSettingsService {
 
     private static final List<String> AXES = List.of("LIKELIHOOD", "IMPACT", "BOTH");
     private static final List<String> TARGETS = List.of("Passed", "PassedOrPartial");
+    private static final List<String> RISK_VIEWS = List.of("INHERENT", "RESIDUAL");
 
     private final TenantComplianceSettingsRepository repo;
     private final TenantIdentityService tenantIdentity;
@@ -67,6 +68,7 @@ public class ComplianceSettingsService {
         if (req.getRequireControlTestReview() != null) s.setRequireControlTestReview(req.getRequireControlTestReview());
         if (req.getRequireFindingReview() != null) s.setRequireFindingReview(req.getRequireFindingReview());
         if (req.getComplianceTeamEmail() != null) s.setComplianceTeamEmail(normaliseEmail(req.getComplianceTeamEmail()));
+        if (req.getRiskView() != null) s.setRiskView(oneOf(req.getRiskView(), RISK_VIEWS, "riskView"));
         return toResponse(repo.save(s));
     }
 
@@ -86,6 +88,12 @@ public class ComplianceSettingsService {
     public String complianceTeamEmail() {
         String v = current().getComplianceTeamEmail();
         return v == null || v.isBlank() ? null : v.trim();
+    }
+
+    @Transactional(readOnly = true)
+    public String riskView() {
+        String v = current().getRiskView();
+        return v == null || v.isBlank() ? "RESIDUAL" : v.trim().toUpperCase(Locale.ROOT);
     }
 
     private String normaliseEmail(String value) {
@@ -137,6 +145,7 @@ public class ComplianceSettingsService {
             .requireControlTestReview(s.getRequireControlTestReview() == null || s.getRequireControlTestReview())
             .requireFindingReview(s.getRequireFindingReview() == null || s.getRequireFindingReview())
             .complianceTeamEmail(s.getComplianceTeamEmail())
+            .riskView(s.getRiskView() == null || s.getRiskView().isBlank() ? "RESIDUAL" : s.getRiskView())
             .build();
     }
 

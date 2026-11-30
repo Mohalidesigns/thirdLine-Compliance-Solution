@@ -4,12 +4,12 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import {
   Box, Typography, Chip, Button, CircularProgress, Alert, IconButton,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
-  TextField, MenuItem, Tooltip, Autocomplete,
+  TextField, MenuItem, Tooltip,
   Snackbar, Alert as MuiAlert, Grid,
   Dialog, DialogTitle, DialogContent, DialogActions,
 } from '@mui/material';
 import { api } from '../services/api';
-import { usePlacementOptions, departmentOptions, unitOptions } from '../hooks/usePlacementOptions';
+import { usePlacementOptions, departmentOptions } from '../hooks/usePlacementOptions';
 import { EvidenceFileList } from '../components/evidence/EvidenceFiles';
 import ViewTaskButton from '../components/tasks/ViewTaskButton';
 import {
@@ -58,14 +58,12 @@ export default function ControlsPage() {
   const [search, setSearch] = useState('');
   const [themeFilter, setThemeFilter] = useState('All');
   const [ownerFilter, setOwnerFilter] = useState('All');
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('Active');
   const [effectivenessFilter, setEffectivenessFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
-  const [unitFilter, setUnitFilter] = useState('All');
   const [dueFrom, setDueFrom] = useState('');
   const [dueTo, setDueTo] = useState('');
-  const { departments, units } = usePlacementOptions();
-  const [obligationInput, setObligationInput] = useState('');
+  const { departments } = usePlacementOptions();
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
   const [sortField, setSortField] = useState('');
@@ -87,8 +85,8 @@ export default function ControlsPage() {
   }, [searchParams]);
 
   const hasFilters = search || themeFilter !== 'All'
-    || ownerFilter !== 'All' || statusFilter !== 'All'
-    || deptFilter !== 'All' || unitFilter !== 'All'
+    || ownerFilter !== 'All' || statusFilter !== 'Active'
+    || deptFilter !== 'All'
     || effectivenessFilter !== 'All' || obligationFilter != null || dueFrom || dueTo;
 
   const filterParams = {};
@@ -97,7 +95,6 @@ export default function ControlsPage() {
   if (statusFilter !== 'All') filterParams.status = statusFilter;
   if (effectivenessFilter !== 'All') filterParams.effectiveness = effectivenessFilter;
   if (deptFilter !== 'All') filterParams.departmentId = deptFilter;
-  if (unitFilter !== 'All') filterParams.teamId = unitFilter;
   if (dueFrom) filterParams.dueFrom = dueFrom;
   if (dueTo) filterParams.dueTo = dueTo;
   if (obligationFilter != null) filterParams.obligationId = obligationFilter;
@@ -121,14 +118,6 @@ export default function ControlsPage() {
   });
   const themes = themesQuery.data || [];
 
-  // Typeahead source for the "Linked obligation" filter.
-  const obligationOptionsQuery = useQuery({
-    queryKey: ['controls', 'obligation-options', obligationInput],
-    queryFn: () => api.obligations.register({ q: obligationInput.trim(), size: 15 }),
-    enabled: obligationInput.trim().length >= 2,
-    staleTime: 60 * 1000,
-  });
-
   // Resolve the currently-selected obligation (deep link or chip) to a readable label.
   const selectedObligationQuery = useQuery({
     queryKey: ['obligations', 'detail', String(obligationFilter)],
@@ -150,13 +139,9 @@ export default function ControlsPage() {
   const loading = listQuery.isPending;
   const error = listQuery.error?.message || '';
 
-  const obligationOptions = obligationOptionsQuery.data?.content || [];
   const selectedObligation = selectedObligationQuery.data;
   const obligationChipLabel = obligationFilter == null ? ''
     : (selectedObligation?.name || `Obligation #${obligationFilter}`);
-  const obligationAutocompleteValue = obligationFilter == null ? null
-    : (obligationOptions.find((o) => o.obligationId === obligationFilter)
-        || { obligationId: obligationFilter, title: obligationChipLabel });
 
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: ['controls'] });
@@ -168,14 +153,13 @@ export default function ControlsPage() {
     const next = new URLSearchParams(searchParams);
     if (id == null) next.delete('obligationId'); else next.set('obligationId', String(id));
     setSearchParams(next, { replace: true });
-    setObligationInput('');
     setPage(0);
   }
 
   function clearFilters() {
     setSearch(''); setThemeFilter('All');
-    setOwnerFilter('All'); setStatusFilter('All'); setEffectivenessFilter('All');
-    setDeptFilter('All'); setUnitFilter('All'); setDueFrom(''); setDueTo('');
+    setOwnerFilter('All'); setStatusFilter('Active'); setEffectivenessFilter('All');
+    setDeptFilter('All'); setDueFrom(''); setDueTo('');
     setObligationFilter(null); setSelectedIds([]);
     setPage(0);
   }
@@ -215,7 +199,7 @@ export default function ControlsPage() {
   const kpiItems = kpis.map((k) => ({
     key: k.key, label: k.label, tone: k.tone, icon: k.icon, value: k.value, breakdown: k.breakdown,
     caption: k.caption,
-    active: k.key === 'total' ? statusFilter !== 'All' : false,
+    active: k.key === 'total' ? statusFilter !== 'Active' : false,
   }));
 
   const onKpiSelect = (key) => {
@@ -232,14 +216,6 @@ export default function ControlsPage() {
   };
 
   const filters = [
-    { key: 'effectiveness', label: 'State', minWidth: 160, value: effectivenessFilter,
-      onChange: (v) => { setEffectivenessFilter(v); setPage(0); }, allLabel: 'All states',
-      options: [
-        { value: 'EFFECTIVE', label: 'Effective' },
-        { value: 'PARTIAL', label: 'Partially Effective' },
-        { value: 'INEFFECTIVE', label: 'Ineffective' },
-        { value: 'UNTESTED', label: 'Untested' },
-      ] },
     { key: 'theme', label: 'Theme', minWidth: 140, value: themeFilter,
       onChange: (v) => { setThemeFilter(v); setPage(0); }, allLabel: 'All themes',
       options: (themes?.map((t) => t.name) || stats?.themes || []).map((t) => ({ value: t, label: t })) },
@@ -247,11 +223,8 @@ export default function ControlsPage() {
       onChange: (v) => { setStatusFilter(v); setPage(0); }, allLabel: 'All statuses',
       options: ['Active', 'Inactive'].map((s) => ({ value: s, label: s })) },
     { key: 'department', label: 'Department', minWidth: 170, value: deptFilter,
-      onChange: (v) => { setDeptFilter(v); setUnitFilter('All'); setPage(0); }, allLabel: 'All departments',
+      onChange: (v) => { setDeptFilter(v); setPage(0); }, allLabel: 'All departments',
       options: departmentOptions(departments) },
-    { key: 'unit', label: 'Unit', minWidth: 170, value: unitFilter,
-      onChange: (v) => { setUnitFilter(v); setPage(0); }, allLabel: 'All units',
-      options: unitOptions(units, deptFilter) },
   ];
 
   if (detailId != null) {
@@ -315,29 +288,14 @@ export default function ControlsPage() {
         showClear={hasFilters}
         onClear={clearFilters}
       >
-        <FilterField label="Linked Obligation" minWidth={260}>
-          <Autocomplete
-            size="small"
-            options={obligationOptions}
-            value={obligationAutocompleteValue}
-            onChange={(_, opt) => setObligationFilter(opt ? opt.obligationId : null)}
-            onInputChange={(_, v) => setObligationInput(v)}
-            getOptionLabel={(o) => o.name || `Obligation #${o.obligationId}`}
-            isOptionEqualToValue={(o, v) => o.obligationId === v.obligationId}
-            filterOptions={(x) => x}
-            loading={obligationOptionsQuery.isFetching}
-            noOptionsText={obligationInput.trim().length >= 2 ? 'No obligations found' : 'Type to search obligations'}
-            renderInput={(params) => <TextField {...params} placeholder="Search obligation…" />}
-            sx={{ minWidth: 260 }}
-          />
-        </FilterField>
-        <FilterField label="Due from" minWidth={160}>
-          <TextField type="date" size="small" value={dueFrom} onChange={(e) => { setDueFrom(e.target.value); setPage(0); }}
-            slotProps={{ inputLabel: { shrink: true } }} sx={{ '& .MuiOutlinedInput-root': { height: 40 } }} />
-        </FilterField>
-        <FilterField label="Due to" minWidth={160}>
-          <TextField type="date" size="small" value={dueTo} onChange={(e) => { setDueTo(e.target.value); setPage(0); }}
-            slotProps={{ inputLabel: { shrink: true } }} sx={{ '& .MuiOutlinedInput-root': { height: 40 } }} />
+        <FilterField label="Due date" minWidth={280}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, border: '1px solid', borderColor: 'divider', borderRadius: '8px', height: 40, px: 1 }}>
+            <TextField type="date" variant="standard" value={dueFrom} onChange={(e) => { setDueFrom(e.target.value); setPage(0); }}
+              slotProps={{ input: { disableUnderline: true } }} sx={{ minWidth: 118, '& input': { fontSize: '0.8125rem', p: 0 } }} />
+            <Typography sx={{ color: 'text.disabled', fontSize: '0.8125rem' }}>–</Typography>
+            <TextField type="date" variant="standard" value={dueTo} onChange={(e) => { setDueTo(e.target.value); setPage(0); }}
+              slotProps={{ input: { disableUnderline: true } }} sx={{ minWidth: 118, '& input': { fontSize: '0.8125rem', p: 0 } }} />
+          </Box>
         </FilterField>
       </FilterBar>
 

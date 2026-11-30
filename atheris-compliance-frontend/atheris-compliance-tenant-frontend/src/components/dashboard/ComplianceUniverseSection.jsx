@@ -40,7 +40,7 @@ export default function ComplianceUniverseSection({ stats }) {
 
   // Always show High/Medium/Low (the universe's usual scale); Critical/Moderate/Unrated only when present.
   const riskCards = RISK_CARDS
-    .filter((r) => ['High', 'Medium', 'Low'].includes(r.key) || byRisk[r.key] > 0)
+    .filter((r) => ['Critical', 'High', 'Moderate', 'Low'].includes(r.key) || byRisk[r.key] > 0)
     .map((r) => ({
       key: r.key,
       label: r.key === 'Unrated' ? 'Unrated' : `${r.key} Risk`,

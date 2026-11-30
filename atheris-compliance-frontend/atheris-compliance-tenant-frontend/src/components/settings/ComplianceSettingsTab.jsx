@@ -86,6 +86,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
     requireControlTestReview: initial.requireControlTestReview ?? true,
     requireFindingReview: initial.requireFindingReview ?? true,
     complianceTeamEmail: initial.complianceTeamEmail || '',
+    riskView: initial.riskView || 'RESIDUAL',
   }), [initial]);
   const [form, setForm] = useState(seed);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -106,6 +107,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
       requireControlTestReview: form.requireControlTestReview,
       requireFindingReview: form.requireFindingReview,
       complianceTeamEmail: form.complianceTeamEmail || null,
+      riskView: form.riskView,
     }),
     onSuccess: () => onSaved('Compliance settings saved.'),
     onError: (e) => onError(e.message || 'Could not save compliance settings.'),
@@ -131,6 +133,19 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               value={form.complianceTeamEmail} onChange={set('complianceTeamEmail')}
               placeholder="compliance@yourbank.com"
               helperText="A group inbox, e.g. compliance@… Leave blank to disable." />
+          </Grid>
+        </Grid>
+      </DataCard>
+
+      <DataCard title="Risk display" sx={{ mb: 3 }}
+        subtitle="Which risk view the dashboard heatmap and the Compliance Universe show by default.">
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <TextField select fullWidth size="small" label="Default risk view"
+              value={form.riskView} onChange={set('riskView')}>
+              <MenuItem value="RESIDUAL">Residual</MenuItem>
+              <MenuItem value="INHERENT">Inherent</MenuItem>
+            </TextField>
           </Grid>
         </Grid>
       </DataCard>

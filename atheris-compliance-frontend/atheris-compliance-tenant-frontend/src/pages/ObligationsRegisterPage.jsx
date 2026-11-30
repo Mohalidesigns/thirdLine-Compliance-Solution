@@ -42,7 +42,7 @@ export default function ObligationsRegisterPage() {
   const { departments } = usePlacementOptions();
   const [noControl, setNoControl] = useState(() => searchParams.get('noControl') === 'true');
   const [withReturns, setWithReturns] = useState(() => searchParams.get('hasReturns') === 'true');
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState('Active');
   // Risk-heatmap drill-down (dashboard → register): the clicked cells, the heatmap view, and a label.
   const [heatmapDrill, setHeatmapDrill] = useState(() => (searchParams.get('cells')
     ? { cells: searchParams.get('cells'), riskView: searchParams.get('riskView') || 'inherent', label: searchParams.get('drill') || 'Selected cells' }
@@ -64,7 +64,7 @@ export default function ObligationsRegisterPage() {
   const hasFilters = search || riskFilter !== 'All' || regulatorFilter !== 'All'
     || areaFilter !== 'All' || statusFilter !== 'All' || stateFilter !== 'All'
     || deptFilter !== 'All'
-    || activeFilter !== 'All'
+    || activeFilter !== 'Active'
     || noControl || withReturns || heatmapDrill;
 
   const filterParams = {};
@@ -116,7 +116,7 @@ export default function ObligationsRegisterPage() {
   function clearFilters() {
     setSearch(''); setRiskFilter('All'); setRegulatorFilter('All');
     setAreaFilter('All'); setStatusFilter('All'); setStateFilter('All'); setNoControl(false); setWithReturns(false);
-    setActiveFilter('All'); setSelectedIds([]);
+    setActiveFilter('Active'); setSelectedIds([]);
     clearHeatmapDrill();
     setPage(0);
   }
@@ -193,7 +193,7 @@ export default function ObligationsRegisterPage() {
     : stateFilter === 'PARTIAL' ? 'partial'
       : stateFilter === 'NON_COMPLIANT' ? 'nonCompliant'
         : riskFilter === 'High' ? 'highRisk'
-          : activeFilter !== 'All' ? 'total'
+          : activeFilter !== 'Active' ? 'total'
             : noControl ? 'gaps' : null;
   const kpis = [
     { key: 'total', label: 'Total Obligations', value: stats?.total ?? 0, tone: 'blue', icon: <ScaleIcon />,

@@ -35,6 +35,8 @@ public class TenantComplianceSettings {
 
     private String complianceTeamEmail;
 
+    @Builder.Default private String riskView = "RESIDUAL";
+
     private Instant createdAt;
     private Instant updatedAt;
 

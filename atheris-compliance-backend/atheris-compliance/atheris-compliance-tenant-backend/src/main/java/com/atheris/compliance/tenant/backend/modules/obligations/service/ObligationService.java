@@ -232,6 +232,52 @@ public class ObligationService {
         return out;
     }
 
+    /** Worst obligation risk band per instrument (the tenant's own risk view), matching the dashboard heatmap. */
+    public Map<Long, String> universeRiskByInstrument(Collection<Long> instrumentIds) {
+        if (instrumentIds == null || instrumentIds.isEmpty()) return Map.of();
+        List<Obligation> active = obligationRepo.findByInstrumentIdIn(instrumentIds).stream()
+            .filter(Obligation::isActive)
+            .toList();
+        if (active.isEmpty()) return Map.of();
+        Map<Long, Long> obligationToInstrument = new HashMap<>();
+        for (Obligation o : active) obligationToInstrument.put(o.getObligationId(), o.getInstrumentId());
+        List<ObligationClassification> classes = classifications.findByObligationIdIn(obligationToInstrument.keySet()).stream()
+            .filter(c -> "applicable".equals(c.getApplicability()))
+            .toList();
+        boolean residual = "RESIDUAL".equalsIgnoreCase(complianceSettings.riskView());
+        Map<Long, ObligationResidual.Result> residuals = residual ? residualByObligation(classes) : Map.of();
+        Map<Long, String> worst = new HashMap<>();
+        for (ObligationClassification c : classes) {
+            Long instrumentId = obligationToInstrument.get(c.getObligationId());
+            if (instrumentId == null) continue;
+            String band = residual ? residualBand(residuals.get(c.getObligationId())) : inherentBandOf(c);
+            if (band == null || band.isBlank()) band = com.atheris.compliance.common.risk.RiskBands.UNRATED;
+            String current = worst.get(instrumentId);
+            if (current == null || bandRank(band) > bandRank(current)) worst.put(instrumentId, band);
+        }
+        return worst;
+    }
+
+    private static String residualBand(ObligationResidual.Result r) {
+        return r == null ? null : r.band();
+    }
+
+    private static String inherentBandOf(ObligationClassification c) {
+        String band = ObligationClassification.inherentBand(c.getImpactRating(), c.getLikelihoodRating());
+        return band != null && !band.isBlank() ? band : c.getInherentRiskRating();
+    }
+
+    private static int bandRank(String band) {
+        if (band == null) return 0;
+        return switch (band.trim()) {
+            case "Critical" -> 4;
+            case "High" -> 3;
+            case "Moderate", "Medium" -> 2;
+            case "Low" -> 1;
+            default -> 0;
+        };
+    }
+
     private Map<Integer, String> latestAcceptedResults(Collection<Integer> controlIds) {
         if (controlIds.isEmpty()) return Map.of();
         Map<Integer, ControlTestResult> latest = new HashMap<>();

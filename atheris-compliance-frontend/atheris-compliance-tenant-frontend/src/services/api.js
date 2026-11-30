@@ -790,6 +790,7 @@ export const api = {
     smtp: () => request('/settings/smtp'),
     saveSmtp: (data) => request('/settings/smtp', { method: 'PUT', body: JSON.stringify(data) }),
     testSmtp: (data) => request('/settings/smtp/test', { method: 'POST', body: JSON.stringify(data) }),
+    ldap: (opts = {}) => request('/ldap/settings', { signal: opts.signal }),
     notificationTemplates: (opts = {}) => request('/settings/notification-templates', { signal: opts.signal }),
     notificationTemplate: (key) => request(`/settings/notification-templates/${key}`),
     updateNotificationTemplate: (key, data) => request(`/settings/notification-templates/${key}`, {

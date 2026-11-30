@@ -95,7 +95,7 @@ export default function UniversePage() {
 
   const kpis = useMemo(() => {
     const riskCards = RISK_CARDS
-      .filter((r) => ['High', 'Medium', 'Low'].includes(r.key) || byRisk[r.key] > 0)
+      .filter((r) => ['Critical', 'High', 'Moderate', 'Low'].includes(r.key) || byRisk[r.key] > 0)
       .map((r) => ({
         key: r.key, label: r.key === 'Unrated' ? 'Unrated' : `${r.key} Risk`, value: byRisk[r.key] ?? 0, tone: r.tone, icon: r.icon,
         breakdown: regulatorsByRisk[r.key], active: filters.riskRating === r.key,

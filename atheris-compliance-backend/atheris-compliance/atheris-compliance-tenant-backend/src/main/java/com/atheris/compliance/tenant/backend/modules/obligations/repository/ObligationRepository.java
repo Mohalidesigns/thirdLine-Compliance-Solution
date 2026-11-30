@@ -12,6 +12,7 @@ public interface ObligationRepository extends JpaRepository<Obligation, Long> {
     boolean existsByObligationNumber(Integer obligationNumber);
     java.util.Optional<Obligation> findFirstByObligationNumberNotNullOrderByObligationNumberDesc();
     List<Obligation> findByInstrumentId(Long instrumentId);
+    List<Obligation> findByInstrumentIdIn(Collection<Long> instrumentIds);
     List<Obligation> findBySource(String source);
     List<Obligation> findByTenantRegulatorIdIsNull();
     long countByInstrumentId(Long instrumentId);

@@ -1,5 +1,6 @@
 package com.atheris.compliance.tenant.backend.modules.ldap.service;
 
+import com.atheris.compliance.tenant.backend.modules.ldap.dto.LdapConnectionResponse;
 import com.atheris.compliance.tenant.backend.modules.ldap.dto.LdapSettings;
 import com.atheris.compliance.tenant.backend.modules.onboarding.entity.TenantProfile;
 import com.atheris.compliance.tenant.backend.shared.tenant.TenantIdentityService;
@@ -42,6 +43,21 @@ public class LdapAuthService {
 
     public boolean isLdapEnabled() {
         return currentSettings().isPresent();
+    }
+
+    public LdapConnectionResponse connectionInfo() {
+        TenantProfile p = tenantIdentity.currentProfile().orElse(null);
+        String authType = p == null || p.getAuthType() == null ? "local" : p.getAuthType();
+        Optional<LdapSettings> s = currentSettings();
+        return LdapConnectionResponse.builder()
+            .enabled(s.isPresent())
+            .authType(authType)
+            .url(s.map(LdapSettings::getUrl).orElse(null))
+            .bindDn(s.map(LdapSettings::getBindDn).orElse(null))
+            .userSearchBase(s.map(LdapSettings::getUserSearchBase).orElse(null))
+            .userSearchFilterAttribute(s.map(LdapSettings::getUserSearchFilterAttribute).orElse(null))
+            .fullNameAttribute(s.map(LdapSettings::getFullNameAttribute).orElse(null))
+            .build();
     }
 
     public Optional<LdapSettings> currentSettings() {

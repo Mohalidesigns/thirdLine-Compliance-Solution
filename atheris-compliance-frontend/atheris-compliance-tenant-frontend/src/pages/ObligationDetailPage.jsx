@@ -5,7 +5,7 @@ import {
   Box, Typography, Button, CircularProgress, Alert, IconButton, Snackbar,
 } from '@mui/material';
 import {
-  DetailHeader, SectionTabs, SectionTable, EntityDrawer, DataCard, StatusBadge,
+  DetailHeader, SectionTabs, SectionTable, DataCard, StatusBadge,
   controlRegisterColumns, returnColumns,  PencilSquareIcon, ArrowUpTrayIcon, ArrowDownTrayIcon, LinkIcon, ArrowLeftIcon,
 } from 'shared';
 import { api } from '../services/api';
@@ -89,7 +89,6 @@ export default function ObligationDetailPage() {
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
-  const [drill, setDrill] = useState(null);
   const [snack, setSnack] = useState(null);
   const size = 10;
 
@@ -189,7 +188,12 @@ export default function ObligationDetailPage() {
     history: HISTORY_COLUMNS,
   };
 
-  const drillKind = { controls: 'control', returns: 'return', sanctions: 'sanction' };
+  const rowNavigate = {
+    controls: (r) => navigate(`/controls?controlId=${r.controlId}`),
+    returns: (r) => navigate(`/returns/${r.returnId}`),
+    sanctions: () => navigate('/sanctions'),
+    evidence: () => navigate('/evidence'),
+  };
   const rowId = { controls: (r) => r.controlId, returns: (r) => r.returnId, sanctions: (r) => r.sanctionId };
 
   async function handleDownloadEvidence(ev) {
@@ -310,7 +314,7 @@ export default function ObligationDetailPage() {
           dense
           onPage={setPage}
           rowKey={(r) => rowId[tab] ? rowId[tab](r) : `${tab}-${pageRows.indexOf(r)}`}
-          onRowClick={drillKind[tab] ? (r) => setDrill({ kind: drillKind[tab], row: r }) : undefined}
+          onRowClick={rowNavigate[tab]}
           search={{ value: search, onChange: (v) => { setSearch(v); setPage(0); }, placeholder: `Search ${tab}…`, action: actionFor[tab] }}
           emptyMessage={tab === 'evidence'
             ? 'No evidence yet. Files attached to this obligation\u2019s control tests, findings and returns appear here.'
@@ -361,80 +365,10 @@ export default function ObligationDetailPage() {
         obligationId={obligationId} evidence={evidence}
         onSaved={onSaved('Evidence uploaded')} onError={notify} />
 
-      <EntityDrawer
-        open={!!drill}
-        onClose={() => setDrill(null)}
-        title={drillTitle(drill)}
-        subtitle={drillSubtitle(drill)}
-        width={560}
-      >
-        {drill && <DrillBody kind={drill.kind} row={drill.row} />}
-      </EntityDrawer>
-
       <Snackbar open={!!snack} autoHideDuration={4000} onClose={() => setSnack(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         {snack ? <Alert severity={snack.severity} onClose={() => setSnack(null)}>{snack.message}</Alert> : undefined}
       </Snackbar>
     </Box>
   );
-}
-
-function drillTitle(drill) {
-  if (!drill) return '';
-  const r = drill.row;
-  if (drill.kind === 'control') return r.controlSummary || r.name || 'Control';
-  if (drill.kind === 'return') return r.title || 'Return';
-  if (drill.kind === 'sanction') return r.penaltyDetails || r.sanctionType || 'Sanction';
-  return 'Details';
-}
-
-function drillSubtitle(drill) {
-  if (!drill) return '';
-  const r = drill.row;
-  if (drill.kind === 'control') return r.theme || null;
-  if (drill.kind === 'return') return r.frequencyType || r.frequency || null;
-  return null;
-}
-
-function DrillBody({ kind, row }) {
-  if (kind === 'control') {
-    return (
-      <FieldGrid min={150}>
-        <Field label="Summary" value={row.controlSummary || row.name} />
-        <Field label="Theme" value={row.theme} />
-        <Field label="Type" value={row.controlType} />
-        <Field label="Owner" value={row.controlOwnerName} />
-        <Field label="Status" value={row.status} />
-      </FieldGrid>
-    );
-  }
-  if (kind === 'return') {
-    return (
-      <FieldGrid min={150}>
-        <Field label="Return" value={row.title} />
-        <Field label="Frequency" value={row.frequencyType || row.frequency} />
-        <Field label="Deadline" value={row.deadline} />
-        <Field label="Responsible Unit" value={row.responsibleUnit} />
-        <Field label="Responsible Person" value={row.responsiblePerson} />
-        <Field label="Filing Regulator" value={row.filingRegulator} />
-      </FieldGrid>
-    );
-  }
-  if (kind === 'sanction') {
-    return (
-      <>
-        <FieldGrid min={150}>
-          <Field label="Penalty" value={row.penaltyDetails || row.sanctionType} />
-          <Field label="Source Section" value={row.sourceSectionReference} />
-          <Field label="Responsible Party" value={(row.liableRoles || []).join(', ')} />
-        </FieldGrid>
-        {row.riskExplanation && (
-          <Box sx={{ mt: 2 }}>
-            <Field label="Risk Explanation" value={row.riskExplanation} />
-          </Box>
-        )}
-      </>
-    );
-  }
-  return null;
 }

@@ -24,4 +24,5 @@ public class ComplianceSettingsResponse {
     private Boolean requireControlTestReview;
     private Boolean requireFindingReview;
     private String complianceTeamEmail;
+    private String riskView;
 }

@@ -15,6 +15,7 @@ CREATE TABLE tenant_compliance_settings (
     require_control_test_review BOOLEAN NOT NULL DEFAULT TRUE,
     require_finding_review      BOOLEAN NOT NULL DEFAULT TRUE,
     compliance_team_email       VARCHAR(255),
+    risk_view                   VARCHAR(20) NOT NULL DEFAULT 'RESIDUAL',
     created_at              TIMESTAMP DEFAULT NOW(),
     updated_at              TIMESTAMP DEFAULT NOW()
 );

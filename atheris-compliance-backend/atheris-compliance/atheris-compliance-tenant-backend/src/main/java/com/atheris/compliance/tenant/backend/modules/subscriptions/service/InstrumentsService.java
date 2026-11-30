@@ -4,6 +4,7 @@ import com.atheris.compliance.common.risk.RiskBands;
 import com.atheris.compliance.common.taxonomy.AreasOfFocus;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationRepository;
+import com.atheris.compliance.tenant.backend.modules.obligations.service.ObligationService;
 import com.atheris.compliance.tenant.backend.modules.subscriptions.dto.InstrumentDetailResponse;
 import com.atheris.compliance.tenant.backend.modules.subscriptions.dto.InstrumentSummaryResponse;
 import com.atheris.compliance.tenant.backend.modules.subscriptions.dto.UniverseInstrumentItem;
@@ -41,6 +42,7 @@ public class InstrumentsService {
     private final TenantRegulatorRepository tenantRegulators;
     private final ObligationRepository obligationRepo;
     private final TenantIdentityService tenantIdentity;
+    private final ObligationService obligationService;
 
     public Page<InstrumentSummaryResponse> search(String q, Pageable pageable) {
         List<PlatformInstrumentSummary> filtered = confirmedUniverse(q);
@@ -69,21 +71,27 @@ public class InstrumentsService {
      */
     public UniverseStatsResponse universeStats() {
         List<PlatformInstrumentSummary> universe = confirmedUniverse("");
+        Map<Long, String> riskByInstrument = tenantRisk(universe);
 
         Map<String, Map<String, Long>> regulatorsByRisk = universe.stream()
-            .collect(Collectors.groupingBy(InstrumentsService::riskBucket,
+            .collect(Collectors.groupingBy(s -> riskBucket(riskByInstrument.get(s.getInstrumentId())),
                 Collectors.collectingAndThen(Collectors.toList(), l -> countSorted(l, InstrumentsService::regulatorLabel))));
 
         return UniverseStatsResponse.builder()
             .total(universe.size())
             // every instrument lands in one risk and one area bucket, so both add up to the total
-            .byRiskRating(countSorted(universe, InstrumentsService::riskBucket))
+            .byRiskRating(countSorted(universe, s -> riskBucket(riskByInstrument.get(s.getInstrumentId()))))
             .byRegulator(countSorted(universe, InstrumentsService::regulatorLabel))
             .byNature(countSorted(universe, PlatformInstrumentSummary::getNature))
             .byAreaOfFocus(countSorted(universe, InstrumentsService::areaBucket))
             .byStatus(countSorted(universe, PlatformInstrumentSummary::getStatus))
             .regulatorsByRisk(regulatorsByRisk)
             .build();
+    }
+
+    private Map<Long, String> tenantRisk(List<PlatformInstrumentSummary> universe) {
+        return obligationService.universeRiskByInstrument(
+            universe.stream().map(PlatformInstrumentSummary::getInstrumentId).toList());
     }
 
     /**
@@ -125,10 +133,12 @@ public class InstrumentsService {
                                                             String riskRating, String nature, String status,
                                                             Pageable pageable) {
         String needle = q == null ? "" : q.trim().toLowerCase();
-        List<PlatformInstrumentSummary> rows = confirmedUniverse("").stream()
+        List<PlatformInstrumentSummary> universe = confirmedUniverse("");
+        Map<Long, String> riskByInstrument = tenantRisk(universe);
+        List<PlatformInstrumentSummary> rows = universe.stream()
             .filter(s -> matches(regulatorLabel(s), regulator) || matches(s.getRegulatorAbbreviation(), regulator))
             .filter(s -> matches(areaBucket(s), areaOfFocus))
-            .filter(s -> matches(riskBucket(s), riskRating))
+            .filter(s -> matches(riskBucket(riskByInstrument.get(s.getInstrumentId())), riskRating))
             .filter(s -> matches(s.getNature(), nature))
             .filter(s -> matches(s.getStatus(), status))
             .filter(s -> needle.isEmpty()
@@ -155,7 +165,7 @@ public class InstrumentsService {
             .documentType(s.getDocumentType())
             .nature(s.getNature())
             .areaOfFocus(s.getAreaOfFocus())
-            .riskRating(s.getRiskRating())
+            .riskRating(riskBucket(riskByInstrument.get(s.getInstrumentId())))
             .status(s.getStatus())
             .dateIssued(s.getDateIssued())
             .obligationCount(countMap.getOrDefault(s.getInstrumentId(), 0))
@@ -218,8 +228,8 @@ public class InstrumentsService {
     private static final int UNIVERSE_MAX_PAGES = 20;
 
     /** Risk rating, or "Unrated" — never dropped, so the risk tiles add up to the universe total. */
-    static String riskBucket(PlatformInstrumentSummary s) {
-        return s.getRiskRating() == null || s.getRiskRating().isBlank() ? RiskBands.UNRATED : s.getRiskRating();
+    static String riskBucket(String band) {
+        return band == null || band.isBlank() ? RiskBands.UNRATED : band;
     }
 
     /** Area on the shared vocabulary, or "Unassigned". */

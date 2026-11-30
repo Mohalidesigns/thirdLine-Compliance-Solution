@@ -6,6 +6,7 @@ import com.atheris.compliance.tenant.backend.modules.subscriptions.dto.UniverseS
 import com.atheris.compliance.tenant.backend.modules.subscriptions.entity.TenantRegulator;
 import com.atheris.compliance.tenant.backend.modules.subscriptions.repository.TenantRegulatorRepository;
 import com.atheris.compliance.tenant.backend.modules.subscriptions.service.InstrumentsService;
+import com.atheris.compliance.tenant.backend.modules.obligations.service.ObligationService;
 import com.atheris.compliance.tenant.backend.shared.platform.client.PlatformApiClient;
 import com.atheris.compliance.tenant.backend.shared.platform.dto.PagedResponse;
 import com.atheris.compliance.tenant.backend.shared.platform.dto.PlatformInstrumentSummary;
@@ -113,7 +114,10 @@ class DashboardConsistencyTest {
         when(platform.searchInstruments(any(), any(), any()))
             .thenReturn(PagedResponse.<PlatformInstrumentSummary>builder().content(rows).totalPages(1).build());
 
-        UniverseStatsResponse u = new InstrumentsService(platform, regs, fx.obligations, identity).universeStats();
+        ObligationService obligationService = mock(ObligationService.class);
+        when(obligationService.universeRiskByInstrument(any())).thenReturn(Map.of(1L, "High", 3L, "Moderate"));
+
+        UniverseStatsResponse u = new InstrumentsService(platform, regs, fx.obligations, identity, obligationService).universeStats();
 
         long total = u.getTotal();
         assertEquals(total, u.getByRiskRating().values().stream().mapToLong(Long::longValue).sum(), "risk incl. Unrated");

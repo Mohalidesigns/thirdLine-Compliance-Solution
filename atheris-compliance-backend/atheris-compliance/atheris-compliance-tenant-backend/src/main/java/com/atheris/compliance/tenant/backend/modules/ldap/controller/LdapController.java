@@ -1,5 +1,6 @@
 package com.atheris.compliance.tenant.backend.modules.ldap.controller;
 
+import com.atheris.compliance.tenant.backend.modules.ldap.dto.LdapConnectionResponse;
 import com.atheris.compliance.tenant.backend.modules.ldap.dto.LdapDirectoryResponse;
 import com.atheris.compliance.tenant.backend.modules.ldap.dto.LdapDirectoryUser;
 import com.atheris.compliance.tenant.backend.modules.ldap.service.LdapAuthService;
@@ -32,5 +33,11 @@ public class LdapController {
                 .toList()
             : List.of();
         return ResponseEntity.ok(LdapDirectoryResponse.builder().enabled(enabled).users(users).build());
+    }
+
+    @GetMapping("/settings")
+    @PreAuthorize("hasAnyRole('" + AppRole.TENANT_ADMIN + "','" + AppRole.CCO + "','" + AppRole.ANALYST + "')")
+    public ResponseEntity<LdapConnectionResponse> settings() {
+        return ResponseEntity.ok(ldap.connectionInfo());
     }
 }

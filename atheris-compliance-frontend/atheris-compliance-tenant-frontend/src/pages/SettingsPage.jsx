@@ -13,6 +13,7 @@ import {
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import OrganizationTab from '../components/org/OrganizationTab';
+import StakeholdersPanel from '../components/org/StakeholdersPanel';
 import PersonPicker from '../components/common/PersonPicker';
 import SmtpSettingsForm from '../components/settings/SmtpSettingsForm';
 import NotificationsTab from '../components/settings/NotificationsTab';
@@ -27,8 +28,7 @@ export default function SettingsPage() {
   const [tab, setTab] = useState(0);
   const { user } = useAuth();
   const isAdmin = user?.role === 'TENANT_ADMIN';
-  const canManageUsers = isAdmin || user?.role === 'CCO' || user?.role === 'USER_ADMIN';
-  const canManageWorkspace = canManageUsers;
+  const canManageUsers = isAdmin || user?.role === 'CCO' || user?.role === 'USER_ADMIN' || user?.role === 'ANALYST';
 
   return (
     <Box>
@@ -40,38 +40,33 @@ export default function SettingsPage() {
         sx={{ mb: 3 }}
         tabs={[
           { key: 0, label: 'General' },
-          { key: 1, label: 'Organization' },
-          ...(canManageWorkspace ? [
-            { key: 2, label: 'Federal Public Holidays' },
-            { key: 3, label: 'System Users' },
-          ] : []),
-          { key: 4, label: 'Email / SMTP' },
-          { key: 5, label: 'Notifications' },
-          { key: 6, label: 'Email Templates' },
-          { key: 7, label: 'Themes' },
-          { key: 8, label: 'Compliance' },
+          { key: 1, label: 'System Users' },
+          { key: 2, label: 'Stakeholders' },
+          { key: 3, label: 'Email & LDAP' },
+          { key: 4, label: 'Polling' },
         ]}
       />
 
-      {tab === 0 && <GeneralTab canEdit={isAdmin || user?.role === 'CCO'} />}
-      {tab === 1 && <OrganizationTab />}
-      {tab === 2 && canManageWorkspace && <FederalHolidaysTab />}
-      {tab === 3 && canManageWorkspace && <SystemUsersTab isAdmin={isAdmin} canManage={canManageUsers} />}
-      {tab === 4 && <SmtpTab />}
-      {tab === 5 && <NotificationsTab />}
-      {tab === 6 && <TemplatesTab />}
-      {tab === 7 && <ThemesTab />}
-      {tab === 8 && <ComplianceSettingsTab />}
+      {tab === 0 && <ComplianceSettingsTab />}
+      {tab === 1 && <SystemUsersTab isAdmin={isAdmin} canManage={canManageUsers} />}
+      {tab === 2 && <StakeholdersPanel />}
+      {tab === 3 && <EmailLdapTab />}
+      {tab === 4 && <PollingTab canEdit={isAdmin || user?.role === 'CCO'} />}
     </Box>
   );
 }
 
-/* ------------------------------------------------------------------ Email / SMTP */
+/* ------------------------------------------------------------------ Email & LDAP */
 
-function SmtpTab() {
+function EmailLdapTab() {
   const query = useQuery({
     queryKey: ['settings', 'smtp'],
     queryFn: ({ signal }) => api.settings.smtp({ signal }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const ldapQuery = useQuery({
+    queryKey: ['settings', 'ldap'],
+    queryFn: ({ signal }) => api.settings.ldap({ signal }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -79,30 +74,67 @@ function SmtpTab() {
     mutationFn: (data) => api.settings.saveSmtp(data),
   });
 
-  if (query.isPending) return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}><CircularProgress /></Box>;
-  if (query.isError) return <Alert severity="error">{query.error.message}</Alert>;
+  const ldap = ldapQuery.data;
 
   return (
-    <Card sx={{ maxWidth: 720 }}>
-      <CardContent sx={{ p: 3 }}>
-        <Typography variant="h6" sx={{ mb: 0.5 }}>Email / SMTP</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Outbound email for notifications and remediation links, sent from your own domain.
-        </Typography>
-        <SmtpSettingsForm
-          load={() => query.data}
-          passwordSet={!!query.data?.passwordSet}
-          onSave={saveMutation.mutateAsync}
-          onTest={api.settings.testSmtp}
-        />
-      </CardContent>
-    </Card>
+    <Box>
+      <Card sx={{ maxWidth: 720, mb: 3 }}>
+        <CardContent sx={{ p: 3 }}>
+          <Typography variant="h6" sx={{ mb: 0.5 }}>Email / SMTP</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Outbound email for notifications and remediation links, sent from your own domain.
+          </Typography>
+          {query.isPending ? <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}><CircularProgress /></Box>
+            : query.isError ? <Alert severity="error">{query.error.message}</Alert>
+            : (
+              <SmtpSettingsForm
+                load={() => query.data}
+                passwordSet={!!query.data?.passwordSet}
+                onSave={saveMutation.mutateAsync}
+                onTest={api.settings.testSmtp}
+              />
+            )}
+        </CardContent>
+      </Card>
+
+      <Card sx={{ maxWidth: 720 }}>
+        <CardContent sx={{ p: 3 }}>
+          <Typography variant="h6" sx={{ mb: 0.5 }}>LDAP directory</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            How users sign in and how the directory is searched. Set during onboarding.
+          </Typography>
+          {ldapQuery.isPending ? <CircularProgress size={22} />
+            : ldapQuery.isError ? <Alert severity="error">{ldapQuery.error.message}</Alert>
+            : !ldap?.enabled ? (
+              <Alert severity="info">This workspace authenticates with local accounts (no LDAP configured).</Alert>
+            ) : (
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField fullWidth size="small" label="Server URL" value={ldap.url || ''} InputProps={{ readOnly: true }} />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField fullWidth size="small" label="Search base" value={ldap.userSearchBase || ''} InputProps={{ readOnly: true }} />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField fullWidth size="small" label="Bind DN" value={ldap.bindDn || ''} InputProps={{ readOnly: true }} />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField fullWidth size="small" label="Login attribute" value={ldap.userSearchFilterAttribute || ''} InputProps={{ readOnly: true }} />
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6 }}>
+                  <TextField fullWidth size="small" label="Name attribute" value={ldap.fullNameAttribute || ''} InputProps={{ readOnly: true }} />
+                </Grid>
+              </Grid>
+            )}
+        </CardContent>
+      </Card>
+    </Box>
   );
 }
 
-/* ------------------------------------------------------------------ General */
+/* ------------------------------------------------------------------ Polling */
 
-function GeneralTab({ canEdit }) {
+function PollingTab({ canEdit }) {
   const [interval, setInterval] = useState(5);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -138,28 +170,22 @@ function GeneralTab({ canEdit }) {
       <DataCard
         title="Polling Configuration"
         subtitle="How often to check the central platform for newly classified instruments"
-        sx={{ maxWidth: 600, mb: 3 }}
+        sx={{ maxWidth: 600 }}
       >
-          <TextField
-            fullWidth size="small" type="number"
-            label="Polling Interval (minutes)"
-            value={interval}
-            onChange={e => setInterval(e.target.value)}
-            inputProps={{ min: 1, max: 1440 }}
-            sx={{ mb: 2 }}
-            helperText="Minimum: 1 minute, Maximum: 1440 minutes (24 hours)"
-          />
-          {canEdit && (
-            <Button variant="contained" onClick={handleSave} disabled={saving}>
-              {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Save Interval'}
-            </Button>
-          )}
-      </DataCard>
-
-      <DataCard title="Account" subtitle="Manage your account settings" sx={{ maxWidth: 600 }}>
-        <Typography sx={{ fontSize: '0.875rem', color: TL.gray600 }}>
-          Contact your platform administrator for account changes, user management, and billing.
-        </Typography>
+        <TextField
+          fullWidth size="small" type="number"
+          label="Polling Interval (minutes)"
+          value={interval}
+          onChange={e => setInterval(e.target.value)}
+          inputProps={{ min: 1, max: 1440 }}
+          sx={{ mb: 2 }}
+          helperText="Minimum: 1 minute, Maximum: 1440 minutes (24 hours)"
+        />
+        {canEdit && (
+          <Button variant="contained" onClick={handleSave} disabled={saving}>
+            {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Save Interval'}
+          </Button>
+        )}
       </DataCard>
     </Box>
   );

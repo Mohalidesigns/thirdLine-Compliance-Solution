@@ -164,11 +164,18 @@ function TableView({ data, onDrill }) {
 export default function RiskHeatmap({ onDrill: onDrillProp }) {
   const navigate = useNavigate();
   const [view, setView] = useState('grid');
-  const [riskView, setRiskView] = useState('residual');
+  const [localChoice, setLocalChoice] = useState(null);
+
+  const settingsQuery = useQuery({
+    queryKey: ['settings', 'compliance'],
+    queryFn: ({ signal }) => api.settings.compliance({ signal }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const effectiveRiskView = localChoice ?? (settingsQuery.data?.riskView === 'INHERENT' ? 'inherent' : 'residual');
 
   const heatmapQuery = useQuery({
-    queryKey: ['dashboard', 'v2', 'riskHeatmap', riskView],
-    queryFn: ({ signal }) => api.dashboard.v2.riskHeatmap(riskView, { signal }),
+    queryKey: ['dashboard', 'v2', 'riskHeatmap', effectiveRiskView],
+    queryFn: ({ signal }) => api.dashboard.v2.riskHeatmap(effectiveRiskView, { signal }),
     placeholderData: keepPreviousData,
   });
 
@@ -177,7 +184,7 @@ export default function RiskHeatmap({ onDrill: onDrillProp }) {
 
   const onDrill = onDrillProp || ((cells, label) => {
     if (!cells.length) return;
-    const qs = new URLSearchParams({ cells: cells.join(';'), riskView, drill: label });
+    const qs = new URLSearchParams({ cells: cells.join(';'), riskView: effectiveRiskView, drill: label });
     navigate(`/obligations?${qs.toString()}`);
   });
 
@@ -187,8 +194,8 @@ export default function RiskHeatmap({ onDrill: onDrillProp }) {
       subtitle={`${summary?.total ?? 0} rated applicable obligations — ${summary?.critical ?? 0} critical, ${summary?.high ?? 0} high`}
       actions={(
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <ToggleButtonGroup size="small" value={riskView} exclusive
-            onChange={(_, v) => { if (v) setRiskView(v); }}>
+          <ToggleButtonGroup size="small" value={effectiveRiskView} exclusive
+            onChange={(_, v) => { if (v) setLocalChoice(v); }}>
             <ToggleButton value="inherent">Inherent</ToggleButton>
             <ToggleButton value="residual">Residual</ToggleButton>
           </ToggleButtonGroup>

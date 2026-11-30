@@ -79,7 +79,7 @@ export default function ReturnsPage() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState('Active');
   const [regulatorFilter, setRegulatorFilter] = useState('All');
   const [deptFilter, setDeptFilter] = useState('All');
   const [dueFrom, setDueFrom] = useState('');
@@ -91,7 +91,7 @@ export default function ReturnsPage() {
   const [sortField, setSortField] = useState('');
   const [sortDir, setSortDir] = useState('asc');
 
-  const hasFilters = search || statusFilter !== 'All' || activeFilter !== 'All' || regulatorFilter !== 'All' || unlinkedFilter
+  const hasFilters = search || statusFilter !== 'All' || activeFilter !== 'Active' || regulatorFilter !== 'All' || unlinkedFilter
     || deptFilter !== 'All' || dueFrom || dueTo;
 
   const filterParams = {};
@@ -139,7 +139,7 @@ export default function ReturnsPage() {
     queryClient.invalidateQueries({ queryKey: ['evidence'] });
   }
   function clearFilters() {
-    setSearch(''); setStatusFilter('All'); setActiveFilter('All'); setRegulatorFilter('All');
+    setSearch(''); setStatusFilter('All'); setActiveFilter('Active'); setRegulatorFilter('All');
     setDeptFilter('All'); setDueFrom(''); setDueTo('');
     setUnlinkedFilter(false); setSelectedIds([]); setPage(0);
   }
@@ -178,7 +178,7 @@ export default function ReturnsPage() {
       value: (stats?.activeReturns ?? 0) + (stats?.inactiveReturns ?? 0), tone: 'blue', icon: <ClipboardDocumentListIcon />,
       caption: `${stats?.activeReturns ?? 0} active · ${stats?.inactiveReturns ?? 0} inactive`,
       breakdown: { Active: stats?.activeReturns ?? 0, Inactive: stats?.inactiveReturns ?? 0 },
-      active: activeFilter !== 'All' },
+      active: activeFilter !== 'Active' },
     { key: 'total', label: 'Filing Periods', value: stats?.total ?? 0, tone: 'blue', icon: <ClipboardDocumentListIcon /> },
     { key: 'overdue', label: 'Overdue', value: stats?.overdue ?? 0, tone: 'red', icon: <ExclamationTriangleIcon /> },
     { key: 'inProgress', label: 'In Progress', value: stats?.inProgress ?? 0, tone: 'orange', icon: <PresentationChartLineIcon /> },

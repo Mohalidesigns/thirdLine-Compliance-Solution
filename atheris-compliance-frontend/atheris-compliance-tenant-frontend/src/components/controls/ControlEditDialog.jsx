@@ -11,6 +11,7 @@ import { api } from '../../services/api';
 const CONTROL_TYPES = ['Preventive', 'Detective', 'Corrective', 'Directive'];
 const FREQUENCIES = ['Monthly', 'Quarterly', 'Semi-Annual', 'Annual'];
 const DEFAULT_POLICY = '';
+const MAX_LEVELS = 3;
 
 const TABS = { DETAILS: 0, SCHEDULE: 1, RESPONSIBILITY: 2, ESCALATION: 3 };
 
@@ -84,6 +85,7 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
   const queryClient = useQueryClient();
   const [tab, setTab] = useState(TABS.DETAILS);
   const [form, setForm] = useState(() => initialForm(control));
+  const [levelCount, setLevelCount] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -106,6 +108,7 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
     if (!open) return;
     setTab(TABS.DETAILS);
     setForm(initialForm(control));
+    setLevelCount(1);
     setEscTouched(false);
     setError('');
   }, [open, control]);
@@ -124,6 +127,20 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
+  const addLevel = () => {
+    const next = Math.min(levelCount + 1, MAX_LEVELS);
+    if (next <= levelCount) return;
+    setForm((f) => ((f.escLevels || []).length < next
+      ? { ...f, escLevels: [...(f.escLevels || []), { person: null, afterValue: '', afterUnit: 'DAYS' }] }
+      : f));
+    setLevelCount(next);
+  };
+
+  const removeLevel = (index) => {
+    setForm((f) => ({ ...f, escLevels: (f.escLevels || []).filter((_, i) => i !== index) }));
+    setLevelCount((n) => Math.max(1, n - 1));
+  };
+
   async function save() {
     if (!form.name.trim()) { setError('Control name is required.'); setTab(TABS.DETAILS); return; }
     setSaving(true);
@@ -136,7 +153,7 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
           reminderStartUnit: form.reminderStartUnit,
           reminderRepeatValue: form.reminderRepeatValue === '' ? null : Number(form.reminderRepeatValue),
           reminderRepeatUnit: form.reminderRepeatUnit,
-          levels: levelsPayload(form.escLevels || []),
+          levels: levelsPayload((form.escLevels || []).slice(0, levelCount)),
         });
       }
       queryClient.invalidateQueries({ queryKey: ['controls'] });
@@ -246,9 +263,17 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
               </Box>
             </Box>
 
-            {(form.escLevels || []).map((level, index) => (
+            {(form.escLevels || []).slice(0, levelCount).map((level, index) => (
               <Box key={index} sx={{ mt: 2 }}>
-                <Typography variant="caption" sx={{ fontWeight: 600 }}>Level {index + 1}</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600 }}>Level {index + 1}</Typography>
+                  {levelCount > 1 && (
+                    <Button size="small" color="inherit" sx={{ minWidth: 0, p: 0, fontSize: '0.7rem' }}
+                      onClick={() => { setEscTouched(true); removeLevel(index); }}>
+                      Remove
+                    </Button>
+                  )}
+                </Box>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 0.8fr 0.8fr', gap: 1 }}>
                   <PersonPicker mode="user" label={`Level ${index + 1} escalate to`} value={level.person}
                     onChange={(p) => { setEscTouched(true); set('escLevels', form.escLevels.map((l, i) => i === index ? { ...l, person: p } : l)); }} />
@@ -263,18 +288,10 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
               </Box>
             ))}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-              {(form.escLevels || []).length < 3 && (
-                <Button size="small" variant="text" onClick={() => {
-                  setEscTouched(true);
-                  set('escLevels', [...(form.escLevels || []), { person: null, afterValue: '', afterUnit: 'DAYS' }]);
-                }}>+ Add level</Button>
-              )}
-              {(form.escLevels || []).length > 1 && (
-                <Button size="small" variant="text" onClick={() => {
-                  setEscTouched(true);
-                  set('escLevels', (form.escLevels || []).slice(0, -1));
-                }}>Remove level {(form.escLevels || []).length}</Button>
-              )}
+              <Button size="small" variant="text" disabled={levelCount >= MAX_LEVELS}
+                onClick={() => { setEscTouched(true); addLevel(); }}>
+                + Add level
+              </Button>
               <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>After the due date.</Typography>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
