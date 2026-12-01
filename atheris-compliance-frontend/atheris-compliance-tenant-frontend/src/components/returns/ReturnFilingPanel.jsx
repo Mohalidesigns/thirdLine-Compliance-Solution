@@ -208,10 +208,12 @@ export default function ReturnFilingPanel({ detail, item, periods = [], onSelect
         {detail.currentStage === 'Draft' && (
           <Box sx={{ textAlign: 'center' }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Attach the drafted report to send it to the CCO for sign-off.
+              {detail.reviewDecision === 'CHANGES_REQUESTED'
+                ? 'Changes were requested — attach the revised report and resubmit for sign-off.'
+                : 'Attach the drafted report to send it to the CCO for sign-off.'}
             </Typography>
             <Button size="small" variant="contained" onClick={() => setDraftOpen(true)}>
-              Upload draft &amp; send to CCO → Review
+              {detail.reviewDecision === 'CHANGES_REQUESTED' ? 'Resubmit to CCO → Review' : 'Upload draft & send to CCO → Review'}
             </Button>
           </Box>
         )}

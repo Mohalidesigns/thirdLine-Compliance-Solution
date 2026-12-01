@@ -30,7 +30,7 @@ public class ReturnController {
 
     @GetMapping("/list")
     public ResponseEntity<List<RegulatoryReturn>> list() {
-        return ResponseEntity.ok(service.listActive());
+        return ResponseEntity.ok(service.listAll());
     }
 
     @PutMapping("/{returnId}/active")

@@ -102,7 +102,7 @@ export default function CreateReturnDialog({ open, onClose, onSaved, onSnackbar,
         ownerName: complianceTeamEmail ? 'Compliance Team' : (user?.fullName || ''),
         ownerUserId: complianceTeamEmail ? '' : (user?.userId ?? ''),
       });
-      setError(''); setExtraRegulators([]); setLevel2Shown(false);
+      setError(''); setExtraRegulators([]); setLevelCount(1);
     }
   }, [open, user, obligationContext, complianceTeamEmail]);
 

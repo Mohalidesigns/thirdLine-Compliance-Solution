@@ -35,6 +35,7 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
 const TaskCockpitPage = lazy(() => import('./pages/TaskCockpitPage'));
 const TaskReviewRedirect = lazy(() => import('./pages/TaskReviewRedirect'));
+const ControlTestReviewPage = lazy(() => import('./pages/ControlTestReviewPage'));
 const RunbooksLibraryPage = lazy(() => import('./pages/runbooks/RunbooksLibraryPage'));
 const RunbookDetailPage = lazy(() => import('./pages/runbooks/RunbookDetailPage'));
 const RunbookBuilderPage = lazy(() => import('./pages/runbooks/RunbookBuilderPage'));
@@ -112,7 +113,7 @@ export default function AppRoutes() {
           <Route path="uploads" element={<UploadPage />} />
           <Route path="upload-history" element={<UploadStatusPage />} />
           <Route path="controls" element={<RequireScreen screen="CONTROLS"><ControlsPage /></RequireScreen>} />
-          <Route path="controls/tests/:testId/review" element={<RequireScreen screen="CONTROLS"><TaskReviewRedirect kind="control_test" /></RequireScreen>} />
+          <Route path="controls/tests/:testId/review" element={<RequireScreen screen="CONTROLS"><ControlTestReviewPage /></RequireScreen>} />
           <Route path="runbooks" element={<RequireScreen screen="RUNBOOKS"><RunbooksLibraryPage /></RequireScreen>} />
           <Route path="runbooks/new" element={<RequireScreen screen="RUNBOOKS"><RunbookBuilderPage /></RequireScreen>} />
           <Route path="runbooks/executions" element={<RequireScreen screen="RUNBOOKS"><ExecutionsPage /></RequireScreen>} />

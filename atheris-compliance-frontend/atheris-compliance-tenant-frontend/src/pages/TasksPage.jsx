@@ -50,6 +50,7 @@ export default function TasksPage() {
   const location = useLocation();
   const { user } = useAuth();
   const openTask = (t) => {
+    if (t.linkPath && /REVIEW|RESUBMIT/.test(t.type || '')) { navigate(t.linkPath); return; }
     const map = { RETURNS: ['RETURN', 'returnId'], CONTROLS: ['CONTROL', 'controlId'], FINDINGS: ['FINDING', 'findingId'], OBLIGATIONS: ['OBLIGATION', 'obligationId'] }[t.category];
     const id = map ? t.sourceRef?.[map[1]] : null;
     if (!map || id == null) return;

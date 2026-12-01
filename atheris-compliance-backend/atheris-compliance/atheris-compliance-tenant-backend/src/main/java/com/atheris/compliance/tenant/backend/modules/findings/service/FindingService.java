@@ -22,6 +22,7 @@ import com.atheris.compliance.tenant.backend.modules.notifications.service.Notif
 import com.atheris.compliance.tenant.backend.modules.remediation.service.RemediationLinkService;
 import com.atheris.compliance.tenant.backend.shared.email.EmailService;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
+import com.atheris.compliance.tenant.backend.modules.dashboard.service.DashboardService;
 import com.atheris.compliance.tenant.backend.modules.org.entity.Owner;
 import com.atheris.compliance.tenant.backend.modules.org.repository.OwnerRepository;
 import com.atheris.compliance.tenant.backend.modules.users.entity.User;
@@ -60,6 +61,7 @@ public class FindingService {
     private final EmailService email;
     private final EvidenceVaultService evidence;
     private final com.atheris.compliance.tenant.backend.modules.settings.service.ComplianceSettingsService complianceSettings;
+    private final DashboardService dashboardService;
 
     private static final Set<String> ALLOWED_EVIDENCE_TYPES = Set.of(
         "application/pdf", "image/png", "image/jpeg",
@@ -436,6 +438,7 @@ public class FindingService {
         audit.log(submittedByUserId, "finding_auto_closed", "finding", f.getFindingId(),
             Map.of("reason", "review_not_required"));
         repo.save(f);
+        dashboardService.refreshTodayAfterCommit();
         return true;
     }
 
@@ -470,7 +473,9 @@ public class FindingService {
         f.setSignedOffByUserId(reviewer.getUserId());
         f.setSignedOffAt(Instant.now());
         audit.log(reviewer.getUserId(), "gap_finding_closed", "finding", id, Map.of());
-        return repo.save(f);
+        Finding closed = repo.save(f);
+        dashboardService.refreshTodayAfterCommit();
+        return closed;
     }
 
     private boolean controlProven(Integer controlId) {
@@ -504,6 +509,7 @@ public class FindingService {
             f.setSignedOffAt(Instant.now());
             audit.log(reviewer.getUserId(), "finding_signed_off", "finding", id, Map.of());
             sendReceipt(f);
+            dashboardService.refreshTodayAfterCommit();
         } else if (WorkflowStatus.REVIEW_REJECTED.equals(decision)) {
             if (notes == null || notes.isBlank()) {
                 throw ApiException.badRequest("A reason is required when rejecting remediation");

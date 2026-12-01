@@ -10,7 +10,15 @@ function formatWhen(ts) {
   return d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-export default function AuditLog({ subjectTypes, subjectId }) {
+function decisionLabel(d) {
+  const v = String(d || '').toUpperCase();
+  if (v === 'ACCEPTED' || v === 'ACCEPT') return 'Accepted';
+  if (v === 'REJECTED' || v === 'REJECT') return 'Rejected';
+  if (v === 'CHANGES_REQUESTED') return 'Changes requested';
+  return d;
+}
+
+export default function AuditLog({ subjectTypes, subjectId, actions }) {
   const types = (subjectTypes || []).join(',');
   const list = useQuery({
     queryKey: ['audit', 'subject', types, String(subjectId)],
@@ -24,7 +32,8 @@ export default function AuditLog({ subjectTypes, subjectId }) {
     staleTime: 60_000,
   });
 
-  const events = list.data?.content || [];
+  const events = (list.data?.content || [])
+    .filter((e) => !actions || actions.length === 0 || actions.includes(e.action));
   const verified = verify.data?.chainValid === true;
 
   return (
@@ -45,7 +54,15 @@ export default function AuditLog({ subjectTypes, subjectId }) {
         <Box sx={{ position: 'relative', pl: 2.5, '&::before': { content: '""', position: 'absolute', left: 6, top: 6, bottom: 6, width: 2, bgcolor: TL.gray100 } }}>
           {events.map((e) => (
             <Box key={e.eventId} sx={{ position: 'relative', mb: 2, '&::before': { content: '""', position: 'absolute', left: -19, top: 5, width: 10, height: 10, borderRadius: '50%', bgcolor: TL.primary, border: '2px solid #fff' } }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{e.actionDescription || e.action}</Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{e.actionDescription || e.action}</Typography>
+                {e.decision && (
+                  <Chip size="small" label={decisionLabel(e.decision)}
+                    sx={/accept/i.test(e.decision)
+                      ? { bgcolor: '#F0FFF4', color: '#276749', fontWeight: 700, height: 20 }
+                      : { bgcolor: '#FFF5F5', color: '#C53030', fontWeight: 700, height: 20 }} />
+                )}
+              </Box>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {e.actorName || 'System'}
                 {e.fromStep && e.toStep ? ` · ${e.fromStep} → ${e.toStep}` : (e.toStep ? ` · ${e.toStep}` : '')}

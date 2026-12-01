@@ -126,7 +126,7 @@ public class TaskCenterService {
 
     private static final Set<String> ROLE_ACTIONABLE = Set.of(
         "RETURN_REPORT_REVIEW", "CONTROL_TEST_ASSIGN", "CONTROL_TEST_AWAITING_REVIEW",
-        "FINDING_UNASSIGNED", "FINDING_AWAITING_REVIEW", "OBLIGATION_NO_CONTROL");
+        "FINDING_UNASSIGNED", "FINDING_AWAITING_REVIEW", "OBLIGATION_NO_CONTROL", "RETURN_RESUBMIT");
 
     private static boolean actionableByRole(TaskItemDto task, String role) {
         if (task == null || role == null || task.getOwnerUserId() != null) return false;
@@ -204,6 +204,23 @@ public class TaskCenterService {
                 continue;
             }
 
+            if (stage == ReturnStage.DRAFT && "CHANGES_REQUESTED".equals(i.getReviewDecision())) {
+                merge(out, i.getReturnId(), TaskItemDto.builder()
+                    .id(i.getInstanceId()).key("return:" + i.getInstanceId())
+                    .type("RETURN_RESUBMIT").category(CATEGORY_RETURNS)
+                    .title(r.getReturnName()).caption(caption(r, i))
+                    .regulator(r.getFilingRegulator()).responsiblePerson(responsibleLabel(r))
+                    .priority("HIGH").dueDate(i.getDueDate()).daysRemaining((int) days)
+                    .ownerName(r.getReturnOwnerName())
+                    .ownerUserId(i.getStageOwnerUserId() != null ? i.getStageOwnerUserId() : r.getReturnOwnerUserId())
+                    .stage(stage.db())
+                    .linkPath("/returns/" + r.getReturnId() + "?instanceId=" + i.getInstanceId() + "&review=report")
+                    .actionLabel("Resubmit filing").actionType("OPEN")
+                    .sourceRef(Map.of("returnId", r.getReturnId(), "instanceId", i.getInstanceId()))
+                    .build());
+                continue;
+            }
+
             String type, priority, action, label;
             if (days < 0) {
                 type = "RETURN_OVERDUE"; priority = "OVERDUE"; action = "OPEN"; label = "Open";
@@ -250,7 +267,7 @@ public class TaskCenterService {
 
     private List<TaskItemDto> controlsTasks() {
         LocalDate today = LocalDate.now();
-        List<TaskItemDto> out = new ArrayList<>();
+        Map<Integer, TaskItemDto> best = new LinkedHashMap<>();
 
         List<ControlTask> tasks = controlTasks.findByStatusInAndDueDateBetweenOrderByDueDateAsc(
             List.of(WorkflowStatus.TASK_PENDING, WorkflowStatus.TASK_IN_PROGRESS, WorkflowStatus.TASK_OVERDUE),
@@ -293,7 +310,7 @@ public class TaskCenterService {
             Integer ownerId = t.getAssignedToUserId();
             String ownerName = t.getAssignedToName() != null && !t.getAssignedToName().isBlank()
                 ? t.getAssignedToName() : (c == null ? null : c.getControlOwnerName());
-            out.add(TaskItemDto.builder()
+            mergeControl(best, t.getControlId(), TaskItemDto.builder()
                 .id(t.getTaskId()).key("control-task:" + t.getTaskId())
                 .type(type).category(CATEGORY_CONTROLS)
                 .title(t.getControlName()).caption(t.getControlNumber())
@@ -308,7 +325,7 @@ public class TaskCenterService {
         }
 
         List<ControlTestResult> pending = testResults.findByReviewStatus(WorkflowStatus.REVIEW_PENDING);
-        addTestResults(out, pending, "CONTROL_TEST_AWAITING_REVIEW", "HIGH", "Review test", true);
+        addTestResults(best, pending, "CONTROL_TEST_AWAITING_REVIEW", "HIGH", "Review test", true);
 
         Map<Integer, ControlTestResult> latest = new LinkedHashMap<>();
         for (ControlTestResult r : testResults.findAllByOrderByTestDateDesc()) {
@@ -319,27 +336,24 @@ public class TaskCenterService {
             .filter(r -> r.getControlId() != null)
             .filter(r -> latest.get(r.getControlId()) == r)
             .toList();
-        addTestResults(out, failed, "CONTROL_TEST_FAILED", "HIGH", "Review control", false);
+        addTestResults(best, failed, "CONTROL_TEST_FAILED", "HIGH", "Review control", false);
 
-        return out;
+        return new ArrayList<>(best.values());
     }
 
-    private void addTestResults(List<TaskItemDto> out, List<ControlTestResult> results, String type,
+    private void addTestResults(Map<Integer, TaskItemDto> best, List<ControlTestResult> results, String type,
                                 String priority, String label, boolean awaiting) {
         if (results.isEmpty()) return;
         Set<Integer> ids = results.stream().map(ControlTestResult::getControlId).filter(Objects::nonNull)
             .collect(Collectors.toSet());
         Map<Integer, Control> byId = new HashMap<>();
         if (!ids.isEmpty()) for (Control c : controls.findAllById(ids)) byId.put(c.getControlId(), c);
-        Set<String> seen = new HashSet<>();
         for (ControlTestResult r : results) {
             if (r.getControlId() == null) continue;
-            String key = type + ":" + r.getControlId();
-            if (!seen.add(key)) continue;
             Control c = byId.get(r.getControlId());
             String ownerName = c == null ? null : c.getControlOwnerName();
-            out.add(TaskItemDto.builder()
-                .id(r.getTestId()).key(key)
+            mergeControl(best, r.getControlId(), TaskItemDto.builder()
+                .id(r.getTestId()).key(type + ":" + r.getControlId())
                 .type(type).category(CATEGORY_CONTROLS)
                 .title(c != null ? c.getName() : ("Control " + r.getControlId()))
                 .caption(c != null ? c.getControlNumber() : null)
@@ -354,6 +368,22 @@ public class TaskCenterService {
                 .sourceRef(Map.of("controlId", r.getControlId(), "testId", r.getTestId()))
                 .build());
         }
+    }
+
+    private void mergeControl(Map<Integer, TaskItemDto> best, Integer controlId, TaskItemDto candidate) {
+        if (controlId == null) return;
+        TaskItemDto current = best.get(controlId);
+        if (current == null || controlScore(candidate) < controlScore(current)) best.put(controlId, candidate);
+    }
+
+    private static int controlScore(TaskItemDto t) {
+        return switch (t.getType() == null ? "" : t.getType()) {
+            case "CONTROL_TEST_AWAITING_REVIEW" -> 0;
+            case "CONTROL_TEST_FAILED" -> 1;
+            case "CONTROL_TEST_OVERDUE" -> 2;
+            case "CONTROL_TEST_ASSIGN" -> 3;
+            default -> 4;
+        };
     }
 
     private List<TaskItemDto> findingsTasks() {

@@ -16,26 +16,6 @@ const TARGETS = [
   { value: 'PassedOrPartial', label: 'Passed or Partial' },
 ];
 
-const LIKELIHOODS = ['Rare', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'];
-const IMPACTS = ['Insignificant', 'Minor', 'Moderate', 'Major', 'Severe'];
-
-function lowerLevel(levels, value, drop, floor) {
-  const idx = levels.indexOf(value);
-  if (idx < 0) return value;
-  return levels[Math.max(floor, idx + 1 - drop) - 1];
-}
-
-function bandOf(likelihood, impact) {
-  const l = LIKELIHOODS.indexOf(likelihood) + 1;
-  const i = IMPACTS.indexOf(impact) + 1;
-  if (!l || !i) return '—';
-  const s = l * i;
-  if (s >= 18) return 'Critical';
-  if (s >= 12) return 'High';
-  if (s >= 6) return 'Moderate';
-  return 'Low';
-}
-
 export default function ComplianceSettingsTab() {
   const qc = useQueryClient();
   const [error, setError] = useState('');
@@ -113,12 +93,13 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
     onError: (e) => onError(e.message || 'Could not save compliance settings.'),
   });
 
-  const allDrop = Number(form.residualAllDrop) || 0;
-  const axis = form.residualAxis;
-  const floor = Math.max(1, Number(form.residualFloor) || 1);
-  const l0 = 'Likely', i0 = 'Major';
-  const pvL = (axis === 'IMPACT') ? l0 : lowerLevel(LIKELIHOODS, l0, allDrop, floor);
-  const pvI = (axis === 'LIKELIHOOD') ? i0 : lowerLevel(IMPACTS, i0, allDrop, floor);
+  const saveRow = (
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+      <Button variant="contained" size="small" onClick={() => save.mutate()} disabled={save.isPending}>
+        {save.isPending ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : 'Save'}
+      </Button>
+    </Box>
+  );
 
   return (
     <>
@@ -135,6 +116,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               helperText="A group inbox, e.g. compliance@… Leave blank to disable." />
           </Grid>
         </Grid>
+        {saveRow}
       </DataCard>
 
       <DataCard title="Risk display" sx={{ mb: 3 }}
@@ -148,6 +130,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
             </TextField>
           </Grid>
         </Grid>
+        {saveRow}
       </DataCard>
 
       <DataCard title="Risk residual rule" sx={{ mb: 3 }}
@@ -183,15 +166,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               helperText="Lowest level the axis may drop to (1 = Rare / Insignificant)" />
           </Grid>
         </Grid>
-
-        <Box sx={{ mt: 2, p: 1.5, borderRadius: '8px', bgcolor: TL.gray50, border: `1px solid ${TL.gray100}` }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-            Preview — a risk rated {l0} × {i0} with all its controls effective:
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {l0} × {i0} ({bandOf(l0, i0)}) → {pvL} × {pvI} ({bandOf(pvL, pvI)})
-          </Typography>
-        </Box>
+        {saveRow}
       </DataCard>
 
       <DataCard title="Timeliness horizons" sx={{ mb: 3 }}
@@ -208,6 +183,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               slotProps={{ htmlInput: { min: 0 } }} />
           </Grid>
         </Grid>
+        {saveRow}
       </DataCard>
 
       <DataCard title="Finding remediation SLA (days)" sx={{ mb: 3 }}
@@ -230,6 +206,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               value={form.slaLowDays} onChange={set('slaLowDays')} slotProps={{ htmlInput: { min: 0 } }} />
           </Grid>
         </Grid>
+        {saveRow}
       </DataCard>
 
       <DataCard title="Review gates" sx={{ mb: 3 }}
@@ -255,13 +232,8 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
             </Typography>
           </Grid>
         </Grid>
+        {saveRow}
       </DataCard>
-
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
-        <Button variant="contained" onClick={() => save.mutate()} disabled={save.isPending}>
-          {save.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Save settings'}
-        </Button>
-      </Box>
 
       <ScoreWeightsCard />
       <DashboardThresholdsCard />

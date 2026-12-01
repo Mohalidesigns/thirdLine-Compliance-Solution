@@ -82,6 +82,7 @@ public class ReturnService {
     private final com.atheris.compliance.tenant.backend.modules.org.service.PlacementService placement;
     private final ComplianceSettingsService complianceSettings;
     private final com.atheris.compliance.tenant.backend.modules.users.service.ScopeService scopeService;
+    private final com.atheris.compliance.tenant.backend.modules.dashboard.service.DashboardService dashboardService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -803,6 +804,10 @@ public class ReturnService {
         return returns.findByStatus(RegulatoryReturnStatus.ACTIVE);
     }
 
+    public List<RegulatoryReturn> listAll() {
+        return returns.findAll();
+    }
+
     @Transactional
     public void setActive(Long returnId, boolean active, Integer userId) {
         RegulatoryReturn r = returns.findById(returnId)
@@ -1252,9 +1257,12 @@ public class ReturnService {
             throw ApiException.conflict("not_awaiting_review", "This filing is not awaiting review.");
         }
         instances.save(inst);
-        if (inst.getCurrentStage() == ReturnStage.COMPLETED) rollForward(inst.getReturnId());
-        audit.log(userId, "return_reviewed", "return_instance", instanceId,
-            Map.of("stage", stage.db(), "decision", String.valueOf(inst.getReviewDecision())));
+        if (inst.getCurrentStage() == ReturnStage.COMPLETED) {
+            rollForward(inst.getReturnId());
+            dashboardService.refreshTodayAfterCommit();
+        }
+        audit.log(userId, "return_reviewed", "return", inst.getReturnId(),
+            Map.of("instanceId", instanceId, "stage", stage.db(), "decision", String.valueOf(inst.getReviewDecision())));
     }
 
     private void complete(ReturnFilingInstance inst, Integer userId) {

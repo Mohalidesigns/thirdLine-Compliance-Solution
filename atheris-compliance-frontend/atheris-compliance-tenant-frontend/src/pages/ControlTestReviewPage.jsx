@@ -197,6 +197,11 @@ export default function ControlTestReviewPage() {
 
       {!decided && (
         <DataCard title="Decision">
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Accepting applies the result and moves the obligation: a <b>failed</b> test raises a finding (remediation)
+            and holds the residual risk at inherent; a passing test lowers it. Requesting changes sends the test back
+            to the tester to redo.
+          </Typography>
           <TextField fullWidth size="small" multiline minRows={2} label="Notes (required to request changes)"
             value={notes} onChange={(e) => setNotes(e.target.value)} sx={{ mb: 2 }} />
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>

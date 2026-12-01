@@ -15,6 +15,7 @@ import com.atheris.compliance.tenant.backend.modules.org.entity.Owner;
 import com.atheris.compliance.tenant.backend.modules.org.repository.OwnerRepository;
 import com.atheris.compliance.tenant.backend.modules.settings.service.ComplianceSettingsService;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
+import com.atheris.compliance.tenant.backend.modules.dashboard.service.DashboardService;
 import com.atheris.compliance.tenant.backend.modules.evidence.service.EvidenceVaultService;
 import com.atheris.compliance.tenant.backend.modules.users.entity.User;
 import com.atheris.compliance.tenant.backend.modules.users.repository.UserRepository;
@@ -51,6 +52,7 @@ public class ControlTestService {
     private final EvidenceVaultService evidenceVault;
     private final ComplianceSettingsService complianceSettings;
     private final com.atheris.compliance.tenant.backend.modules.users.service.ScopeService scopeService;
+    private final DashboardService dashboardService;
 
     @Autowired @Lazy
     private ControlTestLinkService testLinks;
@@ -144,6 +146,7 @@ public class ControlTestService {
             result.setReviewedAt(Instant.now());
             testRepo.save(result);
             applyAcceptedEffects(result);
+            dashboardService.refreshTodayAfterCommit();
         } else {
             notifyReviewers(control, result, testerName, testerUserId);
         }
@@ -224,12 +227,14 @@ public class ControlTestService {
 
         if (WorkflowStatus.REVIEW_ACCEPTED.equals(decision)) {
             applyAcceptedEffects(t);
+            dashboardService.refreshTodayAfterCommit();
         } else {
             ensureOpenTask(t.getControlId());
         }
         ControlTestResult saved = testRepo.save(t);
         notifyTesterOutcome(saved, decision, notes);
-        audit.log(reviewer.getUserId(), "test_reviewed", "control_test", testId, Map.of("decision", decision));
+        audit.log(reviewer.getUserId(), "test_reviewed", "control", t.getControlId().longValue(),
+            Map.of("testId", testId, "decision", decision));
         return saved;
     }
 

@@ -5,7 +5,9 @@ import com.atheris.compliance.tenant.backend.modules.dashboard.entity.DashboardS
 import com.atheris.compliance.tenant.backend.modules.dashboard.repository.DashboardSnapshotRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,10 @@ public class DashboardService {
 
     private final DashboardSnapshotRepository snapshots;
     private final ComplianceMetricsService metrics;
+
+    @Autowired
+    @Lazy
+    private DashboardService self;
 
     public DashboardSnapshot getLatest() {
         return snapshots.findTopByOrderBySnapshotDateDescSnapshotIdDesc()
@@ -110,6 +116,27 @@ public class DashboardService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public DashboardSnapshot recomputeInNewTransaction() {
         return computeSnapshot();
+    }
+
+    /**
+     * Refresh today's snapshot once the current transaction commits, so the dashboard trend reflects
+     * a just-closed finding / accepted test / completed filing the same day instead of on the next
+     * hourly tick. Safe to call with no active transaction (no-op for the trend, the metrics are live).
+     */
+    public void refreshTodayAfterCommit() {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            self.recomputeInNewTransaction();
+                        } catch (Throwable e) {
+                            log.warn("Dashboard snapshot refresh skipped: {}", e.getMessage());
+                        }
+                    }
+                });
+        }
     }
 
     @Transactional

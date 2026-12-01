@@ -20,6 +20,13 @@ const AUDIT_TYPES = {
   OBLIGATION: ['obligation'],
 };
 const VALID_SUBJECTS = Object.keys(AUDIT_TYPES);
+const AUDIT_ACTIONS = {
+  CONTROL: ['control_test_recorded', 'control_test_submitted_via_link', 'test_reviewed'],
+  FINDING: ['finding_auto_raised', 'finding_raised_manually', 'finding_assigned', 'finding_control_linked',
+    'remediation_submitted', 'finding_signed_off', 'finding_rejected', 'finding_auto_closed', 'gap_finding_closed'],
+  RETURN: ['return_created', 'return_stage_advanced', 'return_data_submitted', 'return_reviewed', 'return_proof_filed'],
+  OBLIGATION: [],
+};
 const PRIORITY_RANK = { OVERDUE: 0, HIGH: 1, MEDIUM: 2, SOON: 3, LOW: 4 };
 
 function pickPrimary(tasks) {
@@ -100,6 +107,8 @@ export default function TaskCockpitPage() {
       case 'RETURN_DATA_REVIEW':
       case 'RETURN_REPORT_REVIEW':
         return { label: 'Open the filing', link: true };
+      case 'RETURN_RESUBMIT':
+        return { label: 'Resubmit filing', link: true };
       case 'FINDING_UNASSIGNED':
       case 'FINDING_GAP_UNRESOLVED':
         return { label: t.type === 'FINDING_UNASSIGNED' ? 'Assign owner' : 'Link control', run: () => setModal(t.type === 'FINDING_UNASSIGNED' ? 'assign' : 'link') };
@@ -182,7 +191,7 @@ export default function TaskCockpitPage() {
           <WorkflowSteps subjectType={subjectType} subjectId={subjectId} sourceRef={primary?.sourceRef} />
         </DataCard>
         <DataCard>
-          <AuditLog subjectTypes={AUDIT_TYPES[subjectType]} subjectId={subjectId} />
+          <AuditLog subjectTypes={AUDIT_TYPES[subjectType]} actions={AUDIT_ACTIONS[subjectType]} subjectId={subjectId} />
         </DataCard>
       </Box>
 
@@ -255,7 +264,7 @@ function ReviewDialog({ task, onClose, onDone, onError }) {
     mutationFn: (decision) => isControl
       ? api.controls.reviewTest(task.sourceRef.controlId, task.sourceRef.testId, decision, notes)
       : api.findings.review(task.sourceRef.findingId, decision, notes),
-    onSuccess: (_r, decision) => onDone(decision === 'ACCEPT' ? 'Accepted.' : 'Changes requested.'),
+    onSuccess: (_r, decision) => onDone(decision.startsWith('Accept') ? 'Accepted.' : 'Changes requested.'),
     onError: (e) => onError(e.message || 'Could not review.'),
   });
   return (
@@ -267,8 +276,8 @@ function ReviewDialog({ task, onClose, onDone, onError }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button disabled={saving.isPending} onClick={() => saving.mutate('REJECT')}>Request changes</Button>
-        <Button variant="contained" disabled={saving.isPending} onClick={() => saving.mutate('ACCEPT')}>Accept</Button>
+        <Button disabled={saving.isPending} onClick={() => saving.mutate('Rejected')}>Request changes</Button>
+        <Button variant="contained" disabled={saving.isPending} onClick={() => saving.mutate('Accepted')}>Accept</Button>
       </DialogActions>
     </Dialog>
   );

@@ -21,7 +21,7 @@ public final class AppRole {
         DEPARTMENT_AUDIT, UNIT_AUDIT, RETURN_CONTRIBUTOR, CONTROL_CONTRIBUTOR, USER_ADMIN);
 
     public static final String USER_MANAGERS =
-        "'" + TENANT_ADMIN + "','" + CCO + "','" + USER_ADMIN + "'";
+        "'" + TENANT_ADMIN + "','" + CCO + "','" + USER_ADMIN + "','" + ANALYST + "'";
 
     public static final String CONTRIBUTORS =
         "'" + ANALYST + "','" + CCO + "','" + TENANT_ADMIN + "','" + RETURN_CONTRIBUTOR
