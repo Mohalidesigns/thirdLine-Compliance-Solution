@@ -32,7 +32,6 @@ const TABS = [
   { key: 'returns', label: 'Returns' },
   { key: 'sanctions', label: 'Sanctions' },
   { key: 'evidence', label: 'Evidence' },
-  { key: 'history', label: 'History' },
 ];
 
 const SANCTION_TAB_COLUMNS = [
@@ -61,17 +60,6 @@ const EVIDENCE_COLUMNS = [
     render: (r) => <Typography variant="body2">{r.uploadedByName || '—'}</Typography> },
   { id: 'createdAt', label: 'Date', minWidth: 120,
     render: (r) => <Typography variant="body2" color="text.secondary">{formatDate(r.createdAt)}</Typography> },
-];
-
-const HISTORY_COLUMNS = [
-  { id: 'classificationVersion', label: 'Version', minWidth: 90,
-    render: (r) => <Typography variant="body2">v{r.classificationVersion ?? '—'}</Typography> },
-  { id: 'changedByName', label: 'Changed By', minWidth: 180,
-    render: (r) => <Typography variant="body2">{r.changedByName || `User #${r.changedByUserId ?? '—'}`}</Typography> },
-  { id: 'changedAt', label: 'Date', minWidth: 130,
-    render: (r) => <Typography variant="body2" color="text.secondary">{formatDate(r.changedAt)}</Typography> },
-  { id: 'applicability', label: 'Applicability', minWidth: 140,
-    render: (r) => <Typography variant="body2">{r.applicability || '—'}</Typography> },
 ];
 
 export default function ObligationDetailPage() {
@@ -131,7 +119,6 @@ export default function ObligationDetailPage() {
   const returns = useMemo(() => selected?.linkedReturns || [], [selected]);
   const sanctions = useMemo(() => selected?.sanctions || [], [selected]);
   const evidence = useMemo(() => evidenceRollup, [evidenceRollup]);
-  const history = useMemo(() => selected?.history || [], [selected]);
 
   const editInitial = useMemo(() => selected ? {
     obligationId: selected.obligationId,
@@ -155,12 +142,12 @@ export default function ObligationDetailPage() {
   const counts = {
     requirements: requirements.length,
     controls: controls.length, returns: returns.length, sanctions: sanctions.length,
-    evidence: evidence.length, history: history.length,
+    evidence: evidence.length,
   };
 
   const switchTab = (k) => { setTab(k); setPage(0); setSearch(''); };
 
-  const rowsByTab = { requirements: requirementsWithId, controls, returns, sanctions, evidence, history };
+  const rowsByTab = { requirements: requirementsWithId, controls, returns, sanctions, evidence };
   const rawRows = rowsByTab[tab] || [];
   const filtered = search
     ? rawRows.filter((r) => JSON.stringify(r).toLowerCase().includes(search.toLowerCase()))
@@ -185,7 +172,6 @@ export default function ObligationDetailPage() {
     returns: returnColumns(),
     sanctions: SANCTION_TAB_COLUMNS,
     evidence: EVIDENCE_COLUMNS,
-    history: HISTORY_COLUMNS,
   };
 
   const rowNavigate = {
