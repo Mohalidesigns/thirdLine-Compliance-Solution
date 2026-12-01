@@ -417,7 +417,7 @@ public class TaskCenterService {
             } else if (openish && dl != null && days <= findingDueSoon) {
                 type = "FINDING_DUE_SOON"; priority = "SOON"; label = "Open";
             } else {
-                continue;
+                type = "FINDING_OPEN"; priority = "MEDIUM"; label = "Open";
             }
             Control c = f.getLinkedControlId() == null ? null : byControl.get(f.getLinkedControlId());
             out.add(TaskItemDto.builder()

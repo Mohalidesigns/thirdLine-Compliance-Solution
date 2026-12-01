@@ -33,11 +33,14 @@ public class RiskOwnerDirectory {
 
     @Transactional(readOnly = true)
     public List<String> ccEmailsForControl(Control control) {
-        if (control == null || control.getLinkedObligationIds() == null
-                || control.getLinkedObligationIds().isEmpty()) {
-            return List.of();
+        List<String> cc = new ArrayList<>();
+        if (control != null && control.getLinkedObligationIds() != null
+                && !control.getLinkedObligationIds().isEmpty()) {
+            cc.addAll(ccEmailsForObligations(control.getLinkedObligationIds()));
         }
-        return ccEmailsForObligations(control.getLinkedObligationIds());
+        String team = complianceSettings.complianceTeamEmail();
+        if (notBlank(team) && !cc.contains(team)) cc.add(team);
+        return cc;
     }
 
     @Transactional(readOnly = true)

@@ -184,6 +184,11 @@ public class NotificationTemplateSeeder implements ApplicationRunner {
             templates.ensure(EscalationConstants.KEY_RETURN_CHANGES_REQUESTED,
                 "Changes requested: {{returnName}}",
                 FILING_DETAILS + "\nPlease review the requested changes and resubmit the draft.\n", false);
+            templates.ensure(EscalationConstants.KEY_TASK_ASSIGNED,
+                "Action required: {{obligationTitle}} needs a control",
+                "Hi {{recipientName}},\n\nThe obligation \"{{obligationTitle}}\" has no covering control "
+                    + "(risk: {{riskRating}}). Please review it and link a control to close the gap.\n\n"
+                    + "Act/Regulation: {{actName}}\nArea of focus: {{areaOfFocus}}", false);
             templates.upgradeSubject(EscalationConstants.KEY_CONTROL_APPROACHING,
                 "Upcoming control test: {{controlName}}", "Upcoming control test: {{controlNumber}}");
             templates.upgradeSubject(EscalationConstants.KEY_CONTROL_DUE_TODAY,

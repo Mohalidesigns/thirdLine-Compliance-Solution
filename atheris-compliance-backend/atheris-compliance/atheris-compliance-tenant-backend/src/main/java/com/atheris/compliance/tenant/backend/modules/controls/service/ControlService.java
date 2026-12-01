@@ -408,6 +408,7 @@ public class ControlService {
                 : Map.of("control_number", saved.getControlNumber(),
                     "firstDueDate", saved.getFirstDueDate().toString()));
         testService.scheduleNextTest(saved);
+        notifyNewTestTaskAfterCommit(saved.getControlId(), userId);
         return toDto(saved);
     }
 
@@ -451,11 +452,11 @@ public class ControlService {
         }
         audit.log(userId, "control_updated", "control", id.longValue(), Map.of());
         Control saved = repo.save(c);
-        applyActivation(saved);
+        applyActivation(saved, userId);
         return toDto(saved);
     }
 
-    private void applyActivation(Control saved) {
+    private void applyActivation(Control saved, Integer userId) {
         boolean inactive = "Inactive".equalsIgnoreCase(saved.getStatus());
         List<ControlTask> openTasks = taskRepo.findByControlId(saved.getControlId()).stream()
             .filter(t -> !WorkflowStatus.TASK_COMPLETED.equals(t.getStatus())).toList();
@@ -466,8 +467,23 @@ public class ControlService {
             }
         } else if (openTasks.isEmpty()) {
             testService.scheduleNextTest(saved);
+            notifyNewTestTaskAfterCommit(saved.getControlId(), userId);
         } else {
             testService.reassignOpenTasks(saved);
+        }
+    }
+
+    private void notifyNewTestTaskAfterCommit(Integer controlId, Integer userId) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() {
+                        try { testService.notifyNewTestTask(controlId, userId); }
+                        catch (Throwable e) { log.warn("Control test request mail failed for control {}: {}", controlId, e.getMessage()); }
+                    }
+                });
+        } else {
+            testService.notifyNewTestTask(controlId, userId);
         }
     }
 
@@ -482,7 +498,7 @@ public class ControlService {
             if (isActive == active) continue;
             c.setStatus(active ? "Active" : "Inactive");
             repo.save(c);
-            applyActivation(c);
+            applyActivation(c, userId);
             changed++;
         }
         if (changed > 0) {

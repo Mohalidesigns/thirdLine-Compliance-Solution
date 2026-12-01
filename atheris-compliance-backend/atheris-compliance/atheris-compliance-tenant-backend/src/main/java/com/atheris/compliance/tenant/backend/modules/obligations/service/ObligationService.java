@@ -66,6 +66,8 @@ public class ObligationService {
     private final ControlTestResultRepository controlTestResults;
     private final com.atheris.compliance.tenant.backend.modules.controls.repository.ControlTaskRepository controlTasks;
     private final ComplianceSettingsService complianceSettings;
+    private final com.atheris.compliance.tenant.backend.shared.email.EmailService email;
+    private final com.atheris.compliance.tenant.backend.modules.notifications.service.NotificationTemplateService templates;
 
     private static final List<String> RISK_LEVELS = List.of("Critical", "High", "Moderate", "Low");
 
@@ -611,6 +613,39 @@ public class ObligationService {
         return complianceSettings.complianceTeamEmail() == null ? null : "Compliance Team";
     }
 
+    private boolean isGap(Long obligationId) {
+        RequirementSummary summary = requirementService.summaries(List.of(obligationId)).get(obligationId);
+        return summary != null && summary.isHasGap();
+    }
+
+    private void notifyGapTask(Obligation ob, ObligationClassification c, Integer actorUserId) {
+        if (ob == null || c == null || !ob.isActive()) return;
+        if (c.getAssignedOwnerId() == null) return;
+        String to = ownerRepo.findById(c.getAssignedOwnerId())
+            .map(Owner::getEmail).filter(e -> e != null && !e.isBlank()).orElse(null);
+        if (to == null) return;
+        if (actorUserId != null) {
+            String actorEmail = userRepo.findById(actorUserId).map(User::getEmail).orElse(null);
+            if (to.equalsIgnoreCase(actorEmail)) return;
+        }
+        try {
+            Map<String, String> vars = new HashMap<>();
+            String title = ob.getTitle() != null && !ob.getTitle().isBlank() ? ob.getTitle() : ob.getName();
+            String risk = c.getTenantRiskRating() != null ? c.getTenantRiskRating() : c.getInherentRiskRating();
+            vars.put("recipientName", c.getAssignedOwnerName() != null ? c.getAssignedOwnerName() : "");
+            vars.put("obligationTitle", title != null ? title : "");
+            vars.put("riskRating", risk != null ? risk : "Unrated");
+            vars.put("actName", ob.getActName() != null ? ob.getActName() : "");
+            vars.put("areaOfFocus", ob.getAreaOfFocus() != null ? ob.getAreaOfFocus() : "");
+            var rendered = templates.render(
+                com.atheris.compliance.tenant.backend.shared.util.EscalationConstants.KEY_TASK_ASSIGNED, vars);
+            if (rendered.subject() == null) return;
+            email.send(to, rendered.subject(), rendered.body(), "/obligations/" + ob.getObligationId());
+        } catch (Throwable e) {
+            log.warn("Obligation gap-task mail failed for obligation {}: {}", ob.getObligationId(), e.getMessage());
+        }
+    }
+
     // ------------------------------------------------------------------ CRUD
 
     @Transactional
@@ -656,6 +691,7 @@ public class ObligationService {
 
         audit.log(userId, "obligation_created", "obligation", saved.getObligationId(),
             java.util.Collections.singletonMap("instrumentId", saved.getInstrumentId()));
+        if (isGap(saved.getObligationId())) notifyGapTask(saved, c, userId);
         return toRegisterItem(saved, c, null, List.of(), List.of());
     }
 
@@ -677,6 +713,7 @@ public class ObligationService {
         if (req.getTenantRegulatorId() != null) ob.setTenantRegulatorId(req.getTenantRegulatorId());
         if (req.getActive() != null) ob.setActive(req.getActive());
         ob.setInstrumentId(req.getInstrumentId() != null ? req.getInstrumentId() : ob.getInstrumentId());
+        boolean wasGap = isGap(obligationId);
         Obligation saved = obligationRepo.save(ob);
         evictRegisterCache();
 
@@ -695,6 +732,7 @@ public class ObligationService {
         classifications.save(c);
         applyRiskAxes(saved, c);
         audit.log(userId, "obligation_updated", "obligation", obligationId, Map.of());
+        if (!wasGap && isGap(obligationId)) notifyGapTask(saved, c, userId);
         return toRegisterItem(saved, c, null, List.of(), List.of());
     }
 
@@ -1002,10 +1040,15 @@ public class ObligationService {
             .orElseThrow(() -> new EntityNotFoundException("Obligation not found: " + obligationId));
         ObligationClassification c = loadOrCreateClassification(ob, userId);
         recordHistory(c, ob, req.getChangeReason(), userId);
+        Integer previousOwnerId = c.getAssignedOwnerId();
         applyOwner(c, req.getAssignedOwnerId());
         classifications.save(c);
         audit.log(userId, "assign_owner", "obligation", obligationId,
             java.util.Collections.singletonMap("ownerId", req.getAssignedOwnerId()));
+        if (req.getAssignedOwnerId() != null && !req.getAssignedOwnerId().equals(previousOwnerId)
+                && isGap(obligationId)) {
+            notifyGapTask(ob, c, userId);
+        }
     }
 
     private void applyOwner(ObligationClassification c, Integer ownerId) {

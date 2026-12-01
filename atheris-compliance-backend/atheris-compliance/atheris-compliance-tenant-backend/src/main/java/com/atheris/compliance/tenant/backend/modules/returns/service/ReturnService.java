@@ -922,29 +922,56 @@ public class ReturnService {
         }
     }
 
+    private void notifyNewFilingTask(Long returnId, Long instanceId, Integer actorUserId) {
+        if (returnId == null || instanceId == null) return;
+        try {
+            RegulatoryReturn ret = returns.findById(returnId).orElse(null);
+            ReturnFilingInstance inst = instances.findById(instanceId).orElse(null);
+            if (ret == null || inst == null) return;
+            sendFilingRequest(ret, inst, actorUserId);
+        } catch (Throwable e) {
+            log.warn("Filing request mail failed for return {}: {}", returnId, e.getMessage());
+        }
+    }
+
+    private void notifyNewFilingTaskAfterCommit(Long returnId, Long instanceId, Integer actorUserId) {
+        if (instanceId == null) return;
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { notifyNewFilingTask(returnId, instanceId, actorUserId); }
+                });
+        } else {
+            notifyNewFilingTask(returnId, instanceId, actorUserId);
+        }
+    }
+
     private FilingLinkSentResponse sendFilingRequest(RegulatoryReturn ret, ReturnFilingInstance inst, Integer userId) {
         List<String> names = ret.getResponsiblePersons() == null || ret.getResponsiblePersons().isEmpty()
             ? (ret.getResponsiblePerson() == null ? List.of() : List.of(ret.getResponsiblePerson()))
             : ret.getResponsiblePersons();
         List<PersonDirectoryService.Entry> people = personDirectory.resolve(names);
-        if (people.isEmpty()) {
-            log.warn("No responsible person with a known email on return {} — filing link not sent", ret.getReturnId());
+        String actorEmail = userId == null ? null : users.findById(userId).map(User::getEmail).orElse(null);
+        List<PersonDirectoryService.Entry> recipients = people.stream()
+            .filter(p -> actorEmail == null || !actorEmail.equalsIgnoreCase(p.email()))
+            .toList();
+        if (recipients.isEmpty()) {
+            log.info("No responsible person to email on return {} (actor-only or no email) — filing link not sent",
+                ret.getReturnId());
             return null;
         }
         String raw = uploadLinkService.createFilingLink(ret.getReturnId(), inst.getInstanceId(),
-            people.get(0).email(), people.get(0).name(), userId);
-        List<String> cc = new ArrayList<>();
-        String owner = ownerEmail(ret);
-        if (owner != null) cc.add(owner);
+            recipients.get(0).email(), recipients.get(0).name(), userId);
+        List<String> cc = ownerCc(ret, recipients.stream().map(PersonDirectoryService.Entry::email).toList());
         ReturnUploadLinkService.FilingMail mail = null;
-        for (PersonDirectoryService.Entry person : people) {
+        for (PersonDirectoryService.Entry person : recipients) {
             ReturnUploadLinkService.FilingMail sent =
                 uploadLinkService.sendFilingRequest(ret, inst, person.email(), cc, person.name(), raw);
             if (mail == null) mail = sent;
         }
         return FilingLinkSentResponse.builder()
             .path(uploadLinkService.uploadPath(raw))
-            .recipients(people.stream().map(PersonDirectoryService.Entry::email).toList())
+            .recipients(recipients.stream().map(PersonDirectoryService.Entry::email).toList())
             .cc(cc)
             .subject(mail == null ? null : mail.subject())
             .body(mail == null ? null : mail.body())
@@ -1129,10 +1156,15 @@ public class ReturnService {
     }
 
     private List<String> ownerCc(RegulatoryReturn ret, List<String> to) {
+        List<String> cc = new ArrayList<>();
         String owner = ownerEmail(ret);
-        if (owner == null) return List.of();
-        if (to != null && to.stream().anyMatch(e -> e.equalsIgnoreCase(owner))) return List.of();
-        return List.of(owner);
+        if (owner != null && (to == null || to.stream().noneMatch(e -> e.equalsIgnoreCase(owner)))) cc.add(owner);
+        String team = complianceSettings.complianceTeamEmail();
+        if (team != null && !team.isBlank() && (to == null || to.stream().noneMatch(e -> e.equalsIgnoreCase(team)))
+                && !cc.contains(team)) {
+            cc.add(team);
+        }
+        return cc;
     }
 
     private void sendFilingMail(String templateKey, String fallbackSubject, Map<String, String> vars,
@@ -1425,10 +1457,12 @@ public class ReturnService {
                 ? RegulatoryReturnStatus.INACTIVE : RegulatoryReturnStatus.ACTIVE)
             .build();
         RegulatoryReturn saved = returns.save(r);
-        if (saved.getStatus() == RegulatoryReturnStatus.ACTIVE) ensureInstances(saved);
+        ReturnFilingInstance firstPeriod = null;
+        if (saved.getStatus() == RegulatoryReturnStatus.ACTIVE) firstPeriod = ensureInstances(saved);
         applyExternalDueDate(saved.getReturnId(), req.getExternalDueDate());
         audit.log(userId, "return_created", "return", saved.getReturnId(),
             Collections.singletonMap("name", saved.getReturnName()));
+        notifyNewFilingTaskAfterCommit(saved.getReturnId(), firstPeriod == null ? null : firstPeriod.getInstanceId(), userId);
         return saved;
     }
 
@@ -1510,9 +1544,10 @@ public class ReturnService {
         List<ReturnFilingInstance> removable = untouched.removable(instances.findByReturnId(returnId));
         instances.deleteAll(removable);
         instances.flush();
-        if (r.getStatus() == RegulatoryReturnStatus.ACTIVE) ensureInstances(r);
+        ReturnFilingInstance created = r.getStatus() == RegulatoryReturnStatus.ACTIVE ? ensureInstances(r) : null;
         instances.flush();
         applyExternalDueDate(returnId, req.getExternalDueDate());
+        notifyNewFilingTaskAfterCommit(returnId, created == null ? null : created.getInstanceId(), userId);
 
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("before", before);
@@ -1643,25 +1678,25 @@ public class ReturnService {
         }
     }
 
-    public void ensureInstances(RegulatoryReturn ret) {
+    public ReturnFilingInstance ensureInstances(RegulatoryReturn ret) {
         boolean hasResponsible = (ret.getResponsiblePersons() != null && !ret.getResponsiblePersons().isEmpty())
             || (ret.getResponsiblePerson() != null && !ret.getResponsiblePerson().isBlank())
             || (ret.getResponsibleUnits() != null && !ret.getResponsibleUnits().isEmpty())
             || (ret.getResponsibleUnit() != null && !ret.getResponsibleUnit().isBlank());
-        if (!hasResponsible) return;
+        if (!hasResponsible) return null;
         ReturnPeriods.Step step = ReturnPeriods.stepFor(ret.getFrequencyType());
-        if (step == null) return;
+        if (step == null) return null;
         DueRule rule = DueRule.of(ret);
-        if (step.unit() == ReturnPeriods.Unit.MONTH && rule == null) return;
+        if (step.unit() == ReturnPeriods.Unit.MONTH && rule == null) return null;
 
         List<ReturnFilingInstance> existing = reconcileFirstDueDate(ret, step, rule);
-        if (existing.stream().anyMatch(ReturnService::isOpen)) return;
+        if (existing.stream().anyMatch(ReturnService::isOpen)) return null;
         Set<String> seen = existing.stream().map(ReturnFilingInstance::getPeriod)
             .filter(Objects::nonNull).collect(Collectors.toCollection(HashSet::new));
 
         ReturnPeriods.Occurrence occ = ReturnPeriods.next(ret, step, rule,
             latestDueDate(existing), LocalDate.now());
-        materializeAt(ret, occ.period(), occ.due(), seen);
+        return materializeAt(ret, occ.period(), occ.due(), seen);
     }
 
     private List<ReturnFilingInstance> reconcileFirstDueDate(RegulatoryReturn ret, ReturnPeriods.Step step, DueRule rule) {
@@ -1716,8 +1751,8 @@ public class ReturnService {
         });
     }
 
-    private void materializeAt(RegulatoryReturn ret, String period, LocalDate due, Set<String> existing) {
-        if (!existing.add(period)) return;
+    private ReturnFilingInstance materializeAt(RegulatoryReturn ret, String period, LocalDate due, Set<String> existing) {
+        if (!existing.add(period)) return null;
         int offset = ret.getFilingDeadlineOffsetDays() != null ? ret.getFilingDeadlineOffsetDays() : 5;
         ReturnFilingInstance instance = instances.save(ReturnFilingInstance.builder()
             .returnId(ret.getReturnId())
@@ -1727,6 +1762,7 @@ public class ReturnService {
             .status(ReturnFilingStatus.NOT_STARTED).build());
         escalationPolicyService.ensureFrozen(EscalationConstants.SUBJECT_RETURN, instance.getInstanceId(),
             ret.getEscalationPolicyId(), ret.getFrequencyType());
+        return instance;
     }
 
     private void applyExternalDueDate(Long returnId, LocalDate externalDueDate) {

@@ -55,4 +55,6 @@ public final class EscalationConstants {
     public static final String KEY_RETURN_DATA_REVIEW = "return.filing.data_review";
     public static final String KEY_RETURN_DATA_RECEIPT = "return.filing.data_receipt";
     public static final String KEY_RETURN_CHANGES_REQUESTED = "return.filing.changes_requested";
+
+    public static final String KEY_TASK_ASSIGNED = "task.assigned";
 }

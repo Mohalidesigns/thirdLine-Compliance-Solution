@@ -116,6 +116,7 @@ export default function TaskCockpitPage() {
         return { label: 'Review remediation', run: () => setModal('review') };
       case 'FINDING_OVERDUE':
       case 'FINDING_DUE_SOON':
+      case 'FINDING_OPEN':
         return { label: 'Record remediation', run: () => setModal('remediate') };
       case 'OBLIGATION_NO_CONTROL':
         return { label: 'Link control', run: () => setModal('link') };

@@ -60,6 +60,7 @@ public class ControlTestLinkService {
     private final ControlTestDetails details;
     private final ControlThemeService themeService;
     private final RiskOwnerDirectory riskOwners;
+    private final com.atheris.compliance.tenant.backend.modules.settings.service.ComplianceSettingsService complianceSettings;
     private final AuditService audit;
 
     @Value("${atheris.controls.test-link-expiry-days:30}")
@@ -288,6 +289,11 @@ public class ControlTestLinkService {
         for (String e : riskOwners.ccEmailsForControl(c)) {
             if (to != null && e.equalsIgnoreCase(to)) continue;
             if (!cc.contains(e)) cc.add(e);
+        }
+        String team = complianceSettings.complianceTeamEmail();
+        if (team != null && !team.isBlank()
+                && (to == null || !team.equalsIgnoreCase(to)) && !cc.contains(team)) {
+            cc.add(team);
         }
     }
 

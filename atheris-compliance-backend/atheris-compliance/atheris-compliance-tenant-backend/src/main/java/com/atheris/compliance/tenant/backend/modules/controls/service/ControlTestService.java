@@ -198,12 +198,16 @@ public class ControlTestService {
     }
 
     private List<String> ownerCc(Control control) {
-        if (control.getControlOwnerId() == null) return List.of();
-        String ownerEmail = ownerRepo.findById(control.getControlOwnerId())
-            .map(Owner::getEmail)
-            .filter(e -> e != null && !e.isBlank()).orElse(null);
-        if (ownerEmail == null) return List.of();
-        return List.of(ownerEmail);
+        List<String> cc = new ArrayList<>();
+        if (control.getControlOwnerId() != null) {
+            ownerRepo.findById(control.getControlOwnerId())
+                .map(Owner::getEmail)
+                .filter(e -> e != null && !e.isBlank())
+                .ifPresent(cc::add);
+        }
+        String team = complianceSettings.complianceTeamEmail();
+        if (team != null && !team.isBlank() && !cc.contains(team)) cc.add(team);
+        return cc;
     }
 
     @Transactional
@@ -286,7 +290,7 @@ public class ControlTestService {
         NotificationTemplateService.RenderedEmail rendered = templates.render(key, vars);
         if (rendered.subject() == null || rendered.body() == null) return;
         String link = WorkflowStatus.REVIEW_ACCEPTED.equals(decision) ? null : testerTestLink(control, to);
-        email.send(to, List.of(), rendered.subject(), rendered.body(), link);
+        email.send(to, ownerCc(control), rendered.subject(), rendered.body(), link);
     }
 
     private String testerTestLink(Control control, String testerEmail) {
@@ -339,6 +343,26 @@ public class ControlTestService {
             return;
         }
         taskRepo.save(buildTask(control, LocalDate.now().plus(days, ChronoUnit.DAYS)));
+    }
+
+    @Transactional
+    public void notifyNewTestTask(Integer controlId, Integer actorUserId) {
+        if (controlId == null) return;
+        Control control = controls.findById(controlId).orElse(null);
+        if (control == null) return;
+        String to = testerEmail(control);
+        if (to == null || to.isBlank()) return;
+        String actorEmail = actorUserId == null ? null : userRepo.findById(actorUserId).map(User::getEmail).orElse(null);
+        if (actorEmail != null && actorEmail.equalsIgnoreCase(to)) return;
+        try {
+            ControlTask open = currentOpenTask(control.getControlId());
+            String raw = testLinks.createTestLink(control.getControlId(),
+                open == null ? null : open.getTaskId(), to, control.getTesterName(), actorUserId);
+            List<String> cc = ownerCc(control);
+            testLinks.sendTestRequest(control, open, to, cc, control.getTesterName(), raw);
+        } catch (Throwable e) {
+            log.warn("Control test request mail failed for control {}: {}", control.getControlId(), e.getMessage());
+        }
     }
 
     private ControlTask buildTask(Control control, LocalDate dueDate) {
