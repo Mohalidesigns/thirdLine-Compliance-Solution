@@ -20,6 +20,29 @@ function useLdapEnabled({ authType, onboarding } = {}) {
   return query.data ?? null;
 }
 
+const TITLE_DEPARTMENT_HINTS = [
+  ['Internal Audit', ['audit']],
+  ['Information Technology', ['information technology', 'systems', 'network', 'database', 'core banking', 'cyber', 'engineer']],
+  ['Finance & Treasury', ['treasury', 'finance', 'financial', 'account', 'tax', 'procurement']],
+  ['Human Resources', ['human resource', 'talent', 'recruit', 'learning', 'people', 'hr ']],
+  ['Legal & Company Secretariat', ['legal', 'secretar', 'litigation', 'dispute']],
+  ['Risk Management', ['risk']],
+  ['Compliance', ['compliance', 'conduct', 'aml', 'data protection', 'monitoring']],
+  ['Operations', ['operations', 'operational', 'branch', 'trade', 'transaction', 'cash', 'customer']],
+];
+
+function departmentIdForTitle(departments, title) {
+  const t = (title || '').trim().toLowerCase();
+  if (!t) return '';
+  for (const [deptName, keys] of TITLE_DEPARTMENT_HINTS) {
+    if (keys.some((k) => t.includes(k))) {
+      const match = departments.find((d) => (d.name || '').trim().toLowerCase() === deptName.toLowerCase());
+      if (match) return String(match.departmentId);
+    }
+  }
+  return '';
+}
+
 export default function PersonPicker({
   mode = 'user',
   value,
@@ -193,12 +216,13 @@ function OwnerPickerBody({ value, onChange, label, allowCreate, allowClear, disa
     const owned = owners.map((o) => ({
       kind: 'owner', ownerId: o.ownerId, fullName: o.fullName, email: o.email,
       departmentName: o.departmentName, teamName: o.teamName,
+      departmentId: o.departmentId, teamId: o.teamId, title: o.jobTitle,
     }));
     if (!ldapEnabled) return owned;
     const taken = new Set(owners.flatMap((o) => [(o.email || '').toLowerCase(), (o.fullName || '').toLowerCase()]).filter(Boolean));
     const fromDirectory = directory
       .filter((u) => u.email && !taken.has(u.email.toLowerCase()) && !taken.has((u.fullName || '').toLowerCase()))
-      .map((u) => ({ kind: 'directory', fullName: u.fullName, email: u.email }));
+      .map((u) => ({ kind: 'directory', fullName: u.fullName, email: u.email, title: u.title }));
     return [...owned, ...fromDirectory];
   }, [owners, directory, ldapEnabled]);
 
@@ -206,11 +230,29 @@ function OwnerPickerBody({ value, onChange, label, allowCreate, allowClear, disa
 
   const handleChange = async (_, o) => {
     if (!o) { onChange(null); return; }
-    if (o.kind === 'owner') { onChange(o.ownerId); return; }
+    if (o.kind === 'owner') {
+      if (o.departmentId == null || o.teamId == null) {
+        setActionError('');
+        setPendingUser({ ownerId: o.ownerId, fullName: o.fullName, email: o.email, departmentId: o.departmentId, teamId: o.teamId });
+        setQuickOpen(true);
+        return;
+      }
+      onChange(o.ownerId);
+      return;
+    }
     const existing = owners.find((x) => (x.email || '').toLowerCase() === (o.email || '').toLowerCase());
-    if (existing) { onChange(existing.ownerId); return; }
+    if (existing) {
+      if (existing.departmentId == null || existing.teamId == null) {
+        setActionError('');
+        setPendingUser({ ownerId: existing.ownerId, fullName: existing.fullName, email: existing.email, departmentId: existing.departmentId, teamId: existing.teamId });
+        setQuickOpen(true);
+        return;
+      }
+      onChange(existing.ownerId);
+      return;
+    }
     setActionError('');
-    setPendingUser({ fullName: o.fullName, email: o.email });
+    setPendingUser({ fullName: o.fullName, email: o.email, title: o.title });
     setQuickOpen(true);
   };
 
@@ -270,7 +312,10 @@ function OwnerPickerBody({ value, onChange, label, allowCreate, allowClear, disa
       )}
       {allowCreate && allowAddInline && (
         <QuickAddOwnerDialog open={quickOpen}
-          initialFullName={pendingUser?.fullName} initialEmail={pendingUser?.email}
+          requireUnit ownerId={pendingUser?.ownerId}
+          title={pendingUser?.ownerId ? 'Set department & unit' : undefined}
+          initialFullName={pendingUser?.fullName} initialEmail={pendingUser?.email} initialTitle={pendingUser?.title}
+          initialDepartmentId={pendingUser?.departmentId} initialTeamId={pendingUser?.teamId}
           onClose={() => { setQuickOpen(false); setPendingUser(null); }}
           onCreated={(owner) => { onChange(owner.ownerId); onOwnerCreated?.(owner); qc.invalidateQueries({ queryKey: ['org', 'owners'] }); setQuickOpen(false); setPendingUser(null); }} />
       )}
@@ -331,11 +376,12 @@ function LinkPickerBody({ value, onChange, label, disabled, size, fullWidth, hel
 
 /* ─────────────── owner quick-add ─────────────── */
 
-export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmentId, initialTeamId, initialFullName, initialEmail, title }) {
+export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmentId, initialTeamId, initialFullName, initialEmail, initialTitle, ownerId = null, requireUnit = false, title }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ fullName: '', email: '', titleId: '', departmentId: '', teamId: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [autoTitleDone, setAutoTitleDone] = useState(false);
   const [deptOpen, setDeptOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const [titleOpen, setTitleOpen] = useState(false);
@@ -370,8 +416,29 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
       });
       setError('');
       setDirInput('');
+      setAutoTitleDone(false);
     }
   }, [open, initialDepartmentId, initialTeamId, initialFullName, initialEmail]);
+
+  useEffect(() => {
+    if (!open || autoTitleDone || !initialTitle) return;
+    if (titles.length === 0) return;
+    const match = titles.find((t) => (t.name || '').trim().toLowerCase() === initialTitle.trim().toLowerCase());
+    if (match) {
+      setForm((f) => ({
+        ...f,
+        titleId: String(match.titleId),
+        departmentId: f.departmentId || (match.defaultDepartmentId != null ? String(match.defaultDepartmentId) : ''),
+        teamId: f.teamId || (match.defaultUnitId != null ? String(match.defaultUnitId) : ''),
+      }));
+      setAutoTitleDone(true);
+      return;
+    }
+    if (departments.length === 0) return;
+    const guessed = departmentIdForTitle(departments, initialTitle);
+    setForm((f) => (!f.departmentId && guessed ? { ...f, departmentId: guessed } : f));
+    setAutoTitleDone(true);
+  }, [open, autoTitleDone, initialTitle, titles, departments]);
 
   const departmentTeams = form.departmentId
     ? teams.filter((t) => t.departmentId === Number(form.departmentId))
@@ -384,15 +451,27 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
       setError('A department is required');
       return;
     }
+    if (requireUnit && !form.teamId) {
+      setError('A unit is required so the person can be assigned work');
+      return;
+    }
     setSaving(true);
     setError('');
     try {
-      const body = { fullName: form.fullName.trim(), email: form.email.trim() };
-      if (form.titleId) body.titleId = Number(form.titleId);
-      if (form.departmentId) body.departmentId = Number(form.departmentId);
-      if (form.teamId) body.teamId = Number(form.teamId);
-      const created = await api.org.createOwner(body);
-      onCreated(created);
+      if (ownerId) {
+        const placed = await api.org.placeOwner(ownerId, {
+          departmentId: Number(form.departmentId),
+          teamId: form.teamId ? Number(form.teamId) : null,
+        });
+        onCreated(placed);
+      } else {
+        const body = { fullName: form.fullName.trim(), email: form.email.trim() };
+        if (form.titleId) body.titleId = Number(form.titleId);
+        if (form.departmentId) body.departmentId = Number(form.departmentId);
+        if (form.teamId) body.teamId = Number(form.teamId);
+        const created = await api.org.createOwner(body);
+        onCreated(created);
+      }
     } catch (e) { setError(e.message); }
     finally { setSaving(false); }
   };
@@ -408,7 +487,7 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
       <DialogContent dividers>
         {shownError && <Alert severity="error" sx={{ mb: 2 }}>{shownError}</Alert>}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {ldapEnabled && (
+          {ldapEnabled && !ownerId && (
             <Autocomplete
               size="small"
               options={dirUsers}
@@ -424,10 +503,11 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
               )}
             />
           )}
-          <TextField label="Full name" fullWidth size="small" required value={form.fullName}
+          <TextField label="Full name" fullWidth size="small" required value={form.fullName} disabled={!!ownerId}
             onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} />
-          <TextField label="Email" fullWidth size="small" type="email" required value={form.email}
+          <TextField label="Email" fullWidth size="small" type="email" required value={form.email} disabled={!!ownerId}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+          {!ownerId && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ flex: 1 }}>
               <Autocomplete
@@ -456,6 +536,7 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
               {titles.length === 0 ? 'Add title' : 'Add new title'}
             </Button>
           </Box>
+          )}
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Box sx={{ flex: 1 }}>
@@ -498,8 +579,8 @@ export function QuickAddOwnerDialog({ open, onClose, onCreated, initialDepartmen
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} disabled={saving || !form.fullName.trim() || !form.email.trim() || !form.departmentId}>
-          {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Add Owner'}
+        <Button variant="contained" onClick={handleSave} disabled={saving || !form.fullName.trim() || !form.email.trim() || !form.departmentId || (requireUnit && !form.teamId)}>
+          {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : (ownerId ? 'Save' : 'Add Owner')}
         </Button>
       </DialogActions>
 

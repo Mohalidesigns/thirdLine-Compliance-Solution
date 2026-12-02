@@ -859,6 +859,9 @@ export const api = {
     updateOwner: (id, data) => request(`/org/owners/${id}`, {
       method: 'PUT', body: JSON.stringify(data),
     }),
+    placeOwner: (id, data) => request(`/org/owners/${id}/placement`, {
+      method: 'PUT', body: JSON.stringify(data),
+    }),
     deleteOwner: (id) => request(`/org/owners/${id}`, { method: 'DELETE' }),
   },
 

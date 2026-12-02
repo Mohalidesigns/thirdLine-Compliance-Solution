@@ -138,6 +138,14 @@ public class OrgController {
         return ResponseEntity.ok(service.updateOwner(id, request));
     }
 
+    @PutMapping("/owners/{id}/placement")
+    @PreAuthorize("hasAnyRole('" + AppRole.TENANT_ADMIN + "','" + AppRole.CCO + "','" + AppRole.ANALYST + "')")
+    public ResponseEntity<OwnerDto> placeOwner(
+            @PathVariable Integer id,
+            @Valid @RequestBody PlacementRequest request) {
+        return ResponseEntity.ok(service.placeOwner(id, request));
+    }
+
     @DeleteMapping("/owners/{id}")
     @PreAuthorize("hasRole('" + AppRole.TENANT_ADMIN + "')")
     public ResponseEntity<Void> deleteOwner(@PathVariable Integer id) {

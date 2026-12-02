@@ -366,6 +366,26 @@ public class OrgService {
     }
 
     @Transactional
+    public OwnerDto placeOwner(Integer id, PlacementRequest request) {
+
+        Owner owner = owners.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("Owner not found: " + id));
+
+        owner.setDepartmentId(resolveDepartmentId(request.getDepartmentId(), request.getTeamId()));
+        owner.setTeamId(request.getTeamId());
+        owners.save(owner);
+
+        audit.logCurrentUser("owner_placed", "owner", owner.getOwnerId().longValue(),
+            java.util.Map.of("departmentId", String.valueOf(owner.getDepartmentId()),
+                "teamId", String.valueOf(owner.getTeamId())));
+
+        List<Team> allTeams = teams.findAll();
+        List<Department> allDepartments = departments.findAll();
+
+        return toDto(owner, allTeams, allDepartments, stakeholderTitles.namesById());
+    }
+
+    @Transactional
     public void deleteOwner(Integer id) {
 
         Owner owner = owners.findById(id)
