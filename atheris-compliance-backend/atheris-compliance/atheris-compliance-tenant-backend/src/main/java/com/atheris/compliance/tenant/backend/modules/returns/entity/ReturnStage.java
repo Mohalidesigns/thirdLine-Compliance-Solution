@@ -5,6 +5,7 @@ public enum ReturnStage {
     DATA_GATHERING("Data Gathering"),
     DRAFT("Draft"),
     REVIEW("Review"),
+    SUBMIT("Submit"),
     COMPLETED("Completed");
 
     private final String db;

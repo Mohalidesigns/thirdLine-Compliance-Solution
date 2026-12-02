@@ -2,7 +2,7 @@ import { StatusBadge } from 'shared';
 
 // The four workflow stages shown on the filing stepper. The backend also ships a leading
 // "Not Started" entry — it is a pre-state, not a stage, so it is filtered out here.
-export const WORKFLOW_STAGES = ['Data Gathering', 'Draft', 'Review', 'Completed'];
+export const WORKFLOW_STAGES = ['Data Gathering', 'Draft', 'Review', 'Submit', 'Completed'];
 export const NOT_STARTED = 'Not Started';
 
 export const SCHEDULE_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN'];

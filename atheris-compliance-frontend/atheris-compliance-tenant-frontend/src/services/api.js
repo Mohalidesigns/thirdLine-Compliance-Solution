@@ -573,7 +573,7 @@ export const api = {
     advance: (id, data) => request(`/returns/instances/${id}/advance`, { method: 'PUT', body: JSON.stringify(data) }),
     // Attach the drafted report and send it to the CCO (Draft -> Review). Multipart: >=1 file + optional notes.
     submitDraft: (id, formData) => rawRequest(`/returns/instances/${id}/submit-draft`, { method: 'PUT', body: formData }),
-    proofOfFiling: (id, formData) => rawRequest(`/returns/instances/${id}/proof-of-filing`, { method: 'POST', body: formData }),
+    submitFiling: (id, formData) => rawRequest(`/returns/instances/${id}/submit`, { method: 'POST', body: formData }),
     // Review the data submitted by the responsible person at Data Gathering (analyst). ACCEPT → Draft; REJECT → re-send link.
     dataReview: (id, data) => request(`/returns/instances/${id}/data-review`, { method: 'PUT', body: JSON.stringify(data) }),
     // Review the drafted report at the Review stage (CCO). ACCEPT → Completed; REJECT → request changes (back to Draft).

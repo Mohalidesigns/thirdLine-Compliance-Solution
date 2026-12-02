@@ -204,6 +204,23 @@ public class TaskCenterService {
                 continue;
             }
 
+            if (stage == ReturnStage.SUBMIT) {
+                merge(out, i.getReturnId(), TaskItemDto.builder()
+                    .id(i.getInstanceId()).key("return:" + i.getInstanceId())
+                    .type("RETURN_SUBMIT").category(CATEGORY_RETURNS)
+                    .title(r.getReturnName()).caption(caption(r, i))
+                    .regulator(r.getFilingRegulator()).responsiblePerson(responsibleLabel(r))
+                    .priority(days < 0 ? "OVERDUE" : "HIGH").dueDate(i.getDueDate()).daysRemaining((int) days)
+                    .ownerName(r.getReturnOwnerName())
+                    .ownerUserId(i.getStageOwnerUserId() != null ? i.getStageOwnerUserId() : r.getReturnOwnerUserId())
+                    .stage(stage.db())
+                    .linkPath("/returns/" + r.getReturnId() + "?instanceId=" + i.getInstanceId() + "&submit=1")
+                    .actionLabel("Record submission").actionType("OPEN")
+                    .sourceRef(Map.of("returnId", r.getReturnId(), "instanceId", i.getInstanceId()))
+                    .build());
+                continue;
+            }
+
             if (stage == ReturnStage.DRAFT && "CHANGES_REQUESTED".equals(i.getReviewDecision())) {
                 merge(out, i.getReturnId(), TaskItemDto.builder()
                     .id(i.getInstanceId()).key("return:" + i.getInstanceId())

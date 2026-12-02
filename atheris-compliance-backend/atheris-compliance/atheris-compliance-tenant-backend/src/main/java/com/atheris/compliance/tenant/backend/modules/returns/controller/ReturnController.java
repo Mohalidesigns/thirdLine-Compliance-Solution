@@ -122,15 +122,16 @@ public class ReturnController {
         return ResponseEntity.ok(service.getDetail(id));
     }
 
-    @PostMapping(value = "/instances/{id}/proof-of-filing", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/instances/{id}/submit", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole(" + AppRole.CONTRIBUTORS + ")")
-    public ResponseEntity<ReturnInstanceDetailResponse> proofOfFiling(
+    public ResponseEntity<ReturnInstanceDetailResponse> submitFiling(
             @PathVariable Long id,
             @RequestParam(value = "evidenceName", required = false) String evidenceName,
+            @RequestParam(value = "channel", required = false) String channel,
             @RequestParam(value = "reference", required = false) String reference,
             @RequestParam(value = "files", required = false) List<MultipartFile> files,
             @AuthenticationPrincipal User u) {
-        return ResponseEntity.ok(service.addProofOfFiling(id, files, evidenceName, reference, u.getUserId()));
+        return ResponseEntity.ok(service.submitFiling(id, files, evidenceName, channel, reference, u.getUserId()));
     }
 
     @PutMapping("/instances/{id}/data-review")

@@ -861,6 +861,9 @@ public class ReturnService {
         if (from == ReturnStage.REVIEW)
             throw ApiException.conflict("report_review_required",
                 "The CCO must accept or request changes at the Review stage");
+        if (from == ReturnStage.SUBMIT)
+            throw ApiException.conflict("submission_required",
+                "Attach the proof of filing and the filing channel to complete this filing");
         ReturnStage next = STAGES.get(idx + 1);
 
         Map<String, Map<String, String>> stageData = parseStageData(inst.getStageData());
@@ -1023,13 +1026,17 @@ public class ReturnService {
     }
 
     @Transactional
-    public ReturnInstanceDetailResponse addProofOfFiling(Long instanceId, List<MultipartFile> files, String evidenceName, String reference, Integer userId) {
+    public ReturnInstanceDetailResponse submitFiling(Long instanceId, List<MultipartFile> files, String evidenceName,
+                                                     String channel, String reference, Integer userId) {
         try {
             ReturnFilingInstance inst = instances.findById(instanceId)
                 .orElseThrow(() -> ApiException.notFound("Return instance not found: " + instanceId));
-            if (inst.getCurrentStage() != ReturnStage.COMPLETED)
-                throw ApiException.conflict("not_completed",
-                    "Proof of filing can only be attached once the filing is completed.");
+            if (inst.getCurrentStage() != ReturnStage.SUBMIT)
+                throw ApiException.conflict("not_awaiting_submission",
+                    "This filing is not awaiting submission.");
+            if (channel == null || channel.isBlank())
+                throw ApiException.badRequest("filing_channel_required",
+                    "Record the filing channel (portal, email, physical) before completing.");
             List<MultipartFile> attached = files == null ? List.of()
                 : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
             if (attached.isEmpty())
@@ -1041,14 +1048,19 @@ public class ReturnService {
             for (MultipartFile file : attached) {
                 evidenceVault.upload(file, RECEIPT_EVIDENCE_TYPE, instanceId, description, userId);
             }
-            audit.log(userId, "return_proof_filed", "return_instance", instanceId,
-                Map.of("files", attached.size()));
+            inst.setFilingChannel(channel.trim());
+            complete(inst, userId);
+            instances.save(inst);
+            rollForward(inst.getReturnId());
+            dashboardService.refreshTodayAfterCommit();
+            audit.log(userId, "return_submitted", "return_instance", instanceId,
+                Map.of("files", attached.size(), "channel", channel.trim()));
             RegulatoryReturn ret = returns.findById(inst.getReturnId()).orElse(null);
             return ReturnInstanceDetailResponse.from(inst, ret == null ? null : ret.getReturnName(),
                 ret == null ? null : regulatorLabel(ret), ret == null ? null : ret.getReturnOwnerName(),
                 ret == null ? null : ret.getReturnOwnerEmail());
         } catch (Throwable e) {
-            log.error("Adding proof of filing for instance {} failed: {}", instanceId, e.getMessage(), e);
+            log.error("Submitting filing for instance {} failed: {}", instanceId, e.getMessage(), e);
             try { em.clear(); } catch (Throwable ignored) {}
             try { TransactionAspectSupport.currentTransactionStatus().setRollbackOnly(); } catch (Throwable ignored) {}
             throw e instanceof RuntimeException ? (RuntimeException) e : new RuntimeException(e);
@@ -1270,7 +1282,13 @@ public class ReturnService {
         } else if (stage == ReturnStage.REVIEW) {
             if (accept) {
                 inst.setReviewDecision("ACCEPTED");
-                complete(inst, userId);
+                inst.setCurrentStage(ReturnStage.SUBMIT);
+                inst.setStatus(ReturnFilingStatus.IN_PROGRESS);
+                RegulatoryReturn ret = returns.findById(inst.getReturnId()).orElse(null);
+                String link = "/returns/" + inst.getReturnId() + "?instanceId=" + inst.getInstanceId() + "&submit=1";
+                notifications.notifyRole(AppRole.ANALYST, NotificationConstants.CATEGORY_RETURNS,
+                    NotificationConstants.SEVERITY_HIGH,
+                    filingMailSummary(inst, ret, "Approved — record the submission"), link);
             } else {
                 inst.setReviewDecision("CHANGES_REQUESTED");
                 inst.setCurrentStage(ReturnStage.DRAFT);
@@ -1375,6 +1393,10 @@ public class ReturnService {
         String snapshot = req.getFilingRegulator();
         if ((snapshot == null || snapshot.isBlank()) && reg != null)
             snapshot = reg.getAbbreviation() != null ? reg.getAbbreviation() : reg.getName();
+        if ((snapshot == null || snapshot.isBlank()) && req.getTenantRegulatorId() == null) {
+            throw ApiException.badRequest("regulator_required",
+                "Select the regulator this return is filed with.");
+        }
         if (snapshot == null || snapshot.isBlank()) snapshot = "Unknown";
 
         // The governing act is optional at create: linkObligations backfills it from the first linked obligation.

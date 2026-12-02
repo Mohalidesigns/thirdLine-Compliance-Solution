@@ -12,6 +12,7 @@ import LinkControlsPicker from '../components/modals/LinkControlsPicker';
 import OwnerPicker from '../components/org/OwnerPicker';
 import WorkflowSteps from '../components/tasks/WorkflowSteps';
 import AuditLog from '../components/tasks/AuditLog';
+import { taskTypeLabel } from '../utils/taskLabels';
 
 const AUDIT_TYPES = {
   CONTROL: ['control', 'control_test'],
@@ -168,7 +169,7 @@ export default function TaskCockpitPage() {
               ['Area of focus', primary?.areaOfFocus],
               ['Escalation', primary?.escalationLevel != null ? `Level ${primary.escalationLevel}` : null],
               ['Regulator', primary?.regulator],
-              ['Type', primary?.type],
+              ['Type', primary ? taskTypeLabel(primary) : null],
             ].filter(([, v]) => v != null && v !== '').map(([label, value]) => (
               <Field key={label} label={label} value={value} />
             ))}
@@ -179,7 +180,7 @@ export default function TaskCockpitPage() {
           <DataCard title={`Related tasks (${tasks.length})`}>
             {tasks.map((t) => (
               <Box key={t.key} sx={{ mb: 1.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>{t.actionLabel || t.type}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{taskTypeLabel(t)}</Typography>
                 <Typography variant="caption" color="text.secondary">{t.priority}{t.dueDate ? ` · due ${t.dueDate}` : ''}</Typography>
               </Box>
             ))}

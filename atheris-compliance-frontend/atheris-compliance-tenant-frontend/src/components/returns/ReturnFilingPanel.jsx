@@ -24,20 +24,13 @@ const ESCALATION_ROLE = { 1: 'Analyst', 2: 'Manager', 3: 'CCO' };
 export default function ReturnFilingPanel({ detail, item, periods = [], onSelectPeriod, onRefresh, onSnackbar, highlight }) {
   const { user } = useAuth();
   const canReview = REVIEW_ROLES.includes(user?.role);
-  const canAttachProof = ['ANALYST', ...REVIEW_ROLES].includes(user?.role);
+  const canSubmit = ['ANALYST', ...REVIEW_ROLES].includes(user?.role);
   const [draftOpen, setDraftOpen] = useState(false);
   const [starting, setStarting] = useState(false);
   const [escalationOpen, setEscalationOpen] = useState(false);
-  const [proofOpen, setProofOpen] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const reviewRef = useRef(null);
   const isCompleted = detail.currentStage === 'Completed';
-
-  const receiptQuery = useQuery({
-    queryKey: ['evidence', 'by-source', 'return_receipt', String(detail.instanceId)],
-    queryFn: ({ signal }) => api.evidence.bySource('return_receipt', detail.instanceId, { signal }),
-    enabled: isCompleted,
-  });
-  const hasReceipt = (receiptQuery.data || []).length > 0;
 
   useEffect(() => {
     if (highlight && detail.pendingReview && reviewRef.current) {
@@ -52,13 +45,9 @@ export default function ReturnFilingPanel({ detail, item, periods = [], onSelect
     finally { setStarting(false); }
   }
 
-  const stageSteps = (detail.stages || []).filter((s) => s.name !== NOT_STARTED);
-  const steps = isCompleted
-    ? [...stageSteps, { name: 'Proof of filing', completed: hasReceipt }]
-    : stageSteps;
+  const steps = (detail.stages || []).filter((s) => s.name !== NOT_STARTED);
   const stepIdx = steps.findIndex((s) => s.current);
-  const stageIdx = stepIdx >= 0 ? stepIdx : WORKFLOW_STAGES.indexOf(detail.currentStage);
-  const currentStageIdx = isCompleted && !hasReceipt ? steps.length - 1 : stageIdx;
+  const currentStageIdx = stepIdx >= 0 ? stepIdx : WORKFLOW_STAGES.indexOf(detail.currentStage);
   const periodIdx = periods.findIndex((p) => p.instanceId === detail.instanceId);
 
   return (
@@ -231,7 +220,25 @@ export default function ReturnFilingPanel({ detail, item, periods = [], onSelect
           )
         )}
 
-        {!isCompleted && (
+        {detail.currentStage === 'Submit' && (
+          <Box sx={{ textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              The CCO approved this filing. Attach the proof of filing (the regulator's acknowledgement or receipt),
+              record the filing channel, and complete the filing.
+            </Typography>
+            {canSubmit ? (
+              <Button size="small" variant="contained" onClick={() => setSubmitOpen(true)}>
+                Record submission &amp; complete
+              </Button>
+            ) : (
+              <Typography variant="caption" color="text.secondary">
+                Waiting for an analyst to record the submission.
+              </Typography>
+            )}
+          </Box>
+        )}
+
+        {!isCompleted && detail.currentStage !== 'Submit' && (
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
             The next filing period is created only when this one is accepted by the CCO.
           </Typography>
@@ -248,15 +255,12 @@ export default function ReturnFilingPanel({ detail, item, periods = [], onSelect
       </Section>
 
       {isCompleted && (
-        <Section icon={<DocumentTextIcon />} title="Proof of filing"
-          action={canAttachProof ? (
-            <Button size="small" variant="outlined" onClick={() => setProofOpen(true)}>Attach proof</Button>
-          ) : null}>
+        <Section icon={<DocumentTextIcon />} title="Proof of filing">
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-            After filing on the regulator's portal, attach the acknowledgement or receipt here.
+            The acknowledgement or receipt recorded at submission.
           </Typography>
           <EvidenceFileList sourceType="return_receipt" sourceId={detail.instanceId}
-            emptyText="No proof of filing attached yet." />
+            emptyText="No proof of filing recorded." />
         </Section>
       )}
 
@@ -271,48 +275,53 @@ export default function ReturnFilingPanel({ detail, item, periods = [], onSelect
         onSnackbar={onSnackbar} />
       <EscalationOverrideDialog open={escalationOpen} instanceId={detail.instanceId}
         onClose={() => setEscalationOpen(false)} onSnackbar={onSnackbar} />
-      <ProofOfFilingDialog open={proofOpen} instanceId={detail.instanceId}
-        onClose={() => setProofOpen(false)} onSaved={() => { setProofOpen(false); onRefresh(); }}
+      <SubmitFilingDialog open={submitOpen} instanceId={detail.instanceId} defaultChannel={detail.filingChannel}
+        onClose={() => setSubmitOpen(false)} onSaved={() => { setSubmitOpen(false); onRefresh(); }}
         onSnackbar={onSnackbar} />
     </Box>
   );
 }
 
-function ProofOfFilingDialog({ open, instanceId, onClose, onSaved, onSnackbar }) {
+function SubmitFilingDialog({ open, instanceId, defaultChannel, onClose, onSaved, onSnackbar }) {
   const [files, setFiles] = useState([]);
   const [name, setName] = useState('');
+  const [channel, setChannel] = useState(defaultChannel || '');
   const [reference, setReference] = useState('');
   const [saving, setSaving] = useState(false);
 
   async function handleSave() {
-    if (!files.length || !name.trim()) return;
+    if (!files.length || !name.trim() || !channel.trim()) return;
     setSaving(true);
     try {
       const fd = new FormData();
       files.forEach((f) => fd.append('files', f));
       fd.append('evidenceName', name.trim());
+      fd.append('channel', channel.trim());
       if (reference.trim()) fd.append('reference', reference.trim());
-      await api.returns.proofOfFiling(instanceId, fd);
+      await api.returns.submitFiling(instanceId, fd);
       setFiles([]); setName(''); setReference('');
       onSaved();
-    } catch (e) { onSnackbar?.(e.message || 'Failed to attach proof of filing.'); }
+    } catch (e) { onSnackbar?.(e.message || 'Failed to record the submission.'); }
     finally { setSaving(false); }
   }
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth
       TransitionProps={{ onExited: () => { setFiles([]); setName(''); setReference(''); } }}>
-      <DialogTitle>Attach proof of filing</DialogTitle>
+      <DialogTitle>Record submission</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Upload the regulator's acknowledgement or filing receipt, and optionally a reference.
+          Attach the regulator's acknowledgement or filing receipt, record the filing channel, and complete the filing.
         </Typography>
         <Button variant="outlined" component="label" fullWidth startIcon={<DocumentTextIcon size={16} />}
           sx={{ py: 2, borderStyle: 'dashed', mb: 2 }}>
-          {files.length ? `${files.length} file(s) selected` : 'Select file(s)'}
+          {files.length ? `${files.length} file(s) selected` : 'Select file(s) *'}
           <input type="file" hidden multiple
             onChange={(e) => setFiles(Array.from(e.target.files || []))} />
         </Button>
+        <TextField fullWidth size="small" required label="Filing channel" value={channel}
+          onChange={(e) => setChannel(e.target.value)} sx={{ mb: 2 }}
+          placeholder="e.g. Regulator portal, Email, Physical branch" />
         <TextField fullWidth size="small" required label="Receipt title" value={name}
           onChange={(e) => setName(e.target.value)} sx={{ mb: 2 }} placeholder="e.g. CBN filing acknowledgement" />
         <TextField fullWidth size="small" label="Reference (optional)" value={reference}
@@ -325,8 +334,9 @@ function ProofOfFilingDialog({ open, instanceId, onClose, onSaved, onSnackbar })
       </DialogContent>
       <DialogActions>
         <Button variant="outlined" onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} disabled={saving || !files.length || !name.trim()}>
-          {saving ? 'Uploading…' : 'Attach'}
+        <Button variant="contained" onClick={handleSave}
+          disabled={saving || !files.length || !name.trim() || !channel.trim()}>
+          {saving ? 'Submitting…' : 'Submit & complete'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -345,7 +355,7 @@ export function ReviewPanel({ detail, item, gate, canAct, onDone, onSnackbar, hi
       const fn = isData ? api.returns.dataReview : api.returns.review;
       await fn(detail.instanceId, { decision, notes });
       onSnackbar?.(decision === 'ACCEPT'
-        ? (isData ? 'Data accepted — moved to Draft.' : 'Report accepted — filing completed.')
+        ? (isData ? 'Data accepted — moved to Draft.' : 'Report accepted — record the submission to complete.')
         : (isData ? 'Data rejected — the link has been re-sent.' : 'Changes requested — moved back to Draft.'));
       onDone();
     } catch (e) { onSnackbar?.(e.message); }
@@ -386,7 +396,7 @@ export function ReviewPanel({ detail, item, gate, canAct, onDone, onSnackbar, hi
         value={notes} onChange={(e) => setNotes(e.target.value)} sx={{ mb: 1.5 }} />
       <Box sx={{ display: 'flex', gap: 1 }}>
         <Button size="small" variant="contained" color="success" disabled={busy} onClick={() => decide('ACCEPT')}>
-          {isData ? 'Accept data → Draft' : 'Accept → Complete'}
+          {isData ? 'Accept data → Draft' : 'Accept → Submit'}
         </Button>
         <Button size="small" variant="outlined" color="error" disabled={busy} onClick={() => decide('REJECT')}>
           {isData ? 'Reject & re-send link' : 'Request changes'}

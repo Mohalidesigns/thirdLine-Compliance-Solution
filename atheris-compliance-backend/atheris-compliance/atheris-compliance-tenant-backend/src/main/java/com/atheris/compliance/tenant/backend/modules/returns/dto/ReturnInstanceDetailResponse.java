@@ -74,7 +74,7 @@ public class ReturnInstanceDetailResponse {
 
     private static final List<ReturnStage> STAGE_ORDER =
         List.of(ReturnStage.NOT_STARTED, ReturnStage.DATA_GATHERING, ReturnStage.DRAFT,
-            ReturnStage.REVIEW, ReturnStage.COMPLETED);
+            ReturnStage.REVIEW, ReturnStage.SUBMIT, ReturnStage.COMPLETED);
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public static ReturnInstanceDetailResponse from(ReturnFilingInstance inst,

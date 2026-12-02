@@ -116,9 +116,11 @@ export default function CreateReturnDialog({ open, onClose, onSaved, onSnackbar,
   const ownerValue = form.ownerEmail ? { email: form.ownerEmail, fullName: form.ownerName, userId: form.ownerUserId || null } : null;
   const groundedByObligation = !!obligationContext;
   const grounded = !!form.actId || (form.linkedObligationIds || []).length > 0 || groundedByObligation;
+  const regulatorChosen = !!form.tenantRegulatorId || !!(form.filingRegulator && form.filingRegulator.trim());
 
   const handleSave = async () => {
     if (!form.returnName.trim()) { setError('Return name is required'); return; }
+    if (!regulatorChosen) { setError('Select the regulator this return is filed with'); return; }
     if (!grounded) {
       setError('Ground this return to an Act, or link at least one obligation');
       return;
@@ -471,7 +473,7 @@ export default function CreateReturnDialog({ open, onClose, onSaved, onSnackbar,
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" onClick={handleSave}
-          disabled={saving || !form.returnName || !grounded}>
+          disabled={saving || !form.returnName || !grounded || !regulatorChosen}>
           {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Create Return'}
         </Button>
       </DialogActions>
