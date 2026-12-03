@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Box, Typography, TextField, Button, Alert, CircularProgress } from '@mui/material';
 import { TL } from 'shared';
-import verityLogoLight from '../atheris-verity/verity-logo-on-white.svg';
+import verityLogoLight from '../Verity/Verity-dark.svg';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { homeFor } from '../utils/rbac';
