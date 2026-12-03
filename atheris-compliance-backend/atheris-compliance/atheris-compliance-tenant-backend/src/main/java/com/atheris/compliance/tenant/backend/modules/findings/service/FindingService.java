@@ -164,7 +164,7 @@ public class FindingService {
 
     @Transactional
     public Finding autoRaiseFromTest(ControlTestResult test, Control control) {
-        String severity = determineSeverity(test.getFailureSeverity());
+        String severity = defaultTestSeverity();
         int sla = slaDaysFor(severity);
         Integer ownerId = test.getRemediationOwnerId() != null
             ? test.getRemediationOwnerId()
@@ -601,14 +601,8 @@ public class FindingService {
             .build();
     }
 
-    private String determineSeverity(String testSev) {
-        if (WorkflowStatus.RISK_HIGH.equals(testSev)) {
-            return WorkflowStatus.RISK_HIGH;
-        }
-        if (WorkflowStatus.RISK_MEDIUM.equals(testSev)) {
-            return WorkflowStatus.RISK_MEDIUM;
-        }
-        return WorkflowStatus.RISK_LOW;
+    private String defaultTestSeverity() {
+        return WorkflowStatus.RISK_MEDIUM;
     }
 
     public static int slaDays(String severity) {

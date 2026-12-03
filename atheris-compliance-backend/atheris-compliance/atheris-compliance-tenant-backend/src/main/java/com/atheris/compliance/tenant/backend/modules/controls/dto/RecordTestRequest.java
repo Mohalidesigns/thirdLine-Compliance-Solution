@@ -13,7 +13,6 @@ public class RecordTestRequest {
     private String evidenceName;
     @NotBlank private String result;
     private String resultDescription;
-    private String failureSeverity;
     private Boolean remediationRequired;
     private Integer remediationOwnerUserId;
     private Integer remediationOwnerId;

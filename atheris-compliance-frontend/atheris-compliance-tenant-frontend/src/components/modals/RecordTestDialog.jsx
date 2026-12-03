@@ -11,7 +11,7 @@ import OwnerPicker from '../org/OwnerPicker';
 export default function RecordTestDialog({ open, onClose, controlId, controlOwnerId, onSaved, onSnackbar }) {
   const [form, setForm] = useState({
     testDate: new Date().toISOString().split('T')[0], result: '', resultDescription: '',
-    failureSeverity: '', evidenceUrl: '', remediationRequired: false,
+    evidenceUrl: '', remediationRequired: false,
     remediationOwnerId: null, remediationDeadline: '',
   });
   const [files, setFiles] = useState([]);
@@ -24,7 +24,7 @@ export default function RecordTestDialog({ open, onClose, controlId, controlOwne
     if (open) {
       setForm({
         testDate: new Date().toISOString().split('T')[0], result: '', resultDescription: '',
-        failureSeverity: '', evidenceUrl: '', remediationRequired: false,
+        evidenceUrl: '', remediationRequired: false,
         remediationOwnerId: controlOwnerId ?? null, remediationDeadline: '',
       });
       setFiles([]);
@@ -44,7 +44,6 @@ export default function RecordTestDialog({ open, onClose, controlId, controlOwne
       fd.append('testDate', form.testDate);
       fd.append('result', form.result);
       if (form.resultDescription) fd.append('resultDescription', form.resultDescription);
-      if (form.failureSeverity) fd.append('failureSeverity', form.failureSeverity);
       if (form.remediationOwnerId) fd.append('remediationOwnerId', String(form.remediationOwnerId));
       if (form.remediationDeadline) fd.append('remediationDeadline', form.remediationDeadline);
       files.forEach(f => fd.append('files', f));
@@ -77,16 +76,6 @@ export default function RecordTestDialog({ open, onClose, controlId, controlOwne
             placeholder="Describe how the control was tested and what you observed."
             value={form.resultDescription}
             onChange={e => setForm(f => ({ ...f, resultDescription: e.target.value }))} /></Grid>
-          <Grid size={{ xs: 6 }}>
-            <TextField select label="Failure Severity" fullWidth size="small" value={form.failureSeverity}
-              onChange={e => setForm(f => ({ ...f, failureSeverity: e.target.value }))}>
-              <MenuItem value="">None</MenuItem>
-              <MenuItem value="Critical">Critical</MenuItem>
-              <MenuItem value="High">High</MenuItem>
-              <MenuItem value="Medium">Medium</MenuItem>
-              <MenuItem value="Low">Low</MenuItem>
-            </TextField>
-          </Grid>
           <Grid size={{ xs: 12 }}>
             <Button variant="outlined" component="label" fullWidth startIcon={<ArrowUpTrayIcon size={16} />}>
               {files.length ? `${files.length} file(s) selected` : 'Attach evidence * (PDF, PNG, JPG, XLSX)'}

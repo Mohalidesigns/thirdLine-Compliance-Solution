@@ -603,11 +603,6 @@ function DetailView({ detail, onBack, onRefresh, onEdit, onRecordTest, editOpen,
                         <TableCell>{t.testedByName || '-'}</TableCell>
                         <TableCell>
                           <StatusBadge label={t.result} tone={TEST_RESULT_TONE[t.result] || 'gray'} />
-                          {t.failureSeverity && (
-                            <Typography sx={{ display: 'block', mt: 0.25, fontSize: '0.75rem', color: TL.gray500 }}>
-                              Severity: {t.failureSeverity}
-                            </Typography>
-                          )}
                           {t.resultDescription && t.resultDescription.trim().toLowerCase() !== (t.result || '').toLowerCase() && (
                             <Typography sx={{ display: 'block', mt: 0.25, fontSize: '0.75rem', color: TL.gray500, maxWidth: 320 }}>
                               {t.resultDescription}
@@ -814,8 +809,7 @@ function SendTestLinkDialog({ open, control, onClose, onSnackbar }) {
 function RecordTestDialog({ open, onClose, controlId, controlOwnerId, onSaved, onSnackbar, saving, setSaving }) {
   const [form, setForm] = useState({
     testDate: new Date().toISOString().split('T')[0], result: '', resultDescription: '',
-    failureSeverity: '', remediationRequired: false, remediationOwnerId: null, remediationDeadline: '',
-  });
+    remediationRequired: false, remediationOwnerId: null, remediationDeadline: '' });
   const [files, setFiles] = useState([]);
   useEffect(() => {
     if (open) { setForm(f => ({ ...f, remediationOwnerId: controlOwnerId ?? null })); setFiles([]); }
@@ -828,7 +822,6 @@ function RecordTestDialog({ open, onClose, controlId, controlOwnerId, onSaved, o
       fd.append('testDate', form.testDate);
       fd.append('result', form.result);
       if (form.resultDescription) fd.append('resultDescription', form.resultDescription);
-      if (form.failureSeverity) fd.append('failureSeverity', form.failureSeverity);
       if (form.remediationOwnerId) fd.append('remediationOwnerId', String(form.remediationOwnerId));
       if (form.remediationDeadline) fd.append('remediationDeadline', form.remediationDeadline);
       files.forEach(f => fd.append('files', f));

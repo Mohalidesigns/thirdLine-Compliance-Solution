@@ -138,7 +138,6 @@ export default function ControlTestReviewPage() {
           <Field label="Result" children={<StateBadge tone={resultTone(test.result)} label={test.result || '—'} dot />} />
           <Field label="Test date" value={formatDate(test.testDate)} />
           <Field label="Tested by" value={test.testedByName || '—'} />
-          <Field label="Failure severity" value={test.failureSeverity} />
         </FieldGrid>
         {test.resultDescription && (
           <Box sx={{ mt: 2.5 }}><Field label="Notes" value={test.resultDescription} /></Box>

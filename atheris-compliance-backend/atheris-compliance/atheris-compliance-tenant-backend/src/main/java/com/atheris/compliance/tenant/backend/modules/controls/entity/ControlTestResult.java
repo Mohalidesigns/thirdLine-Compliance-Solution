@@ -25,7 +25,6 @@ public class ControlTestResult {
     private String result;
     @Column(columnDefinition = "text")
     private String resultDescription;
-    private String failureSeverity;
     @Builder.Default
     private Boolean remediationRequired = false;
     private Integer remediationOwnerUserId;

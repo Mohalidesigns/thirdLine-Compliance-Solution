@@ -67,7 +67,6 @@ public class ControlDetailResponse {
         private String testedByName;
         private String result;
         private String resultDescription;
-        private String failureSeverity;
         private Boolean remediationRequired;
         private String reviewStatus;
         private String reviewNotes;

@@ -284,7 +284,6 @@ public class ControlService {
                 .testedByName(t.getTestedByName())
                 .result(t.getResult())
                 .resultDescription(t.getResultDescription())
-                .failureSeverity(t.getFailureSeverity())
                 .remediationRequired(t.getRemediationRequired())
                 .reviewStatus(t.getReviewStatus())
                 .reviewNotes(t.getReviewNotes())

@@ -131,7 +131,6 @@ public class ControlTestService {
             .testedByName(testerName)
             .result(req.getResult())
             .resultDescription(req.getResultDescription())
-            .failureSeverity(req.getFailureSeverity())
             .remediationRequired(req.getRemediationRequired())
             .remediationOwnerUserId(req.getRemediationOwnerUserId())
             .remediationOwnerId(req.getRemediationOwnerId())
