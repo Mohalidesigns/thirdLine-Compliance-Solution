@@ -5,6 +5,7 @@ import {
   AppSidebar, Squares2x2Icon, InboxArrowDownIcon, DocumentTextIcon,
   ScaleIcon, BuildingLibraryIcon, ShieldCheckIcon, ExclamationTriangleIcon, CalendarIcon,
   BanknotesIcon, FolderOpenIcon, Cog6ToothIcon, BookOpenIcon, ChartBarIcon, ClipboardDocumentCheckIcon,
+  FingerPrintIcon,
   QueueListIcon,
 } from 'shared';
 import verityLogoDark from '../../Verity/Verity-white.svg';
@@ -61,7 +62,8 @@ export default function Sidebar(props) {
       { text: 'Regulators', path: '/regulators', icon: <BuildingLibraryIcon />, screen: 'REGULATORS' },
       { text: 'Returns', path: '/returns', icon: <CalendarIcon />, screen: 'RETURNS' },
       { text: 'Controls', path: '/controls', icon: <ShieldCheckIcon />, screen: 'CONTROLS' },
-      { text: 'Sanctions', path: '/sanctions', icon: <BanknotesIcon />, screen: 'SANCTIONS' },
+      { text: 'Regulatory Sanctions', path: '/sanctions', icon: <BanknotesIcon />, screen: 'SANCTIONS' },
+      { text: 'Sanctions Screening', path: '/screening', icon: <FingerPrintIcon />, screen: 'SCREENING' },
       { text: 'Evidence', path: '/evidence', icon: <FolderOpenIcon />, screen: 'EVIDENCE' },
     ] },
   ];

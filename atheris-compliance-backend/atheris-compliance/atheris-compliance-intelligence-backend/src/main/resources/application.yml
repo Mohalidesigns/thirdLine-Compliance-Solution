@@ -125,6 +125,19 @@ atheris:
     webhook-sender-interval-ms: 300000 # 5 minutes
     webhook-retry-interval-ms: 1800000 # 30 minutes
 
+  sanctions:
+    ingest-enabled: ${SANCTIONS_INGEST_ENABLED:true}
+    base-url: ${OPENSANCTIONS_BASE_URL:https://data.opensanctions.org}
+    token: ${OPENSANCTIONS_TOKEN:}     # commercial data-delivery token; blank = non-commercial public data
+    ingest-interval-ms: ${SANCTIONS_INGEST_INTERVAL_MS:21600000}  # 6 hours
+    datasets: ${SANCTIONS_DATASETS:ng_nigsac_sanctions,un_sc_sanctions}
+    distribution-enabled: ${SANCTIONS_DISTRIBUTION_ENABLED:true} # set false until the OpenSanctions licence is in place for prod
+    ng-file-backed: ${SANCTIONS_NG_FILE_BACKED:true}  # true = Nigeria is scraped from the NSC site, not OpenSanctions
+    nsc:
+      enabled: ${NSC_ENABLED:true}
+      base-url: ${NSC_BASE_URL:https://nigsac.gov.ng}
+      # Proxy is read from the standard HTTPS_PROXY / HTTP_PROXY env vars when the host is not directly reachable
+
 logging:
   level:
     com.atheris.compliance: DEBUG

@@ -410,4 +410,45 @@ public class PlatformApiClient {
             return null;
         }
     }
+
+    /** The sanctions datasets the platform distributes. {@code null} when the platform is unreachable. */
+    public List<Map<String, Object>> fetchSanctionsDatasets() {
+        try {
+            ResponseEntity<List<Map<String, Object>>> resp = rest.exchange(
+                baseUrl + "/api/v1/internal/sanctions/datasets", HttpMethod.GET, new HttpEntity<>(headers()),
+                new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+            return resp.getBody() != null ? resp.getBody() : List.of();
+        } catch (Exception e) {
+            log.error("Failed to fetch sanctions datasets from platform: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /** Changes to a sanctions dataset since a known version. {@code null} when the platform is unreachable. */
+    public PlatformSanctionsSync fetchSanctionsSync(String datasetCode, String sinceVersion) {
+        try {
+            String url = baseUrl + "/api/v1/internal/sanctions/" + java.net.URLEncoder.encode(datasetCode, "UTF-8") + "/sync";
+            if (sinceVersion != null && !sinceVersion.isBlank()) {
+                url += "?since=" + java.net.URLEncoder.encode(sinceVersion, "UTF-8");
+            }
+            return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers()),
+                PlatformSanctionsSync.class).getBody();
+        } catch (Exception e) {
+            log.error("Failed to fetch sanctions sync for {}: {}", datasetCode, e.getMessage());
+            return null;
+        }
+    }
+
+    /** A page of sanctions entries for a dataset (full pull). {@code null} when the platform is unreachable. */
+    public Map<String, Object> fetchSanctionsEntries(String datasetCode, int page, int size) {
+        try {
+            String url = baseUrl + "/api/v1/internal/sanctions/" + java.net.URLEncoder.encode(datasetCode, "UTF-8")
+                + "/entries?page=" + page + "&size=" + size;
+            return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(headers()),
+                new ParameterizedTypeReference<Map<String, Object>>() {}).getBody();
+        } catch (Exception e) {
+            log.error("Failed to fetch sanctions entries for {}: {}", datasetCode, e.getMessage());
+            return null;
+        }
+    }
 }

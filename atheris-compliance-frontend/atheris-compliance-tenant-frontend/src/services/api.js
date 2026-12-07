@@ -633,6 +633,26 @@ export const api = {
     },
     stats: (opts = {}) => request('/sanctions/stats', { signal: opts.signal }),
   },
+  screening: {
+    search: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/screening/search${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    entry: (id) => request(`/screening/entries/${id}`),
+    stats: (opts = {}) => request('/screening/stats', { signal: opts.signal }),
+    monitored: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/screening/monitored${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    createMonitored: (data) => request('/screening/monitored', { method: 'POST', body: JSON.stringify(data) }),
+    updateMonitored: (id, data) => request(`/screening/monitored/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    deleteMonitored: (id) => request(`/screening/monitored/${id}`, { method: 'DELETE' }),
+    rescreen: (id) => request(`/screening/monitored/${id}/rescreen`, { method: 'POST' }),
+  },
   evidence: {
     list: (page = 0, size = 20) => request(`/evidence?page=${page}&size=${size}`),
     register: (params = {}, opts = {}) => {

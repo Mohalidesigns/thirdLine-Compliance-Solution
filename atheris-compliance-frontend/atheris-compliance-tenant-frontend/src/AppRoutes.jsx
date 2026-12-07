@@ -24,6 +24,8 @@ const ReturnsPage = lazy(() => import('./pages/ReturnsPage'));
 const ReturnsDetailPage = lazy(() => import('./pages/ReturnsDetailPage'));
 const ReturnInstanceReviewPage = lazy(() => import('./pages/ReturnInstanceReviewPage'));
 const SanctionsPage = lazy(() => import('./pages/SanctionsPage'));
+const SanctionsScreeningPage = lazy(() => import('./pages/SanctionsScreeningPage'));
+const SanctionEntryDetailPage = lazy(() => import('./pages/SanctionEntryDetailPage'));
 const AuditTrailPage = lazy(() => import('./pages/AuditTrailPage'));
 const EvidenceVaultPage = lazy(() => import('./pages/EvidenceVaultPage'));
 const ObligationsRegisterPage = lazy(() => import('./pages/ObligationsRegisterPage'));
@@ -131,6 +133,8 @@ export default function AppRoutes() {
           <Route path="returns/:returnId" element={<RequireScreen screen="RETURNS"><ReturnsDetailPage /></RequireScreen>} />
           <Route path="returns/:returnId/instances/:instanceId/review" element={<RequireScreen screen="RETURNS"><ReturnInstanceReviewPage /></RequireScreen>} />
           <Route path="sanctions" element={<RequireScreen screen="SANCTIONS"><SanctionsPage /></RequireScreen>} />
+          <Route path="screening" element={<RequireScreen screen="SCREENING"><SanctionsScreeningPage /></RequireScreen>} />
+          <Route path="screening/:entryId" element={<RequireScreen screen="SCREENING"><SanctionEntryDetailPage /></RequireScreen>} />
           <Route path="audit" element={<RequireScreen screen="AUDIT_TRAIL"><AuditTrailPage /></RequireScreen>} />
           <Route path="evidence" element={<RequireScreen screen="EVIDENCE"><EvidenceVaultPage /></RequireScreen>} />
           <Route path="settings" element={<RequireScreen screen="SETTINGS"><SettingsPage /></RequireScreen>} />

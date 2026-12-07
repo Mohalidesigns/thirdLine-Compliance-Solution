@@ -58,6 +58,7 @@ public class ScreenAccessFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/v1/acts")) return Screen.ACTS;
         if (path.startsWith("/api/v1/regulators")) return Screen.REGULATORS;
         if (path.startsWith("/api/v1/sanctions")) return Screen.SANCTIONS;
+        if (path.startsWith("/api/v1/screening")) return Screen.SCREENING;
         if (path.startsWith("/api/v1/evidence")) return Screen.EVIDENCE;
         if (path.startsWith("/api/v1/runbooks")) return Screen.RUNBOOKS;
         if (path.startsWith("/api/v1/reports")) return Screen.REPORTS;

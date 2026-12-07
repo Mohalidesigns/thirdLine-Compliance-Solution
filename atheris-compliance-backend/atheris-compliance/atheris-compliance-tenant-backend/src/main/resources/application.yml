@@ -68,6 +68,9 @@ atheris:
   platform:
     base-url: ${PLATFORM_BASE_URL:http://localhost:9090}
     encryption-key: ${ENCRYPTION_KEY:temporary-dev-encryption-key-change-in-prod}
+  screening:
+    enabled: ${SCREENING_ENABLED:true}
+    sync-interval-ms: ${SCREENING_SYNC_INTERVAL_MS:21600000}  # 6 hours; staggered jitter applied per tenant
   email:
     from: ${EMAIL_FROM:noreply@atheris.com}
     # Base URL used to build click-through links in emails (the remediation page).
