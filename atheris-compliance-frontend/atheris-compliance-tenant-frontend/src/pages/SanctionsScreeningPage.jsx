@@ -6,6 +6,8 @@ import {
 } from '@mui/material';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+import { readOnlyScreen } from '../utils/rbac';
 import {
   PageHeader, SectionTable, KpiCards, FilterBar, SectionTabs, StatusBadge,
   UserGroupIcon, FingerPrintIcon, TrashIcon, ArrowPathIcon, GlobeAltIcon,
@@ -21,6 +23,8 @@ export default function SanctionsScreeningPage() {
   const navigate = useNavigate();
   const tab = params.get('tab') || 'search';
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const readOnly = readOnlyScreen(user, 'SCREENING');
   const [snack, setSnack] = useState('');
 
   const searchQuery = params.get('q') || '';
@@ -142,17 +146,18 @@ export default function SanctionsScreeningPage() {
       );
     } },
     { id: 'lastScreenedAt', label: 'Last screened', render: (r) => <span>{formatStamp(r.lastScreenedAt)}</span> },
-    { id: 'actions', label: '', render: (r) => (
+    ...(readOnly ? [] : [{ id: 'actions', label: '', render: (r) => (
       <Box sx={{ display: 'flex', gap: 0.5 }}>
         <Tooltip title="Re-screen"><IconButton size="small" onClick={(e) => { e.stopPropagation(); rescreenMut.mutate(r.entityId); }}><ArrowPathIcon size={16} /></IconButton></Tooltip>
         <Tooltip title="Remove"><IconButton size="small" onClick={(e) => { e.stopPropagation(); delMut.mutate(r.entityId); }}><TrashIcon size={16} /></IconButton></Tooltip>
       </Box>) },
+    ]),
   ];
 
   return (
     <Box>
       <PageHeader title="Sanctions Screening" subtitle="Search sanctions lists and monitor counterparties — lists are synced from the platform."
-        actions={<Button variant="contained" startIcon={<UserGroupIcon size={16} />} onClick={() => { setForm({ entityType: 'PERSON', name: '', aliases: '', country: '', notes: '' }); setAddOpen(true); }}>Add & monitor</Button>} />
+        actions={readOnly ? null : <Button variant="contained" startIcon={<UserGroupIcon size={16} />} onClick={() => { setForm({ entityType: 'PERSON', name: '', aliases: '', country: '', notes: '' }); setAddOpen(true); }}>Add & monitor</Button>} />
 
       <KpiCards items={kpis} onSelect={onKpi} />
 

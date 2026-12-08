@@ -562,6 +562,7 @@ cn: compliance
 mail: compliance@atheris.test
 description: Compliance team distribution group
 member: cn=cco,ou=people,dc=atheris,dc=test
+
 # --- Department members (report to their head) — for escalation testing ---
 dn: cn=amina okonkwo,ou=people,dc=atheris,dc=test
 objectClass: inetOrgPerson
@@ -654,16 +655,29 @@ uid: operationsofficer1
 userPassword: Passw0rd!
 manager: cn=headofoperations,ou=people,dc=atheris,dc=test
 
-dn: cn=ngozi okafor,ou=people,dc=atheris,dc=test
+dn: cn=branch user one,ou=people,dc=atheris,dc=test
 objectClass: inetOrgPerson
 objectClass: organizationalPerson
 objectClass: person
-cn: Ngozi Okafor
-sn: Okafor
-givenName: Ngozi
-title: Branch Operations Lead
-mail: branchlead1@atheris.test
-uid: branchlead1
+cn: Branch User One
+sn: One
+givenName: Branch
+title: Branch Officer
+mail: branchuser1@atheris.test
+uid: branchuser1
+userPassword: Passw0rd!
+manager: cn=headofoperations,ou=people,dc=atheris,dc=test
+
+dn: cn=branch user two,ou=people,dc=atheris,dc=test
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+cn: Branch User Two
+sn: Two
+givenName: Branch
+title: Branch Officer
+mail: branchuser2@atheris.test
+uid: branchuser2
 userPassword: Passw0rd!
 manager: cn=headofoperations,ou=people,dc=atheris,dc=test
 
@@ -718,19 +732,6 @@ mail: auditofficer1@atheris.test
 uid: auditofficer1
 userPassword: Passw0rd!
 manager: cn=chiefauditexecutive,ou=people,dc=atheris,dc=test
-
-dn: cn=zainab bello,ou=people,dc=atheris,dc=test
-objectClass: inetOrgPerson
-objectClass: organizationalPerson
-objectClass: person
-cn: Zainab Bello
-sn: Bello
-givenName: Zainab
-title: Legal Officer
-mail: legalofficer1@atheris.test
-uid: legalofficer1
-userPassword: Passw0rd!
-manager: cn=headoflegal,ou=people,dc=atheris,dc=test
 
 dn: cn=chuka nwankwo,ou=people,dc=atheris,dc=test
 objectClass: inetOrgPerson

@@ -458,7 +458,7 @@ function SystemUsersTab({ isAdmin, canManage }) {
         </TableContainer>
       </Card>
 
-      <InviteUserDialog open={inviteOpen} roles={roleList} onClose={() => setInviteOpen(false)}
+      <InviteUserDialog open={inviteOpen} roles={roleList} canManageRoles={canManage} onClose={() => setInviteOpen(false)}
         onSaved={() => { setInviteOpen(false); load(); }} onError={setError} />
       {accessUser && (
         <ManageAccessDialog user={accessUser} onClose={() => setAccessUser(null)} onError={setError} />
@@ -572,7 +572,7 @@ function RoleFormDialog({ role, onClose, onSaved, onError }) {
       };
       return role ? api.rbac.updateRole(role.roleId, body) : api.rbac.createRole(body);
     },
-    onSuccess: onSaved,
+    onSuccess: (saved) => onSaved?.(saved),
     onError: (e) => { setError(e.message); onError?.(e.message); },
   });
 
@@ -696,11 +696,16 @@ function ManageAccessDialog({ user, onClose, onError }) {
   );
 }
 
-function InviteUserDialog({ open, roles = [], onClose, onSaved, onError }) {
+function InviteUserDialog({ open, roles = [], canManageRoles = false, onClose, onSaved, onError }) {
+  const queryClient = useQueryClient();
   const [person, setPerson] = useState(null);
   const [form, setForm] = useState({ jobTitle: '', departmentId: '', teamId: '', role: 'ANALYST' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [newRoleOpen, setNewRoleOpen] = useState(false);
+
+  const roleQuery = useQuery({ queryKey: ['rbac', 'roles'], queryFn: () => api.rbac.roles(), enabled: open });
+  const roleList = roleQuery.data || roles;
 
   const deptsQuery = useQuery({ queryKey: ['org', 'departments', false], queryFn: () => api.org.departments(false), enabled: open });
   const teamsQuery = useQuery({ queryKey: ['org', 'teams'], queryFn: () => api.org.teams(), enabled: open });
@@ -708,7 +713,7 @@ function InviteUserDialog({ open, roles = [], onClose, onSaved, onError }) {
   const teams = (teamsQuery.data || []).filter((t) => !form.departmentId || t.departmentId === Number(form.departmentId));
 
   useEffect(() => {
-    if (open) { setPerson(null); setForm({ jobTitle: '', departmentId: '', teamId: '', role: 'ANALYST' }); setError(''); }
+    if (open) { setPerson(null); setForm({ jobTitle: '', departmentId: '', teamId: '', role: 'ANALYST' }); setError(''); setNewRoleOpen(false); }
   }, [open]);
 
   const email = person?.email || '';
@@ -758,10 +763,18 @@ function InviteUserDialog({ open, roles = [], onClose, onSaved, onError }) {
             </TextField>
           </Grid>
           <Grid size={{ xs: 12 }}>
-            <TextField select label="Role" fullWidth size="small" required value={form.role}
-              onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
-              {roles.map(r => <MenuItem key={r.code} value={r.code}>{r.name}</MenuItem>)}
-            </TextField>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+              <TextField select label="Role" fullWidth size="small" required value={form.role}
+                onChange={e => setForm(f => ({ ...f, role: e.target.value }))}>
+                {roleList.map(r => <MenuItem key={r.code} value={r.code}>{r.name}</MenuItem>)}
+              </TextField>
+              {canManageRoles && (
+                <Button variant="outlined" size="small" sx={{ height: 40, whiteSpace: 'nowrap' }}
+                  startIcon={<PlusIcon size={16} />} onClick={() => setNewRoleOpen(true)}>
+                  Add role
+                </Button>
+              )}
+            </Box>
           </Grid>
           {error && <Grid size={{ xs: 12 }}><Alert severity="error">{error}</Alert></Grid>}
         </Grid>
@@ -772,6 +785,15 @@ function InviteUserDialog({ open, roles = [], onClose, onSaved, onError }) {
           {saving ? 'Inviting...' : 'Send Invite'}
         </Button>
       </DialogActions>
+      {newRoleOpen && (
+        <RoleFormDialog onClose={() => setNewRoleOpen(false)}
+          onSaved={(created) => {
+            setNewRoleOpen(false);
+            queryClient.invalidateQueries({ queryKey: ['rbac', 'roles'] });
+            if (created?.code) setForm(f => ({ ...f, role: created.code }));
+          }}
+          onError={onError} />
+      )}
     </Dialog>
   );
 }
