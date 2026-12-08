@@ -21,9 +21,6 @@ import TemplatesTab from '../components/settings/TemplatesTab';
 import ThemesTab from '../components/settings/ThemesTab';
 import ComplianceSettingsTab from '../components/settings/ComplianceSettingsTab';
 
-const ROLE_OPTIONS = ['TENANT_ADMIN', 'CCO', 'ANALYST', 'AUDITOR', 'IT_OPS', 'USER_ADMIN', 'CONTRIBUTOR',
-  'CONTROL_TEST_REVIEWER', 'FINDINGS_REVIEW', 'RETURNS_REVIEWER', 'RUNBOOK_APPROVER'];
-
 export default function SettingsPage() {
   const [tab, setTab] = useState(0);
   const { user } = useAuth();

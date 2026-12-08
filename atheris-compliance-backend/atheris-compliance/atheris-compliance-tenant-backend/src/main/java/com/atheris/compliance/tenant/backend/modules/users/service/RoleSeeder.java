@@ -34,30 +34,50 @@ public class RoleSeeder {
         seedRole(AppRole.TENANT_ADMIN, "Tenant Admin", "Full control of the workspace", "ORGANISATION", all(ScreenAccess.WRITE));
         seedRole(AppRole.CCO, "Chief Compliance Officer", "Approves returns, control tests, findings and runbooks", "ORGANISATION", all(ScreenAccess.WRITE));
         seedRole(AppRole.ANALYST, "Compliance Analyst", "Runs compliance work across the organisation", "ORGANISATION", all(ScreenAccess.WRITE));
-        seedRole(AppRole.VIEWER, "Viewer", "Read-only across the organisation", "ORGANISATION", all(ScreenAccess.READ));
-        seedRole(AppRole.DEPARTMENT_VIEW, "Department Viewer", "Can view and edit within their department", "DEPARTMENT", all(ScreenAccess.WRITE));
-        seedRole(AppRole.UNIT_VIEW, "Unit Viewer", "Can view and edit within their unit", "UNIT", all(ScreenAccess.WRITE));
-        seedRole(AppRole.DEPARTMENT_AUDIT, "Department Auditor", "Read-only within their department", "DEPARTMENT", all(ScreenAccess.READ));
-        seedRole(AppRole.UNIT_AUDIT, "Unit Auditor", "Read-only within their unit", "UNIT", all(ScreenAccess.READ));
+        seedRole(AppRole.VIEWER, "Organisation Viewer", "Read-only across the organisation", "ORGANISATION", all(ScreenAccess.READ));
+        seedRole(AppRole.DEPARTMENT_VIEW, "Department Editor", "Can edit and manage within their department", "DEPARTMENT", all(ScreenAccess.WRITE));
+        seedRole(AppRole.UNIT_VIEW, "Unit Editor", "Can edit and manage within their unit", "UNIT", all(ScreenAccess.WRITE));
+        seedRole(AppRole.DEPARTMENT_AUDIT, "Department Viewer", "Read-only within their department", "DEPARTMENT", all(ScreenAccess.READ));
+        seedRole(AppRole.UNIT_AUDIT, "Unit Viewer", "Read-only within their unit", "UNIT", all(ScreenAccess.READ));
         seedRole(AppRole.RETURN_CONTRIBUTOR, "Return Contributor", "Submits returns within their team", "DEPARTMENT",
             some(Screen.DASHBOARD, Screen.TASKS, Screen.RETURNS, Screen.FINDINGS, Screen.EVIDENCE));
         seedRole(AppRole.CONTROL_CONTRIBUTOR, "Control Contributor", "Records control tests and remediation within their team", "DEPARTMENT",
             some(Screen.DASHBOARD, Screen.TASKS, Screen.CONTROLS, Screen.FINDINGS, Screen.EVIDENCE));
         seedRole(AppRole.USER_ADMIN, "User Admin", "Manages users and their per-screen access", "ORGANISATION",
             some(Screen.DASHBOARD, Screen.SETTINGS, Screen.USERS, Screen.ORGANIZATION, Screen.AUDIT_TRAIL));
+        seedPerScreenRoles();
         screenAccessService.evictAll();
         log.info("[Rbac] seeded {} system roles", AppRole.SYSTEM.size());
     }
 
+    private void seedPerScreenRoles() {
+        for (Screen s : Screen.values()) {
+            seedRole(s.name() + "_VIEWER", s.label() + " Viewer",
+                "Read-only access to " + s.label(), "ORGANISATION", only(s, ScreenAccess.READ));
+            seedRole(s.name() + "_EDITOR", s.label() + " Editor",
+                "Create and edit within " + s.label(), "ORGANISATION", only(s, ScreenAccess.WRITE));
+        }
+    }
+
     private void seedRole(String code, String name, String description, String scope, Map<Screen, ScreenAccess> matrix) {
-        Role role = roles.findByCode(code).orElseGet(() -> roles.save(Role.builder()
-            .code(code).name(name).description(description).defaultScope(scope)
-            .isSystem(true).isActive(true).build()));
+        Role role = roles.findByCode(code).orElse(null);
+        if (role == null) {
+            role = roles.save(Role.builder()
+                .code(code).name(name).description(description).defaultScope(scope)
+                .isSystem(true).isActive(true).build());
+        } else {
+            role.setName(name);
+            role.setDescription(description);
+            role.setDefaultScope(scope);
+            role.setIsSystem(true);
+            roles.save(role);
+        }
         rolePerms.deleteByRoleId(role.getRoleId());
         rolePerms.flush();
+        Integer roleId = role.getRoleId();
         List<RolePermission> rows = new ArrayList<>();
         matrix.forEach((screen, access) -> rows.add(RolePermission.builder()
-            .roleId(role.getRoleId()).resource(screen.name()).accessLevel(access.name()).build()));
+            .roleId(roleId).resource(screen.name()).accessLevel(access.name()).build()));
         rolePerms.saveAll(rows);
     }
 
@@ -71,6 +91,13 @@ public class RoleSeeder {
         Map<Screen, ScreenAccess> m = new EnumMap<>(Screen.class);
         for (Screen s : Screen.values()) m.put(s, ScreenAccess.NONE);
         for (Screen s : screens) m.put(s, ScreenAccess.WRITE);
+        return m;
+    }
+
+    private static Map<Screen, ScreenAccess> only(Screen screen, ScreenAccess access) {
+        Map<Screen, ScreenAccess> m = new EnumMap<>(Screen.class);
+        for (Screen s : Screen.values()) m.put(s, ScreenAccess.NONE);
+        m.put(screen, access);
         return m;
     }
 }

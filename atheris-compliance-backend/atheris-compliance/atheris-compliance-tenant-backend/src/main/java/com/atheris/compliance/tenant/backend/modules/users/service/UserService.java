@@ -201,12 +201,18 @@ public class UserService {
         return toDto(u, false);
     }
 
+    private String roleName(String code) {
+        if (code == null) return null;
+        return roles.findByCode(code).map(com.atheris.compliance.tenant.backend.modules.users.entity.Role::getName).orElse(code);
+    }
+
     private UserDto toDto(User u, boolean withAccess) {
         String managerName = u.getManagerUserId() == null ? null
             : users.findById(u.getManagerUserId()).map(User::getFullName).orElse(null);
         return UserDto.builder()
             .userId(u.getUserId()).email(u.getEmail()).fullName(u.getFullName())
             .jobTitle(u.getJobTitle()).department(u.getDepartment()).role(u.getRole())
+            .roleName(roleName(u.getRole()))
             .scope(u.getScope())
             .managerUserId(u.getManagerUserId()).managerName(managerName)
             .isActive(u.getIsActive()).inviteStatus(u.getInviteStatus())

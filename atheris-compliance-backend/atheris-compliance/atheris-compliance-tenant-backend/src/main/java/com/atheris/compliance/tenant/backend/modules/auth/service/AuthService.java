@@ -31,6 +31,7 @@ public class AuthService {
     private final LdapAuthService ldapAuth;
     private final com.atheris.compliance.tenant.backend.modules.audit.service.AuditService audit;
     private final com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService screenAccessService;
+    private final com.atheris.compliance.tenant.backend.modules.users.repository.RoleRepository roles;
 
     private static final int INVITE_EXPIRY_HOURS = 72;
     private static final int RESET_EXPIRY_HOURS = 1;
@@ -267,6 +268,7 @@ public class AuthService {
                 .email(u.getEmail())
                 .fullName(u.getFullName())
                 .role(u.getRole())
+                .roleName(roles.findByCode(u.getRole()).map(com.atheris.compliance.tenant.backend.modules.users.entity.Role::getName).orElse(u.getRole()))
                 .scope(u.getScope())
                 .screenAccess(screenAccessService.effectiveKeys(u))
                 .build())

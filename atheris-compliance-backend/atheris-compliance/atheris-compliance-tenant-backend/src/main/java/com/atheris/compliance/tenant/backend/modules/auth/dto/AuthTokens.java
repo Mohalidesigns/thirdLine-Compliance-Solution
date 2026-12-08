@@ -19,6 +19,7 @@ public class AuthTokens {
         private String email;
         private String fullName;
         private String role;
+        private String roleName;
         private String scope;
         @Builder.Default
         private java.util.Map<String, String> screenAccess = java.util.Map.of();

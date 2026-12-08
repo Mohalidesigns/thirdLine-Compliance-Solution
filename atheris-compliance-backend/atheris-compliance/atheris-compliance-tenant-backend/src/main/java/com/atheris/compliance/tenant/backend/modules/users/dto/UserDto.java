@@ -14,6 +14,7 @@ public class UserDto {
     private String jobTitle;
     private String department;
     private String role;
+    private String roleName;
     private String scope;
     private Integer managerUserId;
     private String managerName;

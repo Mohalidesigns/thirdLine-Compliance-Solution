@@ -1,5 +1,10 @@
 package com.atheris.compliance.tenant.backend.shared.util;
 
+import com.atheris.compliance.tenant.backend.shared.rbac.Screen;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 public final class AppRole {
 
     private AppRole() {}
@@ -16,9 +21,28 @@ public final class AppRole {
     public static final String CONTROL_CONTRIBUTOR = "CONTROL_CONTRIBUTOR";
     public static final String USER_ADMIN = "USER_ADMIN";
 
-    public static final java.util.Set<String> SYSTEM = java.util.Set.of(
+    public static final Set<String> BASE_SYSTEM = Set.of(
         ANALYST, CCO, TENANT_ADMIN, VIEWER, DEPARTMENT_VIEW, UNIT_VIEW,
         DEPARTMENT_AUDIT, UNIT_AUDIT, RETURN_CONTRIBUTOR, CONTROL_CONTRIBUTOR, USER_ADMIN);
+
+    public static final Set<String> SYSTEM = buildSystem();
+
+    private static Set<String> buildSystem() {
+        Set<String> codes = new LinkedHashSet<>(BASE_SYSTEM);
+        for (Screen s : Screen.values()) {
+            codes.add(s.name() + "_VIEWER");
+            codes.add(s.name() + "_EDITOR");
+        }
+        return Set.copyOf(codes);
+    }
+
+    public static String screenViewer(Screen s) {
+        return s.name() + "_VIEWER";
+    }
+
+    public static String screenEditor(Screen s) {
+        return s.name() + "_EDITOR";
+    }
 
     public static final String USER_MANAGERS =
         "'" + TENANT_ADMIN + "','" + CCO + "','" + USER_ADMIN + "','" + ANALYST + "'";
