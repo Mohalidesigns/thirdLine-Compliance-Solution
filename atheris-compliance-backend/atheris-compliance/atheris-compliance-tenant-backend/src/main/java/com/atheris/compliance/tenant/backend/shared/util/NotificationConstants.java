@@ -13,6 +13,7 @@ public final class NotificationConstants {
     public static final String CATEGORY_CONTROLS = "controls";
     public static final String CATEGORY_FINDINGS = "findings";
     public static final String CATEGORY_RETURNS = "returns";
+    public static final String CATEGORY_ASSESSMENTS = "assessments";
 
     /** Notification severity (lower-case; distinct from the obligation risk bands). */
     public static final String SEVERITY_HIGH = "high";

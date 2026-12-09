@@ -67,6 +67,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
     requireFindingReview: initial.requireFindingReview ?? true,
     complianceTeamEmail: initial.complianceTeamEmail || '',
     riskView: initial.riskView || 'RESIDUAL',
+    complianceSource: initial.complianceSource || 'ASSESSMENTS',
   }), [initial]);
   const [form, setForm] = useState(seed);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -88,6 +89,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
       requireFindingReview: form.requireFindingReview,
       complianceTeamEmail: form.complianceTeamEmail || null,
       riskView: form.riskView,
+      complianceSource: form.complianceSource,
     }),
     onSuccess: () => onSaved('Compliance settings saved.'),
     onError: (e) => onError(e.message || 'Could not save compliance settings.'),
@@ -114,6 +116,21 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
               value={form.complianceTeamEmail} onChange={set('complianceTeamEmail')}
               placeholder="compliance@yourbank.com"
               helperText="A group inbox, e.g. compliance@… Leave blank to disable." />
+          </Grid>
+        </Grid>
+        {saveRow}
+      </DataCard>
+
+      <DataCard title="Compliance source" sx={{ mb: 3 }}
+        subtitle="What determines an obligation's compliance status and risk score. Control testing always runs and is reported, but only affects compliance when selected here.">
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 5 }}>
+            <TextField select fullWidth size="small" label="Compliance status source"
+              value={form.complianceSource} onChange={set('complianceSource')}
+              helperText="Assessment responses (default) or control-test results.">
+              <MenuItem value="ASSESSMENTS">Assessments</MenuItem>
+              <MenuItem value="CONTROL_TESTS">Control testing</MenuItem>
+            </TextField>
           </Grid>
         </Grid>
         {saveRow}
@@ -218,7 +235,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
                 onChange={e => setForm(f => ({ ...f, requireControlTestReview: e.target.checked }))} />}
               label="Require review of control tests" />
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 0.5 }}>
-              On: every recorded test is Pending until accepted. Off: in-app/runbook tests are accepted on record
+              On: every recorded test is Pending until accepted. Off: in-app tests are accepted on record
               (public-test-link submissions are always reviewed).
             </Typography>
           </Grid>

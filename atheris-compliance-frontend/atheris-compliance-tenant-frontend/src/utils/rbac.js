@@ -3,7 +3,7 @@ export const SCREEN_META = [
   { key: 'REPORTS', label: 'Reports', group: 'Overview', route: '/reports' },
   { key: 'TASKS', label: 'Tasks', group: 'Actionables', route: '/tasks' },
   { key: 'REVIEW_INBOX', label: 'Compliance Intelligence', group: 'Actionables', route: '/review' },
-  { key: 'RUNBOOKS', label: 'Runbooks', group: 'Actionables', route: '/runbooks' },
+  { key: 'ASSESSMENTS', label: 'Assessments', group: 'Actionables', route: '/assessments' },
   { key: 'FINDINGS', label: 'Findings', group: 'Actionables', route: '/findings' },
   { key: 'OBLIGATIONS', label: 'Obligations', group: 'Compendium', route: '/obligations' },
   { key: 'CONTROLS', label: 'Controls', group: 'Compendium', route: '/controls' },
@@ -25,7 +25,7 @@ export const SCREEN_KEYS = SCREEN_META.map((s) => s.key);
 
 export const ACCESS_LEVELS = ['NONE', 'READ', 'WRITE'];
 
-const LANDING = ['DASHBOARD', 'TASKS', 'REVIEW_INBOX', 'OBLIGATIONS', 'CONTROLS', 'RETURNS', 'FINDINGS', 'RUNBOOKS', 'EVIDENCE'];
+const LANDING = ['DASHBOARD', 'TASKS', 'REVIEW_INBOX', 'OBLIGATIONS', 'CONTROLS', 'RETURNS', 'FINDINGS', 'ASSESSMENTS', 'EVIDENCE'];
 
 export const isAdmin = (user) => user?.role === 'TENANT_ADMIN';
 

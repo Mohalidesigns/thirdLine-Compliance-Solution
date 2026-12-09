@@ -15,8 +15,6 @@ import com.atheris.compliance.tenant.backend.modules.obligations.repository.Obli
 import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationRepository;
 import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationSanctionRepository;
 import com.atheris.compliance.tenant.backend.modules.requirements.service.RequirementMergeService;
-import com.atheris.compliance.tenant.backend.modules.runbooks.entity.Runbook;
-import com.atheris.compliance.tenant.backend.modules.runbooks.repository.RunbookRepository;
 import com.atheris.compliance.tenant.backend.shared.platform.dto.PlatformRegulationSeed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +31,7 @@ import java.util.stream.Collectors;
  *   <li><b>Duplicate obligations</b> — the toolkit repeated rows on the generic CRMP sheet, so
  *       pairs of seeded obligations share instrument + {@link ObligationKey}. One is kept (the one a
  *       user has worked on, else the platform's surviving copy, else the lowest id); every reference
- *       to the other — return and sanction links, findings, classification history, runbooks,
+ *       to the other — return and sanction links, findings, classification history,
  *       evidence, control links — moves to the kept row before it is deleted. A group in which two
  *       rows were both edited is left alone.</li>
  *   <li><b>Control links</b> — the seed linked every control to every obligation of its act and
@@ -55,7 +53,6 @@ public class SeedLinkRepairService {
     private final ObligationSanctionRepository obligationSanctions;
     private final ControlRepository controlRepo;
     private final FindingRepository findings;
-    private final RunbookRepository runbooks;
     private final EvidenceFileRepository evidence;
     private final RequirementMergeService requirementMerge;
 
@@ -189,13 +186,6 @@ public class SeedLinkRepairService {
         List<EvidenceFile> movedEvidence = evidence.findBySourceTypeInAndSourceIdIn(List.of("obligation"), losers);
         movedEvidence.forEach(e -> e.setSourceId(loserToKeeper.get(e.getSourceId())));
         evidence.saveAll(movedEvidence);
-
-        List<Runbook> movedRunbooks = new ArrayList<>();
-        for (Runbook r : runbooks.findAll()) {
-            List<Long> replaced = replaceIds(r.getLinkedObligationIds(), loserToKeeper);
-            if (replaced != null) { r.setLinkedObligationIds(replaced); movedRunbooks.add(r); }
-        }
-        runbooks.saveAll(movedRunbooks);
 
         List<Control> movedControls = new ArrayList<>();
         for (Control c : controlRepo.findAll()) {

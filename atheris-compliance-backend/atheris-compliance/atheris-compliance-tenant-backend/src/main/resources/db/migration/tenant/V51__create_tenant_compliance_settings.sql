@@ -16,6 +16,7 @@ CREATE TABLE tenant_compliance_settings (
     require_finding_review      BOOLEAN NOT NULL DEFAULT TRUE,
     compliance_team_email       VARCHAR(255),
     risk_view                   VARCHAR(20) NOT NULL DEFAULT 'RESIDUAL',
+    compliance_source           VARCHAR(30) NOT NULL DEFAULT 'ASSESSMENTS',
     created_at              TIMESTAMP DEFAULT NOW(),
     updated_at              TIMESTAMP DEFAULT NOW()
 );

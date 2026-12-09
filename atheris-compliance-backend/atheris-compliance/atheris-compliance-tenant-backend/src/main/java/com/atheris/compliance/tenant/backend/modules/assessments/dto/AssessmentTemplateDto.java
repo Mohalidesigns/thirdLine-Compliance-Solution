@@ -1,0 +1,28 @@
+package com.atheris.compliance.tenant.backend.modules.assessments.dto;
+
+import lombok.*;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
+public class AssessmentTemplateDto {
+    private Long templateId;
+    private String code;
+    private String name;
+    private String category;
+    private String framework;
+    private String description;
+    private Integer version;
+    private String status;
+    private String source;
+    private Integer ownerUserId;
+    private String ownerName;
+    private Map<String, Object> scoring;
+    private Map<String, Object> approvals;
+    private Long questionCount;
+    private Instant createdAt;
+    private Instant updatedAt;
+    private List<TemplateQuestionDto> questions;
+}

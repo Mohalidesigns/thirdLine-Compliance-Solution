@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import {
   PageHeader, KpiCards, FilterBar, SectionTable, StatusBadge, EntityDrawer,
-  ArrowPathIcon, ArrowDownTrayIcon, ArrowUpTrayIcon, FolderOpenIcon,
+  ArrowPathIcon, ArrowDownTrayIcon, ArrowUpTrayIcon,
   ClipboardDocumentCheckIcon, ShieldCheckIcon, DocumentTextIcon, LinkIcon,
 } from 'shared';
 import { api } from '../services/api';
@@ -19,7 +19,6 @@ const CATEGORIES = [
   { key: 'control_tests', label: 'Control Tests', tone: 'blue', icon: <ClipboardDocumentCheckIcon /> },
   { key: 'findings', label: 'Findings', tone: 'red', icon: <ShieldCheckIcon /> },
   { key: 'returns', label: 'Returns', tone: 'green', icon: <DocumentTextIcon /> },
-  { key: 'runbooks', label: 'Runbooks', tone: 'purple', icon: <FolderOpenIcon /> },
 ];
 
 const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
@@ -124,7 +123,7 @@ export default function EvidenceVaultPage() {
     <Box>
       <PageHeader
         title="Evidence Vault"
-        subtitle={`${stats?.total ?? 0} files — control tests, findings, returns, obligations, controls and runbooks`}
+        subtitle={`${stats?.total ?? 0} files — control tests, findings, returns, obligations and controls`}
         actions={(
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {canUpload && (
@@ -155,7 +154,6 @@ export default function EvidenceVaultPage() {
               { value: 'return_event', label: 'Return event' },
               { value: 'obligation', label: 'Obligation' },
               { value: 'control', label: 'Control' },
-              { value: 'RUNBOOK_STEP', label: 'Runbook step' },
             ] },
         ]}
         showClear={!!search || !!sourceType || !!category}

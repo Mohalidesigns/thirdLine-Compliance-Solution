@@ -906,115 +906,6 @@ export const api = {
     create: (data) => request('/stakeholder-titles', { method: 'POST', body: JSON.stringify(data) }),
     update: (id, data) => request(`/stakeholder-titles/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   },
-  // Compliance Runbooks — contract: runbook library, versions, executions, templates, coverage.
-  // Every read takes { signal } so TanStack Query can cancel it.
-  runbooks: {
-    list: (params = {}, opts = {}) => request(`/runbooks${toQuery(params)}`, { signal: opts.signal }),
-    stats: (opts = {}) => request('/runbooks/stats', { signal: opts.signal }),
-    dashboard: (opts = {}) => request('/runbooks/dashboard', { signal: opts.signal }),
-    // Active users any runbook role may pick as owner / operator / assignee (GET /users is admin-only).
-    assignees: (opts = {}) => request('/runbooks/assignees', { signal: opts.signal }),
-    templateRevision: (id) => request(`/runbooks/${id}/template-revision`, { method: 'POST' }),
-    get: (id, opts = {}) => request(`/runbooks/${id}`, { signal: opts.signal }),
-    create: (data) => request('/runbooks', { method: 'POST', body: JSON.stringify(data) }),
-    update: (id, data) => request(`/runbooks/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-    remove: (id) => request(`/runbooks/${id}`, { method: 'DELETE' }),
-    clone: (id, data) => request(`/runbooks/${id}/clone`, { method: 'POST', body: JSON.stringify(data) }),
-    deprecate: (id, reason) => request(`/runbooks/${id}/deprecate`, { method: 'POST', body: JSON.stringify({ reason }) }),
-    archive: (id, reason) => request(`/runbooks/${id}/archive`, { method: 'POST', body: JSON.stringify({ reason }) }),
-    setClauses: (id, clauseIds) => request(`/runbooks/${id}/clauses`, { method: 'PUT', body: JSON.stringify({ clauseIds }) }),
-    setLinks: (id, data) => request(`/runbooks/${id}/links`, { method: 'PUT', body: JSON.stringify(data) }),
-    exportJson: (id) => rawRequest(`/runbooks/${id}/export?format=json`, {
-      responseType: 'blob', fallbackName: `runbook-${id}.json`,
-    }).then((file) => { saveBlob(file); return file; }),
-    importJson: (file) => {
-      const fd = new FormData();
-      fd.append('file', file);
-      return rawRequest('/runbooks/import', { method: 'POST', body: fd });
-    },
-    versions: {
-      list: (id, opts = {}) => request(`/runbooks/${id}/versions`, { signal: opts.signal }),
-      createDraft: (id) => request(`/runbooks/${id}/versions`, { method: 'POST' }),
-      get: (id, vid, opts = {}) => request(`/runbooks/${id}/versions/${vid}`, { signal: opts.signal }),
-      save: (id, vid, tree) => request(`/runbooks/${id}/versions/${vid}`, { method: 'PUT', body: JSON.stringify(tree) }),
-      lint: (id, vid) => request(`/runbooks/${id}/versions/${vid}/lint`, { method: 'POST' }),
-      diff: (id, vid, otherVid, opts = {}) => request(`/runbooks/${id}/versions/${vid}/diff/${otherVid}`, { signal: opts.signal }),
-      submit: (id, vid) => request(`/runbooks/${id}/versions/${vid}/submit`, { method: 'POST' }),
-      approve: (id, vid, data) => request(`/runbooks/${id}/versions/${vid}/approve`, { method: 'POST', body: JSON.stringify(data) }),
-      reject: (id, vid, data) => request(`/runbooks/${id}/versions/${vid}/reject`, { method: 'POST', body: JSON.stringify(data) }),
-      publish: (id, vid, data) => request(`/runbooks/${id}/versions/${vid}/publish`, { method: 'POST', body: JSON.stringify(data) }),
-    },
-    approvalsPending: (opts = {}) => request('/runbooks/approvals/pending', { signal: opts.signal }),
-    schedules: {
-      list: (id, opts = {}) => request(`/runbooks/${id}/schedules`, { signal: opts.signal }),
-      create: (id, data) => request(`/runbooks/${id}/schedules`, { method: 'POST', body: JSON.stringify(data) }),
-      update: (id, sid, data) => request(`/runbooks/${id}/schedules/${sid}`, { method: 'PUT', body: JSON.stringify(data) }),
-      remove: (id, sid) => request(`/runbooks/${id}/schedules/${sid}`, { method: 'DELETE' }),
-    },
-    frameworks: {
-      list: (opts = {}) => request('/runbooks/frameworks', { signal: opts.signal }),
-      clauses: (frameworkId, params = {}, opts = {}) =>
-        request(`/runbooks/frameworks/${frameworkId}/clauses${toQuery(params)}`, { signal: opts.signal }),
-      searchClauses: (params = {}, opts = {}) => request(`/runbooks/clauses${toQuery(params)}`, { signal: opts.signal }),
-      create: (data) => request('/runbooks/frameworks', { method: 'POST', body: JSON.stringify(data) }),
-      addClause: (frameworkId, data) => request(`/runbooks/frameworks/${frameworkId}/clauses`, {
-        method: 'POST', body: JSON.stringify(data),
-      }),
-    },
-    executions: {
-      list: (params = {}, opts = {}) => request(`/runbooks/executions${toQuery(params)}`, { signal: opts.signal }),
-      stats: (opts = {}) => request('/runbooks/executions/stats', { signal: opts.signal }),
-      start: (runbookId, data) => request(`/runbooks/${runbookId}/executions`, { method: 'POST', body: JSON.stringify(data) }),
-      get: (execId, opts = {}) => request(`/runbooks/executions/${execId}`, { signal: opts.signal }),
-      preflight: (execId, prereqAcks) => request(`/runbooks/executions/${execId}/preflight`, {
-        method: 'POST', body: JSON.stringify({ prereqAcks }),
-      }),
-      startStep: (execId, stepExecId) => request(`/runbooks/executions/${execId}/steps/${stepExecId}/start`, { method: 'POST' }),
-      passStep: (execId, stepExecId, data) => request(`/runbooks/executions/${execId}/steps/${stepExecId}/pass`, {
-        method: 'POST', body: JSON.stringify(data),
-      }),
-      failStep: (execId, stepExecId, data) => request(`/runbooks/executions/${execId}/steps/${stepExecId}/fail`, {
-        method: 'POST', body: JSON.stringify(data),
-      }),
-      skipStep: (execId, stepExecId, data) => request(`/runbooks/executions/${execId}/steps/${stepExecId}/skip`, {
-        method: 'POST', body: JSON.stringify(data),
-      }),
-      verifyStep: (execId, stepExecId, password) => request(`/runbooks/executions/${execId}/steps/${stepExecId}/verify`, {
-        method: 'POST', body: JSON.stringify({ password }),
-      }),
-      // fields: { file?, reqId?, evidenceType?, externalRef?, attestationText?, pastedOutput? } — exactly one payload.
-      captureEvidence: (execId, stepExecId, fields) => {
-        const fd = new FormData();
-        Object.entries(fields || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') fd.append(k, v); });
-        return rawRequest(`/runbooks/executions/${execId}/steps/${stepExecId}/evidence`, { method: 'POST', body: fd });
-      },
-      stepEvidence: (execId, stepExecId, opts = {}) =>
-        request(`/runbooks/executions/${execId}/steps/${stepExecId}/evidence`, { signal: opts.signal }),
-      downloadEvidence: (execId, evidenceId) => rawRequest(`/runbooks/executions/${execId}/evidence/${evidenceId}/download`, {
-        responseType: 'blob', fallbackName: `evidence-${evidenceId}.bin`,
-      }).then((file) => { saveBlob(file); return file; }),
-      pause: (execId, reason) => request(`/runbooks/executions/${execId}/pause`, { method: 'POST', body: JSON.stringify({ reason }) }),
-      resume: (execId) => request(`/runbooks/executions/${execId}/resume`, { method: 'POST' }),
-      abort: (execId, reason) => request(`/runbooks/executions/${execId}/abort`, { method: 'POST', body: JSON.stringify({ reason }) }),
-      escalate: (execId, data) => request(`/runbooks/executions/${execId}/escalate`, { method: 'POST', body: JSON.stringify(data) }),
-      ackEscalation: (execId, escId) => request(`/runbooks/executions/${execId}/escalations/${escId}/ack`, { method: 'POST' }),
-      rollback: (execId, reason) => request(`/runbooks/executions/${execId}/rollback`, { method: 'POST', body: JSON.stringify({ reason }) }),
-      signoff: (execId, data) => request(`/runbooks/executions/${execId}/signoff`, { method: 'POST', body: JSON.stringify(data) }),
-      generatePack: (execId, data) => request(`/runbooks/executions/${execId}/pack`, { method: 'POST', body: JSON.stringify(data || {}) }),
-      downloadPack: (execId) => rawRequest(`/runbooks/executions/${execId}/pack`, {
-        responseType: 'blob', fallbackName: `evidence-pack-${execId}.zip`,
-      }).then((file) => { saveBlob(file); return file; }),
-      timeline: (execId, opts = {}) => request(`/runbooks/executions/${execId}/timeline`, { signal: opts.signal }),
-    },
-    templates: {
-      list: (opts = {}) => request('/runbooks/templates', { signal: opts.signal }),
-      get: (code, opts = {}) => request(`/runbooks/templates/${encodeURIComponent(code)}`, { signal: opts.signal }),
-      adopt: (code, data) => request(`/runbooks/templates/${encodeURIComponent(code)}/adopt`, {
-        method: 'POST', body: JSON.stringify(data),
-      }),
-    },
-    coverage: (params = {}, opts = {}) => request(`/runbooks/coverage${toQuery(params)}`, { signal: opts.signal }),
-  },
   users: {
     me: () => request('/users/me'),
     // q narrows by name/email/job title; includeInactive also returns deactivated users (Settings)
@@ -1051,5 +942,78 @@ export const api = {
   ldap: {
     // Directory search for the person picker. Returns { enabled, users:[{email, fullName}] }.
     users: (q, opts = {}) => request(`/ldap/users${q ? `?q=${encodeURIComponent(q)}` : ''}`, { signal: opts.signal }),
+  },
+  assessments: {
+    stats: (opts = {}) => request('/assessments/stats', { signal: opts.signal }),
+    questions: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-questions${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    question: (id, opts = {}) => request(`/assessment-questions/${id}`, { signal: opts.signal }),
+    createQuestion: (data) => request('/assessment-questions', { method: 'POST', body: JSON.stringify(data) }),
+    updateQuestion: (id, data) => request(`/assessment-questions/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    archiveQuestion: (id) => request(`/assessment-questions/${id}/archive`, { method: 'PUT' }),
+    themes: (activeOnly = false, opts = {}) => request(`/assessment-questions/themes?activeOnly=${activeOnly}`, { signal: opts.signal }),
+    createTheme: (data) => request('/assessment-questions/themes', { method: 'POST', body: JSON.stringify(data) }),
+    updateTheme: (id, data) => request(`/assessment-questions/themes/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    templates: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-templates${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    templateCategories: (opts = {}) => request('/assessment-templates/categories', { signal: opts.signal }),
+    template: (id, opts = {}) => request(`/assessment-templates/${id}`, { signal: opts.signal }),
+    templateQuestionnaire: (id, opts = {}) => request(`/assessment-templates/${id}/questionnaire`, { signal: opts.signal }),
+    createTemplate: (data) => request('/assessment-templates', { method: 'POST', body: JSON.stringify(data) }),
+    updateTemplate: (id, data) => request(`/assessment-templates/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    copyTemplate: (id) => request(`/assessment-templates/${id}/copy`, { method: 'POST' }),
+    deleteTemplate: (id) => request(`/assessment-templates/${id}`, { method: 'DELETE' }),
+
+    adoptions: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-adoptions${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    adoptionQueue: (opts = {}) => request('/assessment-adoptions/queue', { signal: opts.signal }),
+    adoption: (id, opts = {}) => request(`/assessment-adoptions/${id}`, { signal: opts.signal }),
+    submitAdoption: (data) => request('/assessment-adoptions', { method: 'POST', body: JSON.stringify(data) }),
+    decideAdoption: (id, decision, notes) => request(`/assessment-adoptions/${id}/decide`, {
+      method: 'PUT', body: JSON.stringify({ decision, notes }),
+    }),
+    completeAdoption: (id) => request(`/assessment-adoptions/${id}/complete`, { method: 'PUT' }),
+
+    campaigns: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-campaigns${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    campaign: (id, opts = {}) => request(`/assessment-campaigns/${id}`, { signal: opts.signal }),
+    createCampaign: (data) => request('/assessment-campaigns', { method: 'POST', body: JSON.stringify(data) }),
+    updateCampaign: (id, data) => request(`/assessment-campaigns/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    submitCampaign: (id) => request(`/assessment-campaigns/${id}/submit`, { method: 'PUT' }),
+    decideCampaign: (id, decision, notes) => request(`/assessment-campaigns/${id}/decide`, {
+      method: 'PUT', body: JSON.stringify({ decision, notes }),
+    }),
+    launchCampaign: (id) => request(`/assessment-campaigns/${id}/launch`, { method: 'PUT' }),
+
+    instances: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-instances${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    instance: (id, opts = {}) => request(`/assessment-instances/${id}`, { signal: opts.signal }),
+    startInstance: (id) => request(`/assessment-instances/${id}/start`, { method: 'PUT' }),
+    saveInstanceResponses: (id, responses) => request(`/assessment-instances/${id}/responses`, {
+      method: 'PUT', body: JSON.stringify({ responses }),
+    }),
+    submitInstance: (id, data) => request(`/assessment-instances/${id}/submit`, {
+      method: 'PUT', body: JSON.stringify(data || {}),
+    }),
   },
 };

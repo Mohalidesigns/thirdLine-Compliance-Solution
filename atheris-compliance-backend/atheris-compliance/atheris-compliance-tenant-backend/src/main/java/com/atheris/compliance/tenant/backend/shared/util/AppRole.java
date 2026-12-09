@@ -64,7 +64,7 @@ public final class AppRole {
     public static final String WRITE_ACTS = "hasAuthority('PERM_WRITE_ACTS') or hasAuthority('PERM_ADMIN')";
     public static final String WRITE_REGULATORS = "hasAuthority('PERM_WRITE_REGULATORS') or hasAuthority('PERM_ADMIN')";
     public static final String WRITE_EVIDENCE = "hasAuthority('PERM_WRITE_EVIDENCE') or hasAuthority('PERM_ADMIN')";
-    public static final String WRITE_RUNBOOKS = "hasAuthority('PERM_WRITE_RUNBOOKS') or hasAuthority('PERM_ADMIN')";
+    public static final String WRITE_ASSESSMENTS = "hasAuthority('PERM_WRITE_ASSESSMENTS') or hasAuthority('PERM_ADMIN')";
     public static final String WRITE_REVIEW = "hasAuthority('PERM_WRITE_REVIEW_INBOX') or hasAuthority('PERM_ADMIN')";
     public static final String WRITE_ORGANIZATION = "hasAuthority('PERM_WRITE_ORGANIZATION') or hasAuthority('PERM_ADMIN')";
     public static final String WRITE_SETTINGS = "hasAuthority('PERM_WRITE_SETTINGS') or hasAuthority('PERM_ADMIN')";

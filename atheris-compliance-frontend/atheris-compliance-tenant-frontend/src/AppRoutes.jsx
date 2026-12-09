@@ -38,16 +38,7 @@ const TasksPage = lazy(() => import('./pages/TasksPage'));
 const TaskCockpitPage = lazy(() => import('./pages/TaskCockpitPage'));
 const TaskReviewRedirect = lazy(() => import('./pages/TaskReviewRedirect'));
 const ControlTestReviewPage = lazy(() => import('./pages/ControlTestReviewPage'));
-const RunbooksLibraryPage = lazy(() => import('./pages/runbooks/RunbooksLibraryPage'));
-const RunbookDetailPage = lazy(() => import('./pages/runbooks/RunbookDetailPage'));
-const RunbookBuilderPage = lazy(() => import('./pages/runbooks/RunbookBuilderPage'));
-const ExecutionsPage = lazy(() => import('./pages/runbooks/ExecutionsPage'));
-const ExecutionConsolePage = lazy(() => import('./pages/runbooks/ExecutionConsolePage'));
-const ExecutionSummaryPage = lazy(() => import('./pages/runbooks/ExecutionSummaryPage'));
-const ApprovalsPage = lazy(() => import('./pages/runbooks/ApprovalsPage'));
-const CoverageMatrixPage = lazy(() => import('./pages/runbooks/CoverageMatrixPage'));
-const TemplateLibraryPage = lazy(() => import('./pages/runbooks/TemplateLibraryPage'));
-const TemplateDetailPage = lazy(() => import('./pages/runbooks/TemplateDetailPage'));
+const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
 const PublicRemediatePage = lazy(() => import('./pages/PublicRemediatePage'));
 const PublicReturnUploadPage = lazy(() => import('./pages/PublicReturnUploadPage'));
 const PublicControlTestPage = lazy(() => import('./pages/PublicControlTestPage'));
@@ -116,17 +107,7 @@ export default function AppRoutes() {
           <Route path="upload-history" element={<UploadStatusPage />} />
           <Route path="controls" element={<RequireScreen screen="CONTROLS"><ControlsPage /></RequireScreen>} />
           <Route path="controls/tests/:testId/review" element={<RequireScreen screen="CONTROLS"><ControlTestReviewPage /></RequireScreen>} />
-          <Route path="runbooks" element={<RequireScreen screen="RUNBOOKS"><RunbooksLibraryPage /></RequireScreen>} />
-          <Route path="runbooks/new" element={<RequireScreen screen="RUNBOOKS"><RunbookBuilderPage /></RequireScreen>} />
-          <Route path="runbooks/executions" element={<RequireScreen screen="RUNBOOKS"><ExecutionsPage /></RequireScreen>} />
-          <Route path="runbooks/executions/:execId" element={<RequireScreen screen="RUNBOOKS"><ExecutionConsolePage /></RequireScreen>} />
-          <Route path="runbooks/executions/:execId/summary" element={<RequireScreen screen="RUNBOOKS"><ExecutionSummaryPage /></RequireScreen>} />
-          <Route path="runbooks/approvals" element={<RequireScreen screen="RUNBOOKS"><ApprovalsPage /></RequireScreen>} />
-          <Route path="runbooks/coverage" element={<RequireScreen screen="RUNBOOKS"><CoverageMatrixPage /></RequireScreen>} />
-          <Route path="runbooks/templates" element={<RequireScreen screen="RUNBOOKS"><TemplateLibraryPage /></RequireScreen>} />
-          <Route path="runbooks/templates/:code" element={<RequireScreen screen="RUNBOOKS"><TemplateDetailPage /></RequireScreen>} />
-          <Route path="runbooks/:id" element={<RequireScreen screen="RUNBOOKS"><RunbookDetailPage /></RequireScreen>} />
-          <Route path="runbooks/:id/edit" element={<RequireScreen screen="RUNBOOKS"><RunbookBuilderPage /></RequireScreen>} />
+          <Route path="assessments" element={<RequireScreen screen="ASSESSMENTS"><AssessmentsPage /></RequireScreen>} />
           <Route path="findings" element={<RequireScreen screen="FINDINGS"><FindingsPage /></RequireScreen>} />
           <Route path="findings/:id/review" element={<RequireScreen screen="FINDINGS"><TaskReviewRedirect kind="finding" /></RequireScreen>} />
           <Route path="returns" element={<RequireScreen screen="RETURNS"><ReturnsPage /></RequireScreen>} />

@@ -51,7 +51,7 @@ export default function Sidebar(props) {
     ] },
     { key: 'actionables', items: [
       { text: 'Compliance Intelligence', path: '/review', icon: <InboxArrowDownIcon />, badge: pendingCount, screen: 'REVIEW_INBOX' },
-      { text: 'Runbooks', path: '/runbooks', icon: <ClipboardDocumentCheckIcon />, screen: 'RUNBOOKS' },
+      { text: 'Assessments', path: '/assessments', icon: <ClipboardDocumentCheckIcon />, screen: 'ASSESSMENTS' },
       { text: 'Tasks', path: '/tasks', icon: <QueueListIcon />, badge: openTasks, screen: 'TASKS' },
       { text: 'Findings', path: '/findings', icon: <ExclamationTriangleIcon />, screen: 'FINDINGS' },
     ] },

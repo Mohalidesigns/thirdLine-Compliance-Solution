@@ -1,0 +1,58 @@
+package com.atheris.compliance.tenant.backend.modules.assessments.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "assessment_responses")
+@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
+public class AssessmentResponse {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long responseId;
+
+    @Column(nullable = false)
+    private Long instanceId;
+
+    @Column(nullable = false)
+    private Long questionId;
+
+    @Builder.Default
+    private Integer questionVersion = 1;
+
+    private String section;
+
+    @Builder.Default
+    private Integer ordinal = 0;
+
+    @Column(columnDefinition = "text")
+    private String responseValue;
+
+    @Column(columnDefinition = "text")
+    private String comment;
+
+    @Builder.Default
+    private Boolean notApplicable = false;
+
+    @Column(columnDefinition = "text")
+    private String naJustification;
+
+    @Builder.Default
+    private String validationStatus = "PENDING";
+
+    @Column(columnDefinition = "text")
+    private String reviewerComment;
+
+    private Integer respondedByUserId;
+
+    @Column(columnDefinition = "text")
+    private String respondedByName;
+
+    private Instant respondedAt;
+
+    private Instant updatedAt;
+
+    @PrePersist void onCreate() { updatedAt = Instant.now(); }
+    @PreUpdate void onUpdate() { updatedAt = Instant.now(); }
+}

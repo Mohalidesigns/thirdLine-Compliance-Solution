@@ -5,7 +5,7 @@ public enum Screen {
     REPORTS("Reports", "/reports", "Overview"),
     TASKS("Tasks", "/tasks", "Actionables"),
     REVIEW_INBOX("Compliance Intelligence", "/review", "Actionables"),
-    RUNBOOKS("Runbooks", "/runbooks", "Actionables"),
+    ASSESSMENTS("Assessments", "/assessments", "Actionables"),
     FINDINGS("Findings", "/findings", "Actionables"),
     OBLIGATIONS("Obligations", "/obligations", "Compendium"),
     CONTROLS("Controls", "/controls", "Compendium"),

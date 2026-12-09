@@ -68,8 +68,16 @@ public class ObligationService {
     private final ComplianceSettingsService complianceSettings;
     private final com.atheris.compliance.tenant.backend.shared.email.EmailService email;
     private final com.atheris.compliance.tenant.backend.modules.notifications.service.NotificationTemplateService templates;
+    private final com.atheris.compliance.tenant.backend.modules.assessments.service.AssessmentComplianceSource assessmentSource;
 
     private static final List<String> RISK_LEVELS = List.of("Critical", "High", "Moderate", "Low");
+
+    /** Control effectiveness source: assessment-derived when configured as the compliance source, else accepted tests. */
+    private Map<Integer, String> complianceResults(Collection<Integer> controlIds) {
+        if (controlIds == null || controlIds.isEmpty()) return Map.of();
+        if (complianceSettings.assessmentsDriveCompliance()) return assessmentSource.controlResults(controlIds);
+        return latestAcceptedResults(controlIds);
+    }
 
     private volatile List<ObligationRegisterItem> cachedRows;
     private volatile long cacheTimestamp;
@@ -222,7 +230,7 @@ public class ObligationService {
             .filter(Objects::nonNull)
             .flatMap(List::stream)
             .collect(Collectors.toSet());
-        Map<Integer, String> latestResult = latestAcceptedResults(controlIds);
+        Map<Integer, String> latestResult = complianceResults(controlIds);
         com.atheris.compliance.tenant.backend.modules.risk.service.ResidualRule rule = complianceSettings.residualRule();
         Map<Long, ObligationResidual.Result> out = new HashMap<>();
         for (ObligationClassification c : classes) {
@@ -914,7 +922,7 @@ public class ObligationService {
         ObligationResidual.Result residual = c == null ? null : ObligationResidual.compute(
             c.getImpactRating(), c.getLikelihoodRating(),
             c.getLinkedControlIds() == null ? List.of() : c.getLinkedControlIds(),
-            latestAcceptedResults(c.getLinkedControlIds() == null ? List.of() : c.getLinkedControlIds()),
+            complianceResults(c.getLinkedControlIds() == null ? List.of() : c.getLinkedControlIds()),
             complianceSettings.residualRule());
 
         return ObligationDetailView.builder()

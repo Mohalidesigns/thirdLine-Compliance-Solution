@@ -60,7 +60,6 @@ public class EvidenceVaultService {
             case "return_instance", "return_event", "return_receipt" -> "returns";
             case "obligation" -> "obligations";
             case "control" -> "controls";
-            case "RUNBOOK_STEP" -> "runbooks";
             default -> "other";
         };
     }
@@ -70,8 +69,7 @@ public class EvidenceVaultService {
         "findings", List.of("finding"),
         "returns", List.of("return_instance", "return_event", "return_receipt"),
         "obligations", List.of("obligation"),
-        "controls", List.of("control"),
-        "runbooks", List.of("RUNBOOK_STEP"));
+        "controls", List.of("control"));
 
     public Page<EvidenceRegisterItem> register(String category, String q, Pageable p) {
         Page<EvidenceFile> page = category == null || category.isBlank()
@@ -239,9 +237,6 @@ public class EvidenceVaultService {
                 Obligation o = obligationsById.get(id);
                 return new LinkedRef(o == null ? "Obligation" : blank(o.getName()), "/obligations/" + id);
             }
-            case "RUNBOOK_STEP" -> {
-                return new LinkedRef(blank(f.getDescription()), "/runbooks");
-            }
             default -> { return new LinkedRef(null, null); }
         }
     }
@@ -272,8 +267,8 @@ public class EvidenceVaultService {
 
     /**
      * User-facing upload: the optional link must name a known source type AND an existing record,
-     * so evidence can never point at e.g. "control #999999". Internal callers (runbook steps,
-     * remediation, return events) pass sources they already resolved and use {@link #upload}.
+     * so evidence can never point at e.g. "control #999999". Internal callers (remediation,
+     * return events) pass sources they already resolved and use {@link #upload}.
      */
     @Transactional
     public EvidenceFile uploadLinked(MultipartFile file, String sourceType, Long sourceId, String description,

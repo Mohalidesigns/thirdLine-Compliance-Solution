@@ -16,7 +16,6 @@ import SanctionsExposureRow from '../components/dashboard/SanctionsExposureRow';
 import ControlsRow from '../components/dashboard/ControlsRow';
 import { RiskProfileRow, AreaOfFocusTable, ActBreakdownTable } from '../components/dashboard/RiskAreaActRow';
 import RiskHeatmap from '../components/dashboard/RiskHeatmap';
-import RunbooksWidget from '../components/dashboard/RunbooksWidget';
 import ScoreBreakdown, { pctOrNa } from '../components/dashboard/ScoreBreakdown';
 
 const POLL_INTERVAL = 30000;
@@ -147,10 +146,8 @@ export default function CcoDashboardPage() {
               variant="outlined"
               startIcon={<ArrowPathIcon size={16} />}
               disabled={refreshing}
-              // every dashboard query (incl. sections' own: heatmap, risk by area/act) + the runbooks widget
               onClick={() => {
                 queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-                queryClient.invalidateQueries({ queryKey: ['runbooks-dashboard'] });
               }}
             >
               Refresh
@@ -181,9 +178,6 @@ export default function CcoDashboardPage() {
 
           {/* Needs attention — stat cards */}
           <AttentionSection items={attention} />
-
-          {/* Compliance runbooks — hidden when the runbooks API is unavailable */}
-          <RunbooksWidget />
 
           {/* Returns · Controls · Sanctions */}
           <Box sx={row('repeat(3, 1fr)')}>

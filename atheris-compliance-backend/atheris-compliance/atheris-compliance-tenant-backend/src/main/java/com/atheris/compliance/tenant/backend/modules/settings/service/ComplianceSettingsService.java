@@ -20,6 +20,7 @@ public class ComplianceSettingsService {
     private static final List<String> AXES = List.of("LIKELIHOOD", "IMPACT", "BOTH");
     private static final List<String> TARGETS = List.of("Passed", "PassedOrPartial");
     private static final List<String> RISK_VIEWS = List.of("INHERENT", "RESIDUAL");
+    private static final List<String> COMPLIANCE_SOURCES = List.of("ASSESSMENTS", "CONTROL_TESTS");
 
     private final TenantComplianceSettingsRepository repo;
     private final TenantIdentityService tenantIdentity;
@@ -69,6 +70,7 @@ public class ComplianceSettingsService {
         if (req.getRequireFindingReview() != null) s.setRequireFindingReview(req.getRequireFindingReview());
         if (req.getComplianceTeamEmail() != null) s.setComplianceTeamEmail(normaliseEmail(req.getComplianceTeamEmail()));
         if (req.getRiskView() != null) s.setRiskView(oneOf(req.getRiskView(), RISK_VIEWS, "riskView"));
+        if (req.getComplianceSource() != null) s.setComplianceSource(oneOf(req.getComplianceSource(), COMPLIANCE_SOURCES, "complianceSource"));
         return toResponse(repo.save(s));
     }
 
@@ -94,6 +96,17 @@ public class ComplianceSettingsService {
     public String riskView() {
         String v = current().getRiskView();
         return v == null || v.isBlank() ? "RESIDUAL" : v.trim().toUpperCase(Locale.ROOT);
+    }
+
+    @Transactional(readOnly = true)
+    public String complianceSource() {
+        String v = current().getComplianceSource();
+        return v == null || v.isBlank() ? "ASSESSMENTS" : v.trim().toUpperCase(Locale.ROOT);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean assessmentsDriveCompliance() {
+        return "ASSESSMENTS".equals(complianceSource());
     }
 
     private String normaliseEmail(String value) {
@@ -146,6 +159,7 @@ public class ComplianceSettingsService {
             .requireFindingReview(s.getRequireFindingReview() == null || s.getRequireFindingReview())
             .complianceTeamEmail(s.getComplianceTeamEmail())
             .riskView(s.getRiskView() == null || s.getRiskView().isBlank() ? "RESIDUAL" : s.getRiskView())
+            .complianceSource(s.getComplianceSource() == null || s.getComplianceSource().isBlank() ? "ASSESSMENTS" : s.getComplianceSource())
             .build();
     }
 

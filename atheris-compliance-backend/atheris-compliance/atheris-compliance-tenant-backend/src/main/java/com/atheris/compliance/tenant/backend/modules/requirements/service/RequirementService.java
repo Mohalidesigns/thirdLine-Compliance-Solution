@@ -1,5 +1,6 @@
 package com.atheris.compliance.tenant.backend.modules.requirements.service;
 
+import com.atheris.compliance.tenant.backend.modules.assessments.service.AssessmentComplianceSource;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.modules.controls.entity.Control;
 import com.atheris.compliance.tenant.backend.modules.controls.entity.ControlTestResult;
@@ -17,6 +18,7 @@ import com.atheris.compliance.tenant.backend.modules.requirements.entity.Require
 import com.atheris.compliance.tenant.backend.modules.requirements.entity.RequirementControl;
 import com.atheris.compliance.tenant.backend.modules.requirements.repository.RequirementControlRepository;
 import com.atheris.compliance.tenant.backend.modules.requirements.repository.RequirementRepository;
+import com.atheris.compliance.tenant.backend.modules.settings.service.ComplianceSettingsService;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +42,17 @@ public class RequirementService {
     private final ObligationClassificationRepository classifications;
     private final ControlRepository controls;
     private final ControlTestResultRepository testResults;
+    private final AssessmentComplianceSource assessmentSource;
+    private final ComplianceSettingsService settings;
     private final AuditService audit;
+
+    /** Control id → effectiveness verdict; assessment-derived when the tenant configures
+     *  assessments as the compliance source, else the latest accepted control test. */
+    private Map<Integer, String> controlResults(Collection<Integer> activeControlIds) {
+        if (activeControlIds.isEmpty()) return Map.of();
+        if (settings.assessmentsDriveCompliance()) return assessmentSource.controlResults(activeControlIds);
+        return latestResults(activeControlIds);
+    }
 
     @Transactional(readOnly = true)
     public List<RequirementDto> forObligation(Long obligationId) {
@@ -161,7 +173,7 @@ public class RequirementService {
     /**
      * Keeps the legacy lists in step with requirement links: the classification's linkedControlIds
      * and each control's linkedObligationIds are the union over the obligation's requirements, so
-     * the task centre, dashboards, findings and runbooks keep reading what they always read.
+     * the task centre, dashboards and findings keep reading what they always read.
      */
     @Transactional
     public void syncObligationLinks(Long obligationId) {
@@ -316,7 +328,7 @@ public class RequirementService {
                 Collectors.mapping(RequirementControl::getControlId, Collectors.toList())));
         Set<Integer> allIds = controlIdsByReq.values().stream().flatMap(List::stream).collect(Collectors.toSet());
         Set<Integer> active = activeControlIds(allIds);
-        Map<Integer, String> latest = latestResults(active);
+        Map<Integer, String> latest = controlResults(active);
         Map<Long, String> out = new HashMap<>();
         for (Requirement r : reqs) {
             List<Integer> all = controlIdsByReq.getOrDefault(r.getRequirementId(), List.of());
@@ -375,9 +387,8 @@ public class RequirementService {
         Map<Integer, Control> controlById = allControlIds.isEmpty() ? Map.of()
             : controls.findAllById(allControlIds).stream()
                 .collect(Collectors.toMap(Control::getControlId, Function.identity()));
-        Map<Integer, ControlTestResult> latest = latestTests(activeControlIds);
-        Map<Integer, String> latestResult = latest.entrySet().stream()
-            .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getResult()));
+        Map<Integer, ControlTestResult> latest = latestTests(allControlIds);
+        Map<Integer, String> latestResult = controlResults(activeControlIds);
 
         Set<Long> obligationIds = reqs.stream().map(Requirement::getObligationId).collect(Collectors.toSet());
         Map<Long, Obligation> obligationById = obligations.findAllById(obligationIds).stream()
@@ -404,13 +415,14 @@ public class RequirementService {
                 .source(r.getSource())
                 .controls(ids.stream().map(controlById::get).filter(Objects::nonNull).map(c -> {
                     ControlTestResult t = latest.get(c.getControlId());
+                    String verdict = latestResult.get(c.getControlId());
                     return RequirementDto.ControlRef.builder()
                         .controlId(c.getControlId())
                         .controlNumber(c.getControlNumber())
                         .name(c.getName())
-                        .latestResult(t == null ? null : t.getResult())
+                        .latestResult(verdict != null ? verdict : (t == null ? null : t.getResult()))
                         .latestTestDate(t == null ? null : t.getTestDate())
-                        .effective(t != null && ComplianceState.effective(t.getResult()))
+                        .effective(ComplianceState.effective(verdict))
                         .build();
                 }).toList())
                 .updatedAt(r.getUpdatedAt())

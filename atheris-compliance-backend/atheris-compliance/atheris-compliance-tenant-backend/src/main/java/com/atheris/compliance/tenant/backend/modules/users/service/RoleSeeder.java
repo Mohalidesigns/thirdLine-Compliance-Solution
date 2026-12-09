@@ -32,7 +32,7 @@ public class RoleSeeder {
     @Transactional
     public void seed() {
         seedRole(AppRole.TENANT_ADMIN, "Tenant Admin", "Full control of the workspace", "ORGANISATION", all(ScreenAccess.WRITE));
-        seedRole(AppRole.CCO, "Chief Compliance Officer", "Approves returns, control tests, findings and runbooks", "ORGANISATION", all(ScreenAccess.WRITE));
+        seedRole(AppRole.CCO, "Chief Compliance Officer", "Approves returns, control tests, findings and assessments", "ORGANISATION", all(ScreenAccess.WRITE));
         seedRole(AppRole.ANALYST, "Compliance Analyst", "Runs compliance work across the organisation", "ORGANISATION", all(ScreenAccess.WRITE));
         seedRole(AppRole.VIEWER, "Organisation Viewer", "Read-only across the organisation", "ORGANISATION", all(ScreenAccess.READ));
         seedRole(AppRole.DEPARTMENT_VIEW, "Department Editor", "Can edit and manage within their department", "DEPARTMENT", all(ScreenAccess.WRITE));

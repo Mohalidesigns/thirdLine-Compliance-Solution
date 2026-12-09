@@ -42,11 +42,11 @@ const SANCTION_TAB_COLUMNS = [
 
 const EVIDENCE_CATEGORY_LABEL = {
   control_tests: 'Control tests', findings: 'Findings', returns: 'Returns',
-  obligations: 'Obligations', controls: 'Controls', runbooks: 'Runbooks', other: 'Other',
+  obligations: 'Obligations', controls: 'Controls', other: 'Other',
 };
 const EVIDENCE_CATEGORY_TONE = {
   control_tests: 'blue', findings: 'red', returns: 'green',
-  obligations: 'amber', controls: 'orange', runbooks: 'purple',
+  obligations: 'amber', controls: 'orange',
 };
 
 const EVIDENCE_COLUMNS = [

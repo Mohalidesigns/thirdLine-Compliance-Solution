@@ -39,7 +39,7 @@ export default function AuditTrailPage() {
 
   const actorsQuery = useQuery({
     queryKey: ['audit', 'actors'],
-    queryFn: ({ signal }) => api.runbooks.assignees({ signal }),
+    queryFn: ({ signal }) => api.users.list(undefined, { signal, includeInactive: true }),
     staleTime: 5 * 60 * 1000,
   });
 
