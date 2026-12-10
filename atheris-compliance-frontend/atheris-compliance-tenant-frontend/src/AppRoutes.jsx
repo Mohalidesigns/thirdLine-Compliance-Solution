@@ -39,6 +39,7 @@ const TaskCockpitPage = lazy(() => import('./pages/TaskCockpitPage'));
 const TaskReviewRedirect = lazy(() => import('./pages/TaskReviewRedirect'));
 const ControlTestReviewPage = lazy(() => import('./pages/ControlTestReviewPage'));
 const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
+const TemplateDetailPage = lazy(() => import('./pages/TemplateDetailPage'));
 const PublicRemediatePage = lazy(() => import('./pages/PublicRemediatePage'));
 const PublicReturnUploadPage = lazy(() => import('./pages/PublicReturnUploadPage'));
 const PublicControlTestPage = lazy(() => import('./pages/PublicControlTestPage'));
@@ -108,6 +109,7 @@ export default function AppRoutes() {
           <Route path="controls" element={<RequireScreen screen="CONTROLS"><ControlsPage /></RequireScreen>} />
           <Route path="controls/tests/:testId/review" element={<RequireScreen screen="CONTROLS"><ControlTestReviewPage /></RequireScreen>} />
           <Route path="assessments" element={<RequireScreen screen="ASSESSMENTS"><AssessmentsPage /></RequireScreen>} />
+          <Route path="assessments/templates/:id" element={<RequireScreen screen="ASSESSMENTS"><TemplateDetailPage /></RequireScreen>} />
           <Route path="findings" element={<RequireScreen screen="FINDINGS"><FindingsPage /></RequireScreen>} />
           <Route path="findings/:id/review" element={<RequireScreen screen="FINDINGS"><TaskReviewRedirect kind="finding" /></RequireScreen>} />
           <Route path="returns" element={<RequireScreen screen="RETURNS"><ReturnsPage /></RequireScreen>} />

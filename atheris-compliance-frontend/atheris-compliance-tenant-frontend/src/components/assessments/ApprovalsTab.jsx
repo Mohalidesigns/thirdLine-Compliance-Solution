@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert, Typography, Snackbar, Stack } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import { SectionTable, DataCard, StateBadge, CheckCircleIcon, XMarkIcon } from 'shared';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { canWrite } from '../../utils/rbac';
-import TemplateViewDialog from './TemplateViewDialog';
 
 const isCco = (user) => user?.role === 'CCO' || user?.role === 'TENANT_ADMIN';
 
 export default function ApprovalsTab() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const reviewer = isCco(user);
   const [entity, setEntity] = useState(null);
   const [mode, setMode] = useState('adoption');
-  const [viewTemplateId, setViewTemplateId] = useState(null);
   const [toast, setToast] = useState('');
 
   const adoptionQuery = useQuery({
@@ -92,11 +92,12 @@ export default function ApprovalsTab() {
             if (mode === 'adoption') decideAdoption.mutate({ id: entity.id, decision, notes });
             else decideCampaign.mutate({ id: entity.id, decision, notes });
           }}
-          onViewTemplate={() => setViewTemplateId(entity.raw?.sourceTemplateId || entity.raw?.templateId)}
+          onViewTemplate={() => {
+            const tid = entity.raw?.sourceTemplateId || entity.raw?.templateId;
+            if (tid) navigate(`/assessments/templates/${tid}`);
+          }}
         />
       )}
-
-      {viewTemplateId && <TemplateViewDialog templateId={viewTemplateId} onClose={() => setViewTemplateId(null)} />}
 
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast('')} message={toast} />
     </Box>

@@ -168,7 +168,7 @@ public class AssessmentAdoptionService {
     }
 
     private void notifyCco(AssessmentAdoptionRequest r, AssessmentTemplate t) {
-        String link = "/assessments?tab=approvals";
+        String link = "/assessments/templates/" + t.getTemplateId();
         String summary = "Template adoption awaiting approval: " + (t.getName() == null ? "" : t.getName());
         long questionCount = templateQuestions.countByTemplateId(t.getTemplateId());
         String body = "A template adoption request is awaiting your approval.\n\n"

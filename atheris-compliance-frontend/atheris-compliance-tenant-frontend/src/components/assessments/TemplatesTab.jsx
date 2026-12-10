@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Button, IconButton, Tooltip, Snackbar, Chip } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard, StateBadge,
-  PlusIcon, PencilSquareIcon, DocumentCheckIcon, TrashIcon,
+  PlusIcon, PencilSquareIcon, TrashIcon,
   ClipboardDocumentListIcon, ShieldCheckIcon, InboxArrowDownIcon,
 } from 'shared';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import TemplateDialog from './TemplateDialog';
-import TemplateViewDialog from './TemplateViewDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { canWrite } from '../../utils/rbac';
 
@@ -17,6 +16,7 @@ const statusTone = (s) => s || 'gray';
 
 export default function TemplatesTab({ writable }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const canManageTemplates = canWrite(user, 'ASSESSMENTS');
   const [params, setParams] = useSearchParams();
@@ -28,7 +28,6 @@ export default function TemplatesTab({ writable }) {
   const sourceStatus = status;
 
   const [edit, setEdit] = useState(null);
-  const [view, setView] = useState(null);
   const [toast, setToast] = useState('');
 
   const setParam = (key, value) => {
@@ -54,10 +53,6 @@ export default function TemplatesTab({ writable }) {
   const rows = listQuery.data?.content || [];
   const total = listQuery.data?.totalElements || 0;
 
-  const copy = useMutation({
-    mutationFn: (id) => api.assessments.copyTemplate(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template copied to a new draft.'); },
-  });
   const remove = useMutation({
     mutationFn: (id) => api.assessments.deleteTemplate(id),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template deleted.'); },
@@ -111,7 +106,9 @@ export default function TemplatesTab({ writable }) {
     { id: 'category', label: 'Category', render: (r) => r.category || '—' },
     { id: 'framework', label: 'Framework', render: (r) => r.framework || '—' },
     { id: 'questionCount', label: 'Questions', render: (r) => r.questionCount ?? 0 },
-    { id: 'status', label: 'Status', render: (r) => <StateBadge value={r.status} label={statusLabel(r.status)} tone={statusTone(r.status)} /> },
+    { id: 'status', label: 'Status', render: (r) => (r.adopted
+      ? <StateBadge value="ACTIVE" label="Active" tone="green" />
+      : <StateBadge value="AVAILABLE" label="Available" tone="blue" />) },
   ];
 
   return (
@@ -149,7 +146,7 @@ export default function TemplatesTab({ writable }) {
           rowKey={(r) => r.templateId}
           onPage={(p) => setParam('tpage', String(p))}
           onSize={(s) => setParam('tsize', String(s))}
-          onRowClick={(r) => setView(r)}
+          onRowClick={(r) => navigate(`/assessments/templates/${r.templateId}`)}
           emptyMessage="No templates match the filters."
           actions={(r) => {
             const pending = myAdoptions.some((a) => a.templateId === r.templateId && a.status === 'PENDING_CCO_APPROVAL');
@@ -157,14 +154,13 @@ export default function TemplatesTab({ writable }) {
               && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status)).slice(0, 1);
             return (
             <>
-              {canManageTemplates && r.status !== 'APPROVED' && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
-              {canManageTemplates && <Tooltip title="Copy"><IconButton size="small" onClick={() => copy.mutate(r.templateId)}><DocumentCheckIcon size={16} /></IconButton></Tooltip>}
-              {canManageTemplates && !r.adopted && r.status !== 'APPROVED' && (
+              {canManageTemplates && !r.adopted && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
+              {canManageTemplates && !r.adopted && (
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
               {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
                 <Button size="small" disabled={requestAdoption.isPending || pending} onClick={() => requestAdoption.mutate({ templateId: r.templateId,
-                  purpose: 'Adopt assessment template', configuration: {} })}>{pending ? 'Awaiting CCO' : 'Request CCO approval'}</Button>}
+                  purpose: 'Adopt assessment template', configuration: {} })}>{pending ? 'Awaiting CCO' : 'Adopt'}</Button>}
               {latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   {a.status !== 'PENDING_CCO_APPROVAL' && <Chip size="small" label={a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />}
                   {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
@@ -186,8 +182,6 @@ export default function TemplatesTab({ writable }) {
           onSaved={() => { setEdit(null); qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template saved.'); }}
         />
       )}
-
-      {view && <TemplateViewDialog template={view} onClose={() => setView(null)} />}
 
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast('')} message={toast} />
     </Box>
