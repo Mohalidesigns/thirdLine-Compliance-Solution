@@ -30,6 +30,18 @@ if (await page.getByPlaceholder(/search question text or code/i).count()) {
 await page.goto('http://localhost:5174/assessments?tab=templates', { waitUntil: 'networkidle' });
 const templateSummaryText = await page.getByText(/\d+ templates/).first().innerText().catch(() => '0 templates');
 const templateCount = Number(templateSummaryText.match(/\d+/)?.[0] || 0);
+const copyButtons = await page.getByRole('button', { name: /^copy$/i }).count();
+const requestApprovalButtons = await page.getByRole('button', { name: /request cco approval/i }).count();
+const adoptButtons = await page.getByRole('button', { name: /^adopt$/i }).count();
+const availableCells = await page.getByText(/^Available$/).count();
+const oldStatusCells = await page.locator('tbody').getByText(/^(Draft|Pending approval|Approved)$/).count();
+await page.getByText(/\d+ templates/).first().waitFor();
+const firstTemplateRow = page.locator('tbody tr').first();
+if (await firstTemplateRow.count()) {
+  await firstTemplateRow.click();
+  await page.waitForURL('**/assessments/templates/**', { timeout: 15000 }).catch(() => null);
+}
+const templateDetailVisible = /\/assessments\/templates\//.test(page.url());
 await page.goto('http://localhost:5174/assessments?tab=assessments', { waitUntil: 'networkidle' });
 const startAssessment = page.getByRole('button', { name: /start assessment/i });
 await startAssessment.waitFor();
@@ -45,9 +57,15 @@ console.log(JSON.stringify({
   questionsVisibleOnFirstPage: questionnaire.content?.length,
   questionnaireTotal: questionsCount,
   templateCount,
+  copyButtons,
+  requestApprovalButtons,
+  adoptButtons,
+  availableCells,
+  oldStatusCells,
+  templateDetailVisible,
   startAssessmentDialogVisible: startDialogVisible,
   consoleErrors: errors,
 }, null, 2));
 
-if (questionsCount < 217 || templateCount < 21 || errors.length) process.exitCode = 1;
+if (questionsCount < 217 || templateCount < 21 || copyButtons || requestApprovalButtons || oldStatusCells || !templateDetailVisible || errors.length) process.exitCode = 1;
 await browser.close();

@@ -11,6 +11,4 @@ import java.util.List;
 public interface AssessmentTemplateRepository extends JpaRepository<AssessmentTemplate, Long>,
         JpaSpecificationExecutor<AssessmentTemplate> {
     List<AssessmentTemplate> findAllByOrderByUpdatedAtDesc();
-    long countByStatus(String status);
-    List<AssessmentTemplate> findByAdoptedTrueAndStatusOrderByNameAsc(String status);
 }

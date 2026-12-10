@@ -43,7 +43,6 @@ CREATE TABLE IF NOT EXISTS assessment_templates (
     framework        VARCHAR(200),
     description      TEXT,
     version          INTEGER DEFAULT 1,
-    status           VARCHAR(40) NOT NULL DEFAULT 'DRAFT',
     source           VARCHAR(40) NOT NULL DEFAULT 'MANUAL',
     owner_user_id    INT,
     owner_name       VARCHAR(255),
@@ -54,7 +53,6 @@ CREATE TABLE IF NOT EXISTS assessment_templates (
     updated_at       TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE INDEX idx_assessment_templates_status ON assessment_templates(status);
 CREATE INDEX idx_assessment_templates_category ON assessment_templates(category);
 
 CREATE TABLE IF NOT EXISTS assessment_template_questions (

@@ -8,7 +8,6 @@ import {
 import { api } from '../services/api';
 import { Field, FieldGrid } from '../components/detailKit';
 import { responseTypeLabel } from '../components/assessments/QuestionBankTab';
-import { statusLabel } from '../components/assessments/TemplatesTab';
 
 export default function TemplateDetailPage() {
   const navigate = useNavigate();
@@ -81,7 +80,7 @@ export default function TemplateDetailPage() {
             <Field label="Version" value={t.version} />
             <Field label="Questions" value={rows.length} />
             <Field label="Owner" value={t.ownerName} />
-            <Field label="Status" value={t.adopted ? 'Active (adopted)' : statusLabel(t.status)} />
+            <Field label="Status" value={t.adopted ? 'Active (adopted)' : 'Available'} />
           </FieldGrid>
           {t.description && (
             <Box sx={{ mt: 2 }}>

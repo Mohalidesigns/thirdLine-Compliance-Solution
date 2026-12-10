@@ -30,9 +30,6 @@ public class AssessmentTemplate {
     private Integer version = 1;
 
     @Builder.Default
-    private String status = "DRAFT";
-
-    @Builder.Default
     private String source = "MANUAL";
 
     @Builder.Default

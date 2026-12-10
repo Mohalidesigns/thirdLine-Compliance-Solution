@@ -79,8 +79,8 @@ public class AssessmentCampaignService {
         }
         AssessmentTemplate t = templates.findById(req.getTemplateId())
             .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
-        if (!"APPROVED".equals(t.getStatus()) || !Boolean.TRUE.equals(t.getAdopted())) {
-            throw ApiException.badRequest("template_not_adopted", "Template must be approved and adopted before campaign creation");
+        if (!Boolean.TRUE.equals(t.getAdopted())) {
+            throw ApiException.badRequest("template_not_adopted", "Template must be adopted before campaign creation");
         }
         AssessmentCampaign saved = repo.save(AssessmentCampaign.builder()
             .reference(null)

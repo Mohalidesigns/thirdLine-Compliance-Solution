@@ -210,7 +210,6 @@ public class AssessmentBankSeeder implements ApplicationRunner {
             template.setDescription(row[4].trim());
             if (template.getScoring() == null) template.setScoring(defaultScoring());
             if ("ADOPTED".equals(template.getSource())) template.setAdopted(true);
-            if (!Boolean.TRUE.equals(template.getAdopted())) template.setStatus("APPROVED");
             if (!"ADOPTED".equals(template.getSource())) template.setSource("BUNDLED");
             template = templateRepo.save(template);
             if (Boolean.TRUE.equals(template.getAdopted())) adoptedTemplates.put(template.getTemplateId(), template);

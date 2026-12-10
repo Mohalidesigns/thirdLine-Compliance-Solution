@@ -152,7 +152,6 @@ public class AssessmentAdoptionService {
         Long sourceTemplateId = r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId();
         AssessmentTemplateDto adopted = templateService.copy(sourceTemplateId, u == null ? null : u.getUserId());
         AssessmentTemplate fresh = templates.findById(adopted.getTemplateId()).orElseThrow();
-        fresh.setStatus("APPROVED");
         fresh.setSource("ADOPTED");
         fresh.setAdopted(true);
         fresh.setVersion(r.getTemplateVersion() + 1);

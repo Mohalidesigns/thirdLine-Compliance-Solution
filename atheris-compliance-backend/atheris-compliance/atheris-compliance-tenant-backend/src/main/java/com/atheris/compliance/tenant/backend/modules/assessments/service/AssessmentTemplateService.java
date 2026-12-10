@@ -63,7 +63,6 @@ public class AssessmentTemplateService {
         Specification<AssessmentTemplate> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.isTrue(root.get("adopted")));
-            ps.add(cb.equal(root.get("status"), "APPROVED"));
             if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("name")), "%" + q.trim().toLowerCase() + "%"));
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             return cb.and(ps.toArray(new Predicate[0]));
@@ -79,7 +78,6 @@ public class AssessmentTemplateService {
             ps.add(cb.and(cb.notEqual(root.get("source"), "ADOPTED"), cb.or(cb.isFalse(root.get("adopted")), cb.isNull(root.get("adopted")))));
             if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("name")), "%" + q.trim().toLowerCase() + "%"));
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
-            if (status != null && !status.isBlank()) ps.add(cb.equal(root.get("status"), status));
             return cb.and(ps.toArray(new Predicate[0]));
         };
         return repo.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
@@ -106,7 +104,6 @@ public class AssessmentTemplateService {
             .ownerUserId(req.getOwnerUserId())
             .ownerName(req.getOwnerName())
             .scoring(req.getScoring() == null ? defaultScoring() : req.getScoring())
-            .status("DRAFT")
             .source("MANUAL")
             .createdByUserId(userId)
             .build();
@@ -162,7 +159,6 @@ public class AssessmentTemplateService {
             .framework(src.getFramework())
             .description(src.getDescription())
             .scoring(src.getScoring() == null ? defaultScoring() : src.getScoring())
-            .status("DRAFT")
             .source("MANUAL")
             .adopted(false)
             .createdByUserId(userId)
@@ -271,7 +267,6 @@ public class AssessmentTemplateService {
             .framework(t.getFramework())
             .description(t.getDescription())
             .version(t.getVersion())
-            .status(t.getStatus())
             .source(t.getSource())
             .adopted(t.getAdopted())
             .ownerUserId(t.getOwnerUserId())

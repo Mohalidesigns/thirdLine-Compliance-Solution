@@ -11,7 +11,7 @@ import { responseTypeLabel } from './QuestionBankTab';
 export default function TemplateDialog({ template, writable, onClose, onSaved }) {
   const qc = useQueryClient();
   const editing = !!template.templateId;
-  const locked = template.status === 'APPROVED';
+  const locked = !!template.adopted;
 
   const [meta, setMeta] = useState({
     name: template.name || '',

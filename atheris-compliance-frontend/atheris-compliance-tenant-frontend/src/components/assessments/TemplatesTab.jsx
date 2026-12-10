@@ -24,8 +24,7 @@ export default function TemplatesTab({ writable }) {
   const size = parseInt(params.get('tsize') || '25', 10);
   const search = params.get('tq') || '';
   const category = params.get('tcat') || 'All';
-  const status = params.get('tstatus') || 'All';
-  const sourceStatus = status;
+  const stateFilter = params.get('tstate') || 'All';
 
   const [edit, setEdit] = useState(null);
   const [toast, setToast] = useState('');
@@ -44,14 +43,16 @@ export default function TemplatesTab({ writable }) {
   });
 
   const listQuery = useQuery({
-    queryKey: ['assessments', 'templates', { q: search, category, status: sourceStatus, page, size }],
+    queryKey: ['assessments', 'templates', { q: search, category, page, size }],
     queryFn: ({ signal }) => api.assessments.templates({ q: search, category: category === 'All' ? undefined : category,
-      status: sourceStatus === 'All' ? undefined : sourceStatus, page, size }, { signal }),
+      page, size }, { signal }),
     placeholderData: (prev) => prev,
   });
 
-  const rows = listQuery.data?.content || [];
+  const allRows = listQuery.data?.content || [];
   const total = listQuery.data?.totalElements || 0;
+  const rows = stateFilter === 'All' ? allRows
+    : allRows.filter((r) => (stateFilter === 'Active' ? r.adopted : !r.adopted));
 
   const remove = useMutation({
     mutationFn: (id) => api.assessments.deleteTemplate(id),
@@ -82,14 +83,14 @@ export default function TemplatesTab({ writable }) {
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c, label: c })), [categories]);
 
   const stats = useMemo(() => {
-    const draft = rows.filter((r) => r.status === 'DRAFT').length;
-    const approved = rows.filter((r) => r.status === 'APPROVED').length;
+    const active = rows.filter((r) => r.adopted).length;
+    const available = rows.filter((r) => !r.adopted).length;
     const pending = myAdoptions.filter((a) => a.status === 'PENDING_CCO_APPROVAL').length;
     return [
       { key: 'total', label: 'Templates', value: total, tone: 'purple', icon: <ClipboardDocumentListIcon size={16} /> },
-      { key: 'draft', label: 'Draft', value: draft, tone: 'amber', icon: <PencilSquareIcon size={16} /> },
+      { key: 'available', label: 'Available', value: available, tone: 'blue', icon: <PencilSquareIcon size={16} /> },
       { key: 'pending', label: 'Pending approval', value: pending, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
-      { key: 'approved', label: 'Approved templates', value: approved, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
+      { key: 'active', label: 'Active templates', value: active, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
     ];
   }, [rows, total, myAdoptions]);
 
@@ -119,9 +120,9 @@ export default function TemplatesTab({ writable }) {
         search={{ value: search, onChange: (v) => setParam('tq', v), placeholder: 'Search templates…', minWidth: 300 }}
         filters={[
           { key: 'category', label: 'Category', value: category, onChange: (v) => setParam('tcat', v), options: categoryOptions, allLabel: 'All categories' },
-          { key: 'status', label: 'Status', value: status, onChange: (v) => setParam('tstatus', v), options: statusOptions, allLabel: 'All statuses' },
+          { key: 'state', label: 'Status', value: stateFilter, onChange: (v) => setParam('tstate', v), options: stateOptions, allLabel: 'All statuses' },
         ]}
-        showClear={!!(search || category !== 'All' || status !== 'All')}
+        showClear={!!(search || category !== 'All' || stateFilter !== 'All')}
         onClear={() => setParams(new URLSearchParams(), { replace: true })}
       >
         {writable && (
@@ -188,12 +189,7 @@ export default function TemplatesTab({ writable }) {
   );
 }
 
-const statusOptions = [
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
-  { value: 'APPROVED', label: 'Approved' },
+const stateOptions = [
+  { value: 'Available', label: 'Available' },
+  { value: 'Active', label: 'Active' },
 ];
-
-export function statusLabel(status) {
-  return { DRAFT: 'Draft', PENDING_APPROVAL: 'Pending approval', APPROVED: 'Approved', ARCHIVED: 'Archived' }[status] || status;
-}

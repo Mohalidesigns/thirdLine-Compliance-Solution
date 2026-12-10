@@ -15,7 +15,6 @@ public class AssessmentTemplateDto {
     private String framework;
     private String description;
     private Integer version;
-    private String status;
     private String source;
     private Boolean adopted;
     private Integer ownerUserId;
