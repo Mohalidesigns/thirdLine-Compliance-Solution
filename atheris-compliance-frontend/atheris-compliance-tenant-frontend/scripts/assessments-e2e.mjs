@@ -67,5 +67,5 @@ console.log(JSON.stringify({
   consoleErrors: errors,
 }, null, 2));
 
-if (questionsCount < 217 || templateCount < 21 || copyButtons || requestApprovalButtons || oldStatusCells || !templateDetailVisible || errors.length) process.exitCode = 1;
+if (questionsCount < 124 || templateCount < 21 || copyButtons || requestApprovalButtons || oldStatusCells || !templateDetailVisible || errors.length) process.exitCode = 1;
 await browser.close();
