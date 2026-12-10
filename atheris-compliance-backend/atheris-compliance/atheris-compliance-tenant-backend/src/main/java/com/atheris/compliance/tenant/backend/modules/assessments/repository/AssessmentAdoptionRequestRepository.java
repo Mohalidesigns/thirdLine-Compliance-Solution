@@ -13,5 +13,6 @@ public interface AssessmentAdoptionRequestRepository extends JpaRepository<Asses
     List<AssessmentAdoptionRequest> findByStatusOrderByCreatedAtDesc(String status);
     Page<AssessmentAdoptionRequest> findByStatusInOrderByCreatedAtDesc(List<String> statuses, Pageable p);
     List<AssessmentAdoptionRequest> findByTemplateIdOrderByCreatedAtDesc(Long templateId);
+    List<AssessmentAdoptionRequest> findByTemplateIdAndStatusOrderByCreatedAtDesc(Long templateId, String status);
     long countByStatus(String status);
 }

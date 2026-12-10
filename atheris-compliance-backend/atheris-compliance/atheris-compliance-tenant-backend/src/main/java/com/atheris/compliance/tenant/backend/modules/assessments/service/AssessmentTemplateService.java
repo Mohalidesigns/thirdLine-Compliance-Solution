@@ -44,6 +44,7 @@ public class AssessmentTemplateService {
     public Page<AssessmentTemplateDto> search(String q, String category, String status, int page, int size) {
         Specification<AssessmentTemplate> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
+            ps.add(cb.or(cb.equal(root.get("source"), "BUNDLED"), cb.isTrue(root.get("adopted"))));
             if (q != null && !q.isBlank()) {
                 String like = "%" + q.trim().toLowerCase() + "%";
                 ps.add(cb.like(cb.lower(root.get("name")), like));

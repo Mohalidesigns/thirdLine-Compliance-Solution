@@ -9,6 +9,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import TemplateDialog from './TemplateDialog';
+import TemplateViewDialog from './TemplateViewDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { canWrite } from '../../utils/rbac';
 
@@ -27,6 +28,7 @@ export default function TemplatesTab({ writable }) {
   const sourceStatus = status;
 
   const [edit, setEdit] = useState(null);
+  const [view, setView] = useState(null);
   const [toast, setToast] = useState('');
 
   const setParam = (key, value) => {
@@ -102,7 +104,6 @@ export default function TemplatesTab({ writable }) {
       render: (r) => (
         <Box>
           <Box component="span">{r.name}</Box>
-          {r.source === 'BUNDLED' && <Chip size="small" label="Bundled" sx={{ ml: 1 }} />}
           {r.adopted && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
         </Box>
       ),
@@ -148,9 +149,13 @@ export default function TemplatesTab({ writable }) {
           rowKey={(r) => r.templateId}
           onPage={(p) => setParam('tpage', String(p))}
           onSize={(s) => setParam('tsize', String(s))}
-          onRowClick={undefined}
+          onRowClick={(r) => setView(r)}
           emptyMessage="No templates match the filters."
-          actions={(r) => (
+          actions={(r) => {
+            const pending = myAdoptions.some((a) => a.templateId === r.templateId && a.status === 'PENDING_CCO_APPROVAL');
+            const latestForTemplate = myAdoptions.filter((a) => a.templateId === r.templateId
+              && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status)).slice(0, 1);
+            return (
             <>
               {canManageTemplates && r.status !== 'APPROVED' && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
               {canManageTemplates && <Tooltip title="Copy"><IconButton size="small" onClick={() => copy.mutate(r.templateId)}><DocumentCheckIcon size={16} /></IconButton></Tooltip>}
@@ -158,17 +163,17 @@ export default function TemplatesTab({ writable }) {
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
               {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
-                <Button size="small" disabled={requestAdoption.isPending} onClick={() => requestAdoption.mutate({ templateId: r.templateId,
-                  purpose: 'Adopt assessment template', configuration: {} })}>Request CCO approval</Button>}
-              {myAdoptions.filter((a) => a.templateId === r.templateId && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status))
-                .slice(0, 1).map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Chip size="small" label={a.status === 'PENDING_CCO_APPROVAL' ? 'Awaiting CCO' : a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />
+                <Button size="small" disabled={requestAdoption.isPending || pending} onClick={() => requestAdoption.mutate({ templateId: r.templateId,
+                  purpose: 'Adopt assessment template', configuration: {} })}>{pending ? 'Awaiting CCO' : 'Request CCO approval'}</Button>}
+              {latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  {a.status !== 'PENDING_CCO_APPROVAL' && <Chip size="small" label={a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />}
                   {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
                   {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => requestAdoption.mutate({ templateId: r.templateId,
                     purpose: 'Resubmitted template adoption', configuration: {} })}>Resubmit</Button>}
                 </Box>)}
             </>
-          )}
+            );
+          }}
         />
       </DataCard>
 
@@ -181,6 +186,8 @@ export default function TemplatesTab({ writable }) {
           onSaved={() => { setEdit(null); qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template saved.'); }}
         />
       )}
+
+      {view && <TemplateViewDialog template={view} onClose={() => setView(null)} />}
 
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast('')} message={toast} />
     </Box>

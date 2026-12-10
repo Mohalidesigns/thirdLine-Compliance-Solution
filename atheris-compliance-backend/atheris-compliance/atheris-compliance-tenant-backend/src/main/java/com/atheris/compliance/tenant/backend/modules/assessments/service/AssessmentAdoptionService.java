@@ -64,6 +64,11 @@ public class AssessmentAdoptionService {
         if (Boolean.TRUE.equals(t.getAdopted())) {
             throw ApiException.conflict("template_already_active", "This template is already active. Create a new template version to request a material change.");
         }
+        boolean alreadyPending = repo.findByTemplateIdAndStatusOrderByCreatedAtDesc(t.getTemplateId(), "PENDING_CCO_APPROVAL")
+            .stream().anyMatch(a -> u != null && u.getUserId().equals(a.getRequestedByUserId()));
+        if (alreadyPending) {
+            throw ApiException.conflict("approval_already_pending", "An adoption request for this template is already awaiting CCO approval");
+        }
         AssessmentTemplate configured = t;
         String cycleSource = t.getSource();
         AssessmentAdoptionRequest prior = repo.findByTemplateIdOrderByCreatedAtDesc(t.getTemplateId()).stream()
@@ -165,8 +170,22 @@ public class AssessmentAdoptionService {
     private void notifyCco(AssessmentAdoptionRequest r, AssessmentTemplate t) {
         String link = "/assessments?tab=approvals";
         String summary = "Template adoption awaiting approval: " + (t.getName() == null ? "" : t.getName());
-        notifications.notifyRole(AppRole.CCO, NotificationConstants.CATEGORY_ASSESSMENTS,
-            NotificationConstants.SEVERITY_MEDIUM, summary, link);
+        long questionCount = templateQuestions.countByTemplateId(t.getTemplateId());
+        String body = "A template adoption request is awaiting your approval.\n\n"
+            + "Template: " + safe(t.getName()) + "\n"
+            + "Category: " + safe(t.getCategory()) + "\n"
+            + "Framework: " + safe(t.getFramework()) + "\n"
+            + "Questions: " + questionCount + "\n"
+            + "Requested by: " + safe(r.getRequestedByName()) + "\n"
+            + "Purpose: " + safe(r.getPurpose()) + "\n\n"
+            + "Review the full template and approve, request changes or reject in the approval queue.";
+        notifications.notifyRoleEmailed(AppRole.CCO, NotificationConstants.CATEGORY_ASSESSMENTS,
+            NotificationConstants.SEVERITY_MEDIUM, summary, link,
+            "Assessment template awaiting approval: " + safe(t.getName()), body);
+    }
+
+    private static String safe(String s) {
+        return s == null || s.isBlank() ? "—" : s;
     }
 
     private int nextCycle(Long templateId) {
@@ -191,7 +210,10 @@ public class AssessmentAdoptionService {
             .templateId(r.getTemplateId())
             .templateName(t == null ? null : t.getName())
             .templateCategory(t == null ? null : t.getCategory())
+            .templateFramework(t == null ? null : t.getFramework())
+            .templateDescription(t == null ? null : t.getDescription())
             .templateVersion(r.getTemplateVersion())
+            .sourceTemplateId(r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId())
             .adoptedTemplateId(r.getAdoptedTemplateId())
             .purpose(r.getPurpose())
             .configuration(r.getConfiguration())

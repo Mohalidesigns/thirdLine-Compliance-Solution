@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { canWrite } from '../../utils/rbac';
+import TemplateViewDialog from './TemplateViewDialog';
 
 const isCco = (user) => user?.role === 'CCO' || user?.role === 'TENANT_ADMIN';
 
@@ -14,6 +15,7 @@ export default function ApprovalsTab() {
   const reviewer = isCco(user);
   const [entity, setEntity] = useState(null);
   const [mode, setMode] = useState('adoption');
+  const [viewTemplateId, setViewTemplateId] = useState(null);
   const [toast, setToast] = useState('');
 
   const adoptionQuery = useQuery({
@@ -90,19 +92,22 @@ export default function ApprovalsTab() {
             if (mode === 'adoption') decideAdoption.mutate({ id: entity.id, decision, notes });
             else decideCampaign.mutate({ id: entity.id, decision, notes });
           }}
+          onViewTemplate={() => setViewTemplateId(entity.raw?.sourceTemplateId || entity.raw?.templateId)}
         />
       )}
+
+      {viewTemplateId && <TemplateViewDialog templateId={viewTemplateId} onClose={() => setViewTemplateId(null)} />}
 
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast('')} message={toast} />
     </Box>
   );
 }
 
-function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide }) {
+function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onViewTemplate }) {
   const [notes, setNotes] = useState('');
   const raw = entity.raw || {};
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>{mode === 'adoption' ? 'Template adoption request' : 'Campaign approval request'}</DialogTitle>
       <DialogContent dividers>
         {!reviewer && <Alert severity="info" sx={{ mb: 2 }}>Only the CCO or Tenant Admin can approve or reject.</Alert>}
@@ -112,9 +117,15 @@ function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide }) {
             <>
               <Typography variant="body2" color="text.secondary">From template: {raw.templateName || '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Category: {raw.templateCategory || '—'}</Typography>
+              <Typography variant="body2" color="text.secondary">Framework: {raw.templateFramework || '—'}</Typography>
+              <Typography variant="body2" color="text.secondary">Questions: {raw.questionCount ?? '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Version: {raw.templateVersion}</Typography>
               <Typography variant="body2" color="text.secondary">Requested by: {raw.requestedByName || '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Purpose: {raw.purpose || '—'}</Typography>
+              {raw.templateDescription && <Typography variant="body2" color="text.secondary">{raw.templateDescription}</Typography>}
+              <Box>
+                <Button size="small" variant="outlined" onClick={onViewTemplate}>View full template</Button>
+              </Box>
             </>
           ) : (
             <>

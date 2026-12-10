@@ -11,7 +11,10 @@ public class AdoptionRequestDto {
     private Long templateId;
     private String templateName;
     private String templateCategory;
+    private String templateFramework;
+    private String templateDescription;
     private Integer templateVersion;
+    private Long sourceTemplateId;
     private Long adoptedTemplateId;
     private String purpose;
     private Map<String, Object> configuration;
