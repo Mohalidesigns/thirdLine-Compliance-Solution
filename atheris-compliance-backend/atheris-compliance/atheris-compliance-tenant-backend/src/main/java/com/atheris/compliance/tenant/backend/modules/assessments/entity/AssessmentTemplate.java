@@ -35,6 +35,9 @@ public class AssessmentTemplate {
     @Builder.Default
     private String source = "MANUAL";
 
+    @Builder.Default
+    private Boolean adopted = false;
+
     private Integer ownerUserId;
 
     @Column(columnDefinition = "text")

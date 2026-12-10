@@ -12,4 +12,5 @@ public interface AssessmentTemplateRepository extends JpaRepository<AssessmentTe
         JpaSpecificationExecutor<AssessmentTemplate> {
     List<AssessmentTemplate> findAllByOrderByUpdatedAtDesc();
     long countByStatus(String status);
+    List<AssessmentTemplate> findByAdoptedTrueAndStatusOrderByNameAsc(String status);
 }

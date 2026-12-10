@@ -9,17 +9,22 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import TemplateDialog from './TemplateDialog';
+import { useAuth } from '../../contexts/AuthContext';
+import { canWrite } from '../../utils/rbac';
 
 const statusTone = (s) => s || 'gray';
 
 export default function TemplatesTab({ writable }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const canManageTemplates = canWrite(user, 'ASSESSMENTS');
   const [params, setParams] = useSearchParams();
   const page = parseInt(params.get('tpage') || '0', 10);
   const size = parseInt(params.get('tsize') || '25', 10);
   const search = params.get('tq') || '';
   const category = params.get('tcat') || 'All';
   const status = params.get('tstatus') || 'All';
+  const sourceStatus = status;
 
   const [edit, setEdit] = useState(null);
   const [toast, setToast] = useState('');
@@ -38,11 +43,9 @@ export default function TemplatesTab({ writable }) {
   });
 
   const listQuery = useQuery({
-    queryKey: ['assessments', 'templates', { q: search, category, status, page, size }],
-    queryFn: ({ signal }) => api.assessments.templates({
-      q: search, category: category === 'All' ? undefined : category,
-      status: status === 'All' ? undefined : status, page, size,
-    }, { signal }),
+    queryKey: ['assessments', 'templates', { q: search, category, status: sourceStatus, page, size }],
+    queryFn: ({ signal }) => api.assessments.templates({ q: search, category: category === 'All' ? undefined : category,
+      status: sourceStatus === 'All' ? undefined : sourceStatus, page, size }, { signal }),
     placeholderData: (prev) => prev,
   });
 
@@ -58,6 +61,25 @@ export default function TemplatesTab({ writable }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template deleted.'); },
     onError: (e) => setToast(e.message || 'Could not delete the template.'),
   });
+  const requestAdoption = useMutation({
+    mutationFn: (data) => api.assessments.submitAdoption(data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('CCO adoption approval requested.'); },
+    onError: (e) => setToast(e.message || 'Could not request adoption approval.'),
+  });
+  const completeAdoption = useMutation({
+    mutationFn: (requestId) => api.assessments.completeAdoption(requestId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Approved template is now active.'); },
+    onError: (e) => setToast(e.message || 'Could not activate the approved template.'),
+  });
+  const adoptionQueue = useQuery({
+    queryKey: ['assessments', 'adoptions', 'mine'],
+    queryFn: ({ signal }) => api.assessments.adoptions({ size: 200 }, { signal }),
+    enabled: !!user?.userId,
+  });
+  const adoptionRows = adoptionQueue.data?.content || adoptionQueue.data || [];
+  const myAdoptions = adoptionRows.filter((a) => a.requestedByUserId === user?.userId);
+  const templatesWithActiveAdoption = new Set(adoptionRows.filter((a) => ['PENDING_CCO_APPROVAL', 'APPROVED', 'ADOPTED'].includes(a.status)
+    || a.adoptedTemplateId != null).map((a) => a.templateId));
 
   const categories = categoriesQuery.data || [];
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c, label: c })), [categories]);
@@ -65,14 +87,14 @@ export default function TemplatesTab({ writable }) {
   const stats = useMemo(() => {
     const draft = rows.filter((r) => r.status === 'DRAFT').length;
     const approved = rows.filter((r) => r.status === 'APPROVED').length;
-    const pending = rows.filter((r) => r.status === 'PENDING_APPROVAL').length;
+    const pending = myAdoptions.filter((a) => a.status === 'PENDING_CCO_APPROVAL').length;
     return [
       { key: 'total', label: 'Templates', value: total, tone: 'purple', icon: <ClipboardDocumentListIcon size={16} /> },
       { key: 'draft', label: 'Draft', value: draft, tone: 'amber', icon: <PencilSquareIcon size={16} /> },
       { key: 'pending', label: 'Pending approval', value: pending, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
-      { key: 'approved', label: 'Approved', value: approved, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
+      { key: 'approved', label: 'Approved templates', value: approved, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
     ];
-  }, [rows, total]);
+  }, [rows, total, myAdoptions]);
 
   const columns = [
     {
@@ -81,6 +103,7 @@ export default function TemplatesTab({ writable }) {
         <Box>
           <Box component="span">{r.name}</Box>
           {r.source === 'BUNDLED' && <Chip size="small" label="Bundled" sx={{ ml: 1 }} />}
+          {r.adopted && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
         </Box>
       ),
     },
@@ -113,7 +136,7 @@ export default function TemplatesTab({ writable }) {
         )}
       </FilterBar>
 
-      <DataCard title="Assessment Templates" subtitle={`${total} template${total === 1 ? '' : 's'}`}>
+      <DataCard title="Template Library" subtitle={`${total} template${total === 1 ? '' : 's'} · approved templates need CCO adoption approval before use`}>
         <SectionTable
           columns={columns}
           rows={rows}
@@ -125,21 +148,31 @@ export default function TemplatesTab({ writable }) {
           rowKey={(r) => r.templateId}
           onPage={(p) => setParam('tpage', String(p))}
           onSize={(s) => setParam('tsize', String(s))}
-          onRowClick={writable ? (r) => setEdit(r) : undefined}
+          onRowClick={undefined}
           emptyMessage="No templates match the filters."
-          actions={writable ? (r) => (
+          actions={(r) => (
             <>
-              <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>
-              <Tooltip title="Copy"><IconButton size="small" onClick={() => copy.mutate(r.templateId)}><DocumentCheckIcon size={16} /></IconButton></Tooltip>
-              {r.status !== 'APPROVED' && (
+              {canManageTemplates && r.status !== 'APPROVED' && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
+              {canManageTemplates && <Tooltip title="Copy"><IconButton size="small" onClick={() => copy.mutate(r.templateId)}><DocumentCheckIcon size={16} /></IconButton></Tooltip>}
+              {canManageTemplates && !r.adopted && r.status !== 'APPROVED' && (
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
+              {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
+                <Button size="small" disabled={requestAdoption.isPending} onClick={() => requestAdoption.mutate({ templateId: r.templateId,
+                  purpose: 'Adopt assessment template', configuration: {} })}>Request CCO approval</Button>}
+              {myAdoptions.filter((a) => a.templateId === r.templateId && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status))
+                .slice(0, 1).map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Chip size="small" label={a.status === 'PENDING_CCO_APPROVAL' ? 'Awaiting CCO' : a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />
+                  {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
+                  {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => requestAdoption.mutate({ templateId: r.templateId,
+                    purpose: 'Resubmitted template adoption', configuration: {} })}>Resubmit</Button>}
+                </Box>)}
             </>
-          ) : undefined}
+          )}
         />
       </DataCard>
 
-      {edit && (
+      {edit && writable && (
         <TemplateDialog
           key={edit.templateId || 'new'}
           template={edit}

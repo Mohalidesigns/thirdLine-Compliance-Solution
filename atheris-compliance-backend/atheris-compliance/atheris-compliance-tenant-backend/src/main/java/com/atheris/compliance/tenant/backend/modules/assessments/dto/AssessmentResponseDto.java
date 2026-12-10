@@ -8,6 +8,8 @@ import java.time.Instant;
 public class AssessmentResponseDto {
     private Long responseId;
     private Long questionId;
+    private Long obligationId;
+    private Integer controlId;
     private String code;
     private String questionText;
     private String themeName;
@@ -22,5 +24,17 @@ public class AssessmentResponseDto {
     private String naJustification;
     private String validationStatus;
     private String reviewerComment;
+    private Boolean gapConverted;
     private Instant respondedAt;
+    private java.util.List<ResponseHistoryItem> history;
+
+    @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
+    public static class ResponseHistoryItem {
+        private String responseValue;
+        private String comment;
+        private String reviewerComment;
+        private String validationStatus;
+        private String changedByName;
+        private Instant changedAt;
+    }
 }

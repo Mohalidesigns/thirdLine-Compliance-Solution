@@ -61,16 +61,46 @@ public class AssessmentAdoptionService {
         if (req.getTemplateId() == null) throw ApiException.badRequest("template_required", "Select a template to adopt");
         AssessmentTemplate t = templates.findById(req.getTemplateId())
             .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
+        if (Boolean.TRUE.equals(t.getAdopted())) {
+            throw ApiException.conflict("template_already_active", "This template is already active. Create a new template version to request a material change.");
+        }
+        AssessmentTemplate configured = t;
         String cycleSource = t.getSource();
+        AssessmentAdoptionRequest prior = repo.findByTemplateIdOrderByCreatedAtDesc(t.getTemplateId()).stream()
+            .filter(a -> a.getRequestedByUserId() != null && u != null && a.getRequestedByUserId().equals(u.getUserId()))
+            .filter(a -> "CHANGES_REQUESTED".equals(a.getStatus()) || "REJECTED".equals(a.getStatus()))
+            .findFirst().orElse(null);
+        if (prior != null) {
+            prior.setTemplateVersion(configured.getVersion());
+            prior.setSubmittedAdoptedTemplateId(configured.getTemplateId());
+            prior.setPurpose(req.getPurpose());
+            prior.setConfiguration(req.getConfiguration());
+            prior.setRequestedByName(u == null ? prior.getRequestedByName() : u.getFullName());
+            prior.setStatus("PENDING_CCO_APPROVAL");
+            prior.setDecision(null);
+            prior.setDecisionNotes(null);
+            prior.setDecidedByUserId(null);
+            prior.setDecidedByName(null);
+            prior.setDecidedAt(null);
+            prior.setCycle(prior.getCycle() + 1);
+            AssessmentAdoptionRequest resubmitted = repo.save(prior);
+            recordApproval("TEMPLATE_ADOPTION", resubmitted.getRequestId(), "CCO_ADOPTION", resubmitted.getTemplateVersion(),
+                "RESUBMITTED", req.getPurpose(), "CHANGES_REQUESTED", "PENDING_CCO_APPROVAL", u);
+            audit.logCurrentUser("assessment_adoption_resubmitted", "assessment_adoption", resubmitted.getRequestId(),
+                Map.of("cycle", resubmitted.getCycle(), "templateVersion", resubmitted.getTemplateVersion()));
+            notifyCco(resubmitted, t);
+            return toDto(resubmitted);
+        }
         AssessmentAdoptionRequest saved = repo.save(AssessmentAdoptionRequest.builder()
             .templateId(t.getTemplateId())
-            .templateVersion(t.getVersion())
+            .templateVersion(configured.getVersion())
+            .submittedAdoptedTemplateId(configured.getTemplateId())
             .purpose(req.getPurpose())
             .configuration(req.getConfiguration())
             .requestedByUserId(u == null ? null : u.getUserId())
             .requestedByName(u == null ? null : u.getFullName())
             .status("PENDING_CCO_APPROVAL")
-            .cycle(nextCycle(t.getTemplateId()))
+            .cycle(prior == null ? nextCycle(t.getTemplateId()) : prior.getCycle() + 1)
             .build());
         audit.logCurrentUser("assessment_adoption_submitted", "assessment_adoption", saved.getRequestId(),
             Map.of("templateId", t.getTemplateId(), "templateName", t.getName() == null ? "" : t.getName(), "source", cycleSource == null ? "" : cycleSource));
@@ -114,14 +144,19 @@ public class AssessmentAdoptionService {
         if (r.getAdoptedTemplateId() != null) {
             return toDto(r);
         }
-        AssessmentTemplateDto adopted = templateService.copy(r.getTemplateId(), u == null ? null : u.getUserId());
+        Long sourceTemplateId = r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId();
+        AssessmentTemplateDto adopted = templateService.copy(sourceTemplateId, u == null ? null : u.getUserId());
         AssessmentTemplate fresh = templates.findById(adopted.getTemplateId()).orElseThrow();
         fresh.setStatus("APPROVED");
         fresh.setSource("ADOPTED");
+        fresh.setAdopted(true);
         fresh.setVersion(r.getTemplateVersion() + 1);
         templates.save(fresh);
+        r.setSubmittedAdoptedTemplateId(fresh.getTemplateId());
         r.setAdoptedTemplateId(fresh.getTemplateId());
         repo.save(r);
+        recordApproval("TEMPLATE_ADOPTION", id, "ADOPTION_COMPLETED", fresh.getVersion(), "ADOPTED",
+            null, "APPROVED", "ADOPTED", u);
         audit.logCurrentUser("assessment_adoption_completed", "assessment_adoption", id,
             Map.of("adoptedTemplateId", fresh.getTemplateId()));
         return toDto(r);

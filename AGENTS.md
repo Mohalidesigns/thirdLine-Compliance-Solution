@@ -704,9 +704,9 @@ Every widget now adds up and agrees with the others; `DashboardConsistencyTest` 
 - **Verified live (2026-10-17):** universe 54+37+1+20 = 112, areas sum 112; score 45.0%; returns 8 overdue + 441 not yet due = 449; controls 1 passing / 0 failing / 2136 untested; risk by area sums 1535; 112 acts; no console errors. Tests: common 18, intel repair 3, tenant 119 (new: `ComplianceMetricsServiceTest`, `DashboardConsistencyTest`, `ReturnStatusBucketsTest`, `SeedDataRepairServiceTest`).
 - **Gotcha:** on JDK 25 Mockito can't mock concrete classes — run tests with `-DargLine="-Dnet.bytebuddy.experimental=true"` (pre-existing `WorkingDayServiceTest` needs it too).
 
-## Done — Replaced Compliance Runbooks with **Assessments** (Phases 1–2 of 3)
+## Done — Replaced Compliance Runbooks with **Assessments** (Phases 1–3 of 3)
 
-The Runbooks feature is **removed entirely** (both backends + tenant frontend + migrations dropped) and replaced by a new **Assessments** module built on the Compliance Assessment & Attestation spec. Branch `feature/compliance-assessments-replace-runbooks`. **Phases 1 (Question Bank + Templates) and 2 (Campaigns/Instances + Responses + Scoring + Compliance-Source default) are complete and live-verified**; Reports, Reviews, final Approvals and Dashboard widgets land in Phase 3.
+The Runbooks feature is **removed entirely** (both backends + tenant frontend + migrations dropped) and replaced by a new **Assessments** module built on the Compliance Assessment & Attestation spec. Branch `feature/compliance-assessments-replace-runbooks`. Phases 1–3 (Question Bank/Templates, campaigns/instances/compliance source, Reviews/final Approvals/Reports/Dashboard) are implemented and build/test verified. **Phase 3 has not yet been applied to a live database or browser-verified.**
 
 ### RBAC / nav / removal
 - `Screen.RUNBOOKS` → **`Screen.ASSESSMENTS`** ("Assessments", `/assessments`, Actionables); `AppRole.WRITE_RUNBOOKS` → **`WRITE_ASSESSMENTS`**. `RoleSeeder` auto-seeds `ASSESSMENTS_VIEWER`/`ASSESSMENTS_EDITOR` from the enum. `ScreenAccessFilter` routes `/api/v1/assessments`, `/api/v1/assessment-*` → `Screen.ASSESSMENTS`.
@@ -724,11 +724,15 @@ The Runbooks feature is **removed entirely** (both backends + tenant frontend + 
 - All writes gated by `AppRole.WRITE_ASSESSMENTS`; CCO-only approval endpoints use `hasAnyRole(CCO, TENANT_ADMIN)` or the approval service's reviewer check.
 
 ### Frontend
-- `pages/AssessmentsPage.jsx` — `PageHeader` + 8-tab `SectionTabs` (Dashboard · Question Bank · Templates · Approvals · Campaigns · Assessments · Reviews · Reports), URL-backed `?tab=`. Dashboard/Reports/Reviews tabs show "coming soon" until Phase 3.
+- `pages/AssessmentsPage.jsx` — `PageHeader` + 7-tab `SectionTabs` (Questionnaire · Templates · Assessments · Approvals · Reviews · Reports · Dashboard), URL-backed `?tab=`.
 - Phase 1 tabs: `QuestionBankTab.jsx`, `TemplatesTab.jsx`, `QuestionDialog.jsx`, `TemplateDialog.jsx`.
-- Phase 2 tabs: `ApprovalsTab.jsx` (adoption + campaign approval queues with approve/reject/request-changes), `CampaignsTab.jsx` (schedule + submit for approval + launch + status chips), `AssessmentInstancesTab.jsx` (instance register), `AssessmentWorkspace.jsx` (answer questions, upload evidence, add comments, attestation checkbox, submit).
+- Phase 2 tabs: `ApprovalsTab.jsx` (adoption + campaign approval queues with approve/reject/request-changes), `AssessmentsTab.jsx` (campaigns + Active/History + respondent self-assessments + Start assessment), `AssessmentWorkspace.jsx` (answer questions, upload evidence, add comments, separate attestation and submit).
 - `components/settings/ComplianceSettingsTab.jsx` gained a **Default compliance source** selector (`ASSESSMENTS` / `Control testing`) with an info callout.
 - `api.assessments.*` extended for adoptions, campaigns, instances, responses, scoring, approvals.
+- **Phase 3:** added standalone attestation records and response history (`V59__assessment_phase3_review_gaps.sql`); reviewer queues/actions for management attestation and response-by-response compliance review; CCO final approval/finalise/reject/rework; converted response gaps create normal Gap findings through `FindingService`; reports endpoint provides completion/status/department/framework, gaps, evidence, and remediation; dashboard stats includes active campaigns, review/attestation queues, overdue/finalised, gaps/remediation and activity aggregates. Compliance input now includes finalised instances only.
+- **Questionnaire data:** the 124 questions from the CAS question bank are committed in `resources/assessments/cas_question_bank.tsv`; 93 curated questions are in `assessment_question_bank.json` (217 unique total). Startup synchronization assigns all 124 specification questions to their theme and code.
+- **Template seed:** `resources/assessments/assessment_templates.tsv` is the declarative startup catalog (21 predefined templates, including the five CAS examples and their section-to-theme mappings). Startup adds missing bank-question links by those declarations and leaves adopted templates/customized question sets intact.
+- **UX refinement:** top-level tabs are **Questionnaire · Templates · Assessments · Approvals · Reviews · Reports · Dashboard**. Template inventory has contextual **Request CCO approval / Resubmit / Awaiting CCO / Activate** actions; only activated/adopted templates appear in the Start assessment dialog. Campaigns and respondent instances are combined under **Assessments**, with Active/History views and **Start assessment**. A launched assessment produces respondent **self-assessment** instances. Template configuration shows selected question titles in a plain list and opens a searchable, theme-filtered question table via the search icon. The Questionnaire table no longer sits in an extra card.
 
 ### Verified
 - Tenant **204 tests green**, intel **30 tests green**; both backends compile; tenant FE builds. DB dropped/recreated with superuser `atheris`, intel v20, tenant v58; tenant self-onboarded (Mam Corp, 42 stakeholders). Live (Playwright, analyst + CCO):
@@ -737,8 +741,6 @@ The Runbooks feature is **removed entirely** (both backends + tenant frontend + 
   - Settings → General switched compliance source to `Control testing` and back; obligation compliance state followed the selected source.
   - **0 console errors**; `err.log` empty.
 
-### Phase 3 next
-Reports tab (assessment summary, evidence package, gaps by campaign), Reviews tab (submitted-instance reviewer queue, comments, accept/reject/request rework), final CCO approval/closure, conversion of gaps to findings/remediation issues, and Dashboard KPI widgets.
 
 
 

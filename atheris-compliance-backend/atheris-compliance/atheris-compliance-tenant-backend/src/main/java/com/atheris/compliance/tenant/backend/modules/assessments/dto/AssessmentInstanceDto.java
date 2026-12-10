@@ -32,6 +32,7 @@ public class AssessmentInstanceDto {
     private String attestationStatement;
     private Instant reviewedAt;
     private Integer reviewedByUserId;
+    private String reviewedByName;
     private String reviewDecision;
     private String reviewNotes;
     private Instant closedAt;

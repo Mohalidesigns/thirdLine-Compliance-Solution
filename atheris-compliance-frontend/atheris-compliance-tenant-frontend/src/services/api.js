@@ -964,6 +964,18 @@ export const api = {
       const s = qs.toString();
       return request(`/assessment-templates${s ? '?' + s : ''}`, { signal: opts.signal });
     },
+    availableTemplates: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-templates/available${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    adoptedTemplates: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-templates/adopted${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
     templateCategories: (opts = {}) => request('/assessment-templates/categories', { signal: opts.signal }),
     template: (id, opts = {}) => request(`/assessment-templates/${id}`, { signal: opts.signal }),
     templateQuestionnaire: (id, opts = {}) => request(`/assessment-templates/${id}/questionnaire`, { signal: opts.signal }),
@@ -1015,5 +1027,29 @@ export const api = {
     submitInstance: (id, data) => request(`/assessment-instances/${id}/submit`, {
       method: 'PUT', body: JSON.stringify(data || {}),
     }),
+    submitResponses: (id) => request(`/assessment-instances/${id}/respondent-submit`, { method: 'PUT' }),
+    reviewQueue: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-instances/review-queue${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    instanceHistory: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessment-instances/history${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    attestInstance: (id, data) => request(`/assessment-instances/${id}/attest`, { method: 'POST', body: JSON.stringify(data) }),
+    reviewInstance: (id, data) => request(`/assessment-instances/${id}/review`, { method: 'PUT', body: JSON.stringify(data) }),
+    reviewAttestation: (id, data) => request(`/assessment-instances/${id}/attestation-review`, { method: 'PUT', body: JSON.stringify(data) }),
+    decideInstance: (id, data) => request(`/assessment-instances/${id}/final-decision`, { method: 'PUT', body: JSON.stringify(data) }),
+    convertAssessmentGap: (responseId) => request(`/assessment-instances/responses/${responseId}/convert-gap`, { method: 'POST' }),
+    reports: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/assessments/reports${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
   },
 };

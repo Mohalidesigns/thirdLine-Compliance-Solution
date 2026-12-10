@@ -6,7 +6,7 @@ import {
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard,
   StateBadge, PlusIcon, PencilSquareIcon, DocumentTextIcon, ExclamationTriangleIcon,
-  ShieldCheckIcon, Squares2x2Icon,
+  ShieldCheckIcon, Squares2x2Icon, MagnifyingGlassIcon,
 } from 'shared';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
@@ -131,15 +131,21 @@ export default function QuestionBankTab({ writable }) {
       >
         {canEdit && (
           <FilterField label=" ">
-            <Button variant="contained" startIcon={<PlusIcon size={16} />} sx={{ height: 40 }}
-              onClick={() => setEdit({})}>
-              New question
-            </Button>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button variant="outlined" startIcon={<MagnifyingGlassIcon size={16} />} sx={{ height: 40 }}
+                onClick={() => setParam('qsearch', search ? '' : '1')}>{params.get('qsearch') === '1' ? 'Hide search' : 'Search questions'}</Button>
+              <Button variant="contained" startIcon={<PlusIcon size={16} />} sx={{ height: 40 }}
+                onClick={() => setEdit({})}>New question</Button>
+            </Box>
           </FilterField>
         )}
       </FilterBar>
 
-      <DataCard title="Question Bank" subtitle={`${total} question${total === 1 ? '' : 's'}`}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 1, py: 1 }}>
+        <Box component="h2" sx={{ m: 0, fontSize: '1.1rem', fontWeight: 600 }}>Questionnaire</Box>
+        <Chip size="small" label={`${total} questions`} />
+      </Box>
+      <Box sx={{ bgcolor: 'background.paper', borderRadius: 2, overflow: 'hidden' }}>
         <SectionTable
           columns={columns}
           rows={rows}
@@ -168,7 +174,7 @@ export default function QuestionBankTab({ writable }) {
             </>
           ) : undefined}
         />
-      </DataCard>
+      </Box>
 
       {edit && (
         <QuestionDialog

@@ -20,6 +20,8 @@ import com.atheris.compliance.tenant.backend.modules.returns.entity.RegulatoryRe
 import com.atheris.compliance.tenant.backend.modules.returns.entity.ReturnFilingInstance;
 import com.atheris.compliance.tenant.backend.modules.returns.repository.RegulatoryReturnRepository;
 import com.atheris.compliance.tenant.backend.modules.returns.repository.ReturnFilingInstanceRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -46,10 +48,12 @@ public class EvidenceVaultService {
     private final ObligationClassificationRepository obligationClassifications;
     private final UserRepository users;
     private final OwnerRepository owners;
+    private final AssessmentInstanceRepository assessmentInstances;
+    private final AssessmentResponseRepository assessmentResponses;
 
     /** Source types a user may link an upload to from the Evidence Vault / obligation detail. */
     public static final java.util.Set<String> USER_SOURCE_TYPES =
-        java.util.Set.of("control", "control_test", "finding", "return_instance", "return_receipt", "obligation");
+        java.util.Set.of("control", "control_test", "finding", "return_instance", "return_receipt", "obligation", "assessment_instance", "assessment_response");
 
     /** Evidence category (Vault chip) for a stored source type. */
     public static String categoryOf(String sourceType) {
@@ -60,6 +64,7 @@ public class EvidenceVaultService {
             case "return_instance", "return_event", "return_receipt" -> "returns";
             case "obligation" -> "obligations";
             case "control" -> "controls";
+            case "assessment_instance", "assessment_response" -> "assessments";
             default -> "other";
         };
     }
@@ -69,7 +74,8 @@ public class EvidenceVaultService {
         "findings", List.of("finding"),
         "returns", List.of("return_instance", "return_event", "return_receipt"),
         "obligations", List.of("obligation"),
-        "controls", List.of("control"));
+        "controls", List.of("control"),
+        "assessments", List.of("assessment_instance", "assessment_response"));
 
     public Page<EvidenceRegisterItem> register(String category, String q, Pageable p) {
         Page<EvidenceFile> page = category == null || category.isBlank()
@@ -295,6 +301,8 @@ public class EvidenceVaultService {
             case "return_instance" -> returnInstances.existsById(id);
             case "return_receipt" -> returnInstances.existsById(id);
             case "obligation" -> obligations.existsById(id);
+            case "assessment_instance" -> assessmentInstances.existsById(id);
+            case "assessment_response" -> assessmentResponses.existsById(id);
             default -> false;
         };
     }

@@ -17,6 +17,7 @@ public class AssessmentTemplateDto {
     private Integer version;
     private String status;
     private String source;
+    private Boolean adopted;
     private Integer ownerUserId;
     private String ownerName;
     private Map<String, Object> scoring;

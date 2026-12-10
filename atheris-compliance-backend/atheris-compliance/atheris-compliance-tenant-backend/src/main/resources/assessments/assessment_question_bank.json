@@ -19,7 +19,25 @@
     { "name": "People and Conduct Risk", "description": "Staff conduct, training and accountability." },
     { "name": "ESG", "description": "Environmental, social and governance commitments." },
     { "name": "Operational Resilience", "description": "Availability and integrity of critical operations." },
-    { "name": "Record Keeping", "description": "Completeness and retrievability of records." }
+    { "name": "Record Keeping", "description": "Completeness and retrievability of records." },
+    { "name": "Regulatory Obligations Management", "description": "Identification, ownership, mapping and monitoring of regulatory obligations." },
+    { "name": "Policies and Procedures", "description": "Approval, review, communication and monitoring of compliance policies." },
+    { "name": "Compliance Risk Management", "description": "Identification, assessment, ownership and mitigation of compliance risks." },
+    { "name": "Identity and Access Management", "description": "Identity lifecycle, privileged access, access reviews and segregation of duties." },
+    { "name": "Internal Controls", "description": "Control ownership, execution, testing and remediation." },
+    { "name": "Business Continuity Management", "description": "Business impact analysis, continuity plans, recovery targets and exercises." },
+    { "name": "Disaster Recovery Management", "description": "IT recovery plans, backups, disaster recovery tests and remediation." },
+    { "name": "Incident Response Management", "description": "Incident reporting, classification, investigation, escalation and lessons learned." },
+    { "name": "Data Protection and Privacy", "description": "Personal data governance, security, data-subject rights and breach response." },
+    { "name": "AML/CFT and Financial Crime", "description": "Anti-money laundering, customer due diligence, screening and suspicious activity reporting." },
+    { "name": "Cybersecurity Management", "description": "Information security governance, security incidents and vulnerability oversight." },
+    { "name": "Vulnerability and Patch Management", "description": "Vulnerability assessment, risk prioritisation, patching and approved exceptions." },
+    { "name": "IT Asset Management", "description": "IT inventory, ownership, classification and lifecycle management." },
+    { "name": "Change and Release Management", "description": "Approval, testing, segregation and review of production changes." },
+    { "name": "Physical Security", "description": "Facility access, visitors, access records and environmental safeguards." },
+    { "name": "Human Resources Security", "description": "Personnel checks, onboarding, training, offboarding and conduct." },
+    { "name": "Compliance Monitoring and Reporting", "description": "Monitoring programmes, schedules, retained evidence and management reporting." },
+    { "name": "Issues and Remediation Management", "description": "Issue ownership, corrective action, deadlines, escalation and closure evidence." }
   ],
   "questions": [
     { "code": "AM-01", "theme": "Access Management", "type": "YES_NO", "text": "Are user access rights provisioned through a documented, approved joiner-mover-leaver process?", "guidance": "Confirm the process is documented and evidence exists for the last quarter.", "evidenceRequired": true },
@@ -115,53 +133,5 @@
     { "code": "RK-02", "theme": "Record Keeping", "type": "YES_NO", "text": "Are records retrievable within a reasonable timeframe on request?", "evidenceRequired": false },
     { "code": "RK-03", "theme": "Record Keeping", "type": "YES_NO", "text": "Are electronic records protected against unauthorised alteration?", "evidenceRequired": false },
     { "code": "RK-04", "theme": "Record Keeping", "type": "FREE_TEXT", "text": "Describe the records management and archiving arrangement.", "evidenceRequired": false }
-  ],
-  "templates": [
-    {
-      "code": "TPL-INFO-SEC",
-      "name": "Information Security Assessment",
-      "category": "Information Security",
-      "framework": "ISO 27001",
-      "description": "Periodic assessment of information security governance, access and resilience.",
-      "sections": [
-        { "name": "Access Management", "theme": "Access Management" },
-        { "name": "Security Controls", "theme": "Information Security" },
-        { "name": "Incident & Continuity", "themes": ["Incident Management", "Business Continuity"] }
-      ]
-    },
-    {
-      "code": "TPL-DATA-PRIV",
-      "name": "Data Protection Assessment",
-      "category": "Data Protection",
-      "framework": "NDPA",
-      "description": "Assessment of personal data protection obligations.",
-      "sections": [
-        { "name": "Data Protection", "theme": "Data Protection" },
-        { "name": "Records", "theme": "Record Keeping" }
-      ]
-    },
-    {
-      "code": "TPL-AML-CFT",
-      "name": "AML/CFT Compliance Assessment",
-      "category": "AML/CFT",
-      "framework": "CBN",
-      "description": "Assessment of AML/CFT and transaction monitoring controls.",
-      "sections": [
-        { "name": "Customer Due Diligence", "theme": "AML/CFT" },
-        { "name": "Monitoring", "theme": "Transaction Monitoring" }
-      ]
-    },
-    {
-      "code": "TPL-REG-GOV",
-      "name": "Regulatory & Governance Assessment",
-      "category": "Regulatory Reporting",
-      "framework": "CBN",
-      "description": "Assessment of regulatory reporting, governance and third-party risk.",
-      "sections": [
-        { "name": "Reporting", "theme": "Regulatory Reporting" },
-        { "name": "Governance", "theme": "Corporate Governance" },
-        { "name": "Third Parties", "theme": "Third-Party Risk Management" }
-      ]
-    }
   ]
 }

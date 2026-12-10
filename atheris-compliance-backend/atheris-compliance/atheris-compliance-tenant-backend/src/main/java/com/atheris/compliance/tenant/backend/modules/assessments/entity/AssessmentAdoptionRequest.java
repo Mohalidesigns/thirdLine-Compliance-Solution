@@ -23,6 +23,8 @@ public class AssessmentAdoptionRequest {
 
     private Long adoptedTemplateId;
 
+    private Long submittedAdoptedTemplateId;
+
     @Column(columnDefinition = "text")
     private String purpose;
 

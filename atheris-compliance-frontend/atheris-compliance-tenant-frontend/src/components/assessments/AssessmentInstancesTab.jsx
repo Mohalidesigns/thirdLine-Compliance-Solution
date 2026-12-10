@@ -15,10 +15,17 @@ const STATUSES = [
   { value: 'PENDING', label: 'Pending' },
   { value: 'IN_PROGRESS', label: 'In progress' },
   { value: 'SUBMITTED', label: 'Submitted' },
-  { value: 'CLOSED', label: 'Closed' },
+  { value: 'NEEDS_ATTESTATION', label: 'Needs attestation' },
+  { value: 'RETURNED_FOR_REWORK', label: 'Returned for rework' },
+  { value: 'CLARIFICATION_REQUESTED', label: 'Clarification requested' },
+  { value: 'RESUBMITTED', label: 'Resubmitted' },
+  { value: 'UNDER_REVIEW', label: 'Under review' },
+  { value: 'PENDING_FINAL_APPROVAL', label: 'Pending final approval' },
+  { value: 'FINALISED', label: 'Finalised' },
+  { value: 'REJECTED', label: 'Rejected' },
 ];
 
-export function instanceStatusLabel(s) { return STATUSES.find((x) => x.value === s)?.label || s; }
+export function instanceStatusLabel(s) { return STATUSES.find((x) => x.value === s)?.label || String(s || '').replaceAll('_', ' '); }
 export function complianceTone(s) {
   return { COMPLIANT: 'green', PARTIALLY_COMPLIANT: 'amber', NON_COMPLIANT: 'red', NOT_ASSESSED: 'gray' }[s] || 'gray';
 }
@@ -54,9 +61,9 @@ export default function AssessmentInstancesTab() {
   const total = listQuery.data?.totalElements || 0;
 
   const stats = useMemo(() => [
-    { key: 'total', label: 'Assessments', value: total, tone: 'blue', icon: <ClipboardDocumentCheckIcon size={16} /> },
-    { key: 'progress', label: 'In progress', value: rows.filter((r) => ['PENDING', 'IN_PROGRESS'].includes(r.status)).length, tone: 'amber', icon: <ClockIcon size={16} /> },
-    { key: 'submitted', label: 'Submitted', value: rows.filter((r) => r.status === 'SUBMITTED').length, tone: 'green', icon: <CheckCircleIcon size={16} /> },
+    { key: 'total', label: 'Instances', value: total, tone: 'blue', icon: <ClipboardDocumentCheckIcon size={16} /> },
+    { key: 'progress', label: 'In progress', value: rows.filter((r) => ['PENDING', 'IN_PROGRESS', 'NEEDS_ATTESTATION'].includes(r.status)).length, tone: 'amber', icon: <ClockIcon size={16} /> },
+    { key: 'submitted', label: 'Awaiting review', value: rows.filter((r) => ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW'].includes(r.status)).length, tone: 'green', icon: <CheckCircleIcon size={16} /> },
     { key: 'mine', label: 'Assigned to me', value: rows.filter((r) => r.respondentUserId === user?.userId).length, tone: 'purple', icon: <UserCircleIcon size={16} /> },
   ], [rows, total, user]);
 
@@ -83,7 +90,7 @@ export default function AssessmentInstancesTab() {
         </Box>
       </FilterBar>
 
-      <DataCard title="My Assessments" subtitle={`${total} assessment${total === 1 ? '' : 's'}`}>
+      <DataCard title="Assessment Instances" subtitle="Each row is an individual assessment generated from a launched campaign. Open an in-progress instance to continue responding.">
         <SectionTable
           columns={columns}
           rows={rows}

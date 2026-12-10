@@ -15,6 +15,7 @@ import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -57,6 +58,34 @@ public class AssessmentTemplateService {
     }
 
     @Transactional(readOnly = true)
+    public Page<AssessmentTemplateDto> searchAdopted(String q, String category, int page, int size) {
+        Specification<AssessmentTemplate> spec = (root, query, cb) -> {
+            List<Predicate> ps = new ArrayList<>();
+            ps.add(cb.isTrue(root.get("adopted")));
+            ps.add(cb.equal(root.get("status"), "APPROVED"));
+            if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("name")), "%" + q.trim().toLowerCase() + "%"));
+            if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
+            return cb.and(ps.toArray(new Predicate[0]));
+        };
+        return repo.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
+            Sort.by(Sort.Direction.ASC, "name"))).map(this::toSummary);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AssessmentTemplateDto> searchAvailable(String q, String category, String status, int page, int size) {
+        Specification<AssessmentTemplate> spec = (root, query, cb) -> {
+            List<Predicate> ps = new ArrayList<>();
+            ps.add(cb.and(cb.notEqual(root.get("source"), "ADOPTED"), cb.or(cb.isFalse(root.get("adopted")), cb.isNull(root.get("adopted")))));
+            if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("name")), "%" + q.trim().toLowerCase() + "%"));
+            if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
+            if (status != null && !status.isBlank()) ps.add(cb.equal(root.get("status"), status));
+            return cb.and(ps.toArray(new Predicate[0]));
+        };
+        return repo.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
+            Sort.by(Sort.Direction.DESC, "templateId"))).map(this::toSummary);
+    }
+
+    @Transactional(readOnly = true)
     public AssessmentTemplateDto get(Long id) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
@@ -91,8 +120,8 @@ public class AssessmentTemplateService {
     public AssessmentTemplateDto update(Long id, AssessmentTemplateRequest req) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
-        if ("APPROVED".equalsIgnoreCase(t.getStatus())) {
-            throw ApiException.conflict("template_approved", "An approved template cannot be edited — copy it to a new version.");
+        if (Boolean.TRUE.equals(t.getAdopted())) {
+            throw ApiException.conflict("template_active", "An active adopted template is immutable. Copy it to create a new version.");
         }
         if (req.getName() != null && !req.getName().trim().isBlank()) t.setName(req.getName().trim());
         if (req.getCode() != null) t.setCode(trim(req.getCode()));
@@ -113,8 +142,8 @@ public class AssessmentTemplateService {
     public void delete(Long id) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
-        if ("APPROVED".equalsIgnoreCase(t.getStatus())) {
-            throw ApiException.conflict("template_approved", "An approved template cannot be deleted.");
+        if (Boolean.TRUE.equals(t.getAdopted())) {
+            throw ApiException.conflict("template_active", "An active adopted template cannot be deleted.");
         }
         templateQuestions.deleteByTemplateId(id);
         repo.delete(t);
@@ -134,6 +163,7 @@ public class AssessmentTemplateService {
             .scoring(src.getScoring() == null ? defaultScoring() : src.getScoring())
             .status("DRAFT")
             .source("MANUAL")
+            .adopted(false)
             .createdByUserId(userId)
             .build();
         AssessmentTemplate saved = repo.save(copy);
@@ -242,6 +272,7 @@ public class AssessmentTemplateService {
             .version(t.getVersion())
             .status(t.getStatus())
             .source(t.getSource())
+            .adopted(t.getAdopted())
             .ownerUserId(t.getOwnerUserId())
             .ownerName(t.getOwnerName())
             .scoring(t.getScoring())

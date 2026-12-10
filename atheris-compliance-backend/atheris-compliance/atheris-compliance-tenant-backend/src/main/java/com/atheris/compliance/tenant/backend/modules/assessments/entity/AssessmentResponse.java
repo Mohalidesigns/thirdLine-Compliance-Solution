@@ -44,6 +44,11 @@ public class AssessmentResponse {
     @Column(columnDefinition = "text")
     private String reviewerComment;
 
+    @Builder.Default
+    private Boolean gapConverted = false;
+
+    private Long findingId;
+
     private Integer respondedByUserId;
 
     @Column(columnDefinition = "text")

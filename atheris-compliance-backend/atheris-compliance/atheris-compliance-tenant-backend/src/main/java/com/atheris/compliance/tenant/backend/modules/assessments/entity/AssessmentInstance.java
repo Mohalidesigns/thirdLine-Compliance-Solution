@@ -60,6 +60,10 @@ public class AssessmentInstance {
 
     private Instant reviewedAt;
     private Integer reviewedByUserId;
+
+    @Column(columnDefinition = "text")
+    private String reviewedByName;
+
     private String reviewDecision;
 
     @Column(columnDefinition = "text")

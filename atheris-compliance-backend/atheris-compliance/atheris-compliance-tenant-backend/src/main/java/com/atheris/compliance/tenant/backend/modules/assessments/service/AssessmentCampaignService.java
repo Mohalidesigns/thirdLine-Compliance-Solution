@@ -73,10 +73,14 @@ public class AssessmentCampaignService {
         String name = req.getName() == null ? "" : req.getName().trim();
         if (name.isBlank()) throw ApiException.badRequest("name_required", "Campaign name is required");
         if (req.getTemplateId() == null) throw ApiException.badRequest("template_required", "Select an adopted template");
+        if (req.getResponseDeadline() != null && req.getPlannedStartDate() != null
+                && req.getResponseDeadline().isBefore(req.getPlannedStartDate())) {
+            throw ApiException.badRequest("invalid_timeline", "Response deadline cannot be before the planned start date");
+        }
         AssessmentTemplate t = templates.findById(req.getTemplateId())
             .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
-        if (!"APPROVED".equals(t.getStatus()) && !"ADOPTED".equals(t.getSource())) {
-            throw ApiException.badRequest("template_not_adopted", "Template must be adopted (CCO-approved) before campaign creation");
+        if (!"APPROVED".equals(t.getStatus()) || !Boolean.TRUE.equals(t.getAdopted())) {
+            throw ApiException.badRequest("template_not_adopted", "Template must be approved and adopted before campaign creation");
         }
         AssessmentCampaign saved = repo.save(AssessmentCampaign.builder()
             .reference(null)
@@ -151,6 +155,10 @@ public class AssessmentCampaignService {
         if (!"DRAFT".equals(c.getStatus()) && !"CHANGES_REQUESTED".equals(c.getStatus())) {
             throw ApiException.conflict("not_draft", "Only a draft campaign can be submitted for approval");
         }
+        if (c.getResponseDeadline() != null && c.getPlannedStartDate() != null
+                && c.getResponseDeadline().isBefore(c.getPlannedStartDate())) {
+            throw ApiException.badRequest("invalid_timeline", "Response deadline cannot be before the planned start date");
+        }
         c.setStatus("PENDING_CCO_APPROVAL");
         repo.save(c);
         audit.logCurrentUser("assessment_campaign_submitted", "assessment_campaign", id, Map.of());
@@ -171,6 +179,10 @@ public class AssessmentCampaignService {
             .orElseThrow(() -> ApiException.notFound("Campaign not found: " + id));
         if (!"PENDING_CCO_APPROVAL".equals(c.getStatus())) {
             throw ApiException.conflict("not_pending", "This campaign is not awaiting approval");
+        }
+        if ("APPROVED".equals(d) && c.getResponseDeadline() != null && c.getPlannedStartDate() != null
+                && c.getResponseDeadline().isBefore(c.getPlannedStartDate())) {
+            throw ApiException.badRequest("invalid_timeline", "Response deadline cannot be before the planned start date");
         }
         String previous = c.getStatus();
         c.setStatus(d);
@@ -197,6 +209,9 @@ public class AssessmentCampaignService {
         if (!"APPROVED".equals(c.getStatus())) {
             throw ApiException.conflict("not_approved", "Only an approved campaign can be launched");
         }
+        if (instances.countByCampaignId(c.getCampaignId()) > 0) {
+            throw ApiException.conflict("campaign_already_launched", "This campaign has already generated assessment instances");
+        }
         c.setStatus("LAUNCHED");
         c.setLaunchedAt(Instant.now());
         repo.save(c);
@@ -207,7 +222,11 @@ public class AssessmentCampaignService {
     }
 
     private void generateInstances(AssessmentCampaign c, User u) {
+        if (instances.countByCampaignId(c.getCampaignId()) > 0) {
+            throw ApiException.conflict("campaign_instances_exist", "This assessment has already generated respondent self-assessments");
+        }
         List<AssessmentTemplateQuestion> questions = templateQuestions.findByTemplateIdOrderByOrdinalAsc(c.getTemplateId());
+        if (questions.isEmpty()) throw ApiException.badRequest("template_questions_required", "The adopted template has no questions to launch");
         List<Integer> respondentIds = respondentIds(c.getRespondents());
         if (respondentIds.isEmpty()) {
             AssessmentInstance inst = instances.save(AssessmentInstance.builder()
@@ -215,6 +234,9 @@ public class AssessmentCampaignService {
                 .reference(instanceRef(c, 1)).status("PENDING").build());
             seedResponses(inst.getInstanceId(), questions);
             return;
+        }
+        if (respondentIds.stream().distinct().count() != respondentIds.size()) {
+            throw ApiException.badRequest("duplicate_respondents", "A respondent can only be assigned once per campaign");
         }
         int seq = 1;
         for (Integer rid : respondentIds) {

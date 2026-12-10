@@ -10,6 +10,7 @@ import java.util.List;
 @Repository
 public interface AssessmentResponseRepository extends JpaRepository<AssessmentResponse, Long> {
     List<AssessmentResponse> findByInstanceIdOrderByOrdinalAsc(Long instanceId);
+    List<AssessmentResponse> findByInstanceIdInOrderByInstanceIdAscOrdinalAsc(Collection<Long> instanceIds);
     List<AssessmentResponse> findByQuestionIdIn(Collection<Long> questionIds);
     void deleteByInstanceId(Long instanceId);
     long countByInstanceId(Long instanceId);

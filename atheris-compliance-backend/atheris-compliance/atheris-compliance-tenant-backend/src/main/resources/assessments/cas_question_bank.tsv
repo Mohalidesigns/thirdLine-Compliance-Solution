@@ -1,0 +1,124 @@
+GOV	Corporate Governance	Has the organisation established a formal governance structure with clearly defined responsibilities for regulatory compliance?
+GOV	Corporate Governance	Has the organisation appointed a person or function responsible for overseeing compliance activities?
+GOV	Corporate Governance	Are compliance responsibilities formally assigned to relevant departments and business process owners?
+GOV	Corporate Governance	Does senior management or the board periodically review the organisation's compliance position?
+GOV	Corporate Governance	Are significant compliance breaches and regulatory issues escalated to the appropriate level of management?
+REG	Regulatory Obligations Management	Has the organisation identified and documented the regulatory obligations applicable to its business activities?
+REG	Regulatory Obligations Management	Are regulatory obligations assigned to accountable owners or departments?
+REG	Regulatory Obligations Management	Are regulatory obligations mapped to relevant business processes, policies and internal controls?
+REG	Regulatory Obligations Management	Is there a process for monitoring changes to applicable laws, regulations and regulatory directives?
+REG	Regulatory Obligations Management	Does the organisation periodically assess whether it is meeting its applicable regulatory obligations?
+POL	Policies and Procedures	Has the organisation documented policies covering its key regulatory and compliance requirements?
+POL	Policies and Procedures	Are compliance-related policies reviewed and approved by authorised personnel before publication?
+POL	Policies and Procedures	Are policies periodically reviewed to ensure they remain aligned with applicable regulatory requirements?
+POL	Policies and Procedures	Are relevant employees and departments informed of policies applicable to their responsibilities?
+POL	Policies and Procedures	Are procedures established to monitor adherence to approved policies?
+RSK	Compliance Risk Management	Has the organisation established a process for identifying compliance risks arising from its business activities?
+RSK	Compliance Risk Management	Are compliance risks assessed using defined likelihood and impact criteria?
+RSK	Compliance Risk Management	Are identified compliance risks assigned to accountable risk owners?
+RSK	Compliance Risk Management	Are mitigation measures established for identified high and critical compliance risks?
+RSK	Compliance Risk Management	Are compliance risks periodically reassessed to identify changes in exposure?
+IAM	Identity and Access Management	Is there a formally approved user access management policy?
+IAM	Identity and Access Management	Are user access rights granted based on approved business requirements and job responsibilities?
+IAM	Identity and Access Management	Are user access rights reviewed periodically by authorised business or system owners?
+IAM	Identity and Access Management	Are inappropriate or excessive access privileges identified and revoked during access reviews?
+IAM	Identity and Access Management	Are privileged accounts identified, restricted and subject to enhanced monitoring?
+IAM	Identity and Access Management	Are privileged user activities logged and periodically reviewed?
+IAM	Identity and Access Management	Are user accounts promptly disabled or revoked when employees leave the organisation?
+IAM	Identity and Access Management	Are access rights modified when employees change roles or departments?
+IAM	Identity and Access Management	Are conflicting responsibilities identified and addressed through segregation of duties controls?
+IAM	Identity and Access Management	Are shared or generic user accounts restricted, documented and periodically reviewed?
+CTL	Internal Controls	Have appropriate internal controls been established to address the organisation's key compliance obligations?
+CTL	Internal Controls	Are control owners formally assigned responsibility for operating and maintaining their controls?
+CTL	Internal Controls	Are controls performed at defined intervals in accordance with documented procedures?
+CTL	Internal Controls	Are controls periodically tested to determine whether they are appropriately designed and operating effectively?
+CTL	Internal Controls	Are control deficiencies identified during testing assigned corrective actions and tracked to resolution?
+BCP	Business Continuity Management	Has the organisation established and approved a Business Continuity Management Policy?
+BCP	Business Continuity Management	Has a Business Impact Analysis (BIA) been conducted to identify critical business processes?
+BCP	Business Continuity Management	Have critical business processes been assigned recovery priorities based on their operational impact?
+BCP	Business Continuity Management	Have Recovery Time Objectives (RTOs) and Recovery Point Objectives (RPOs) been defined for critical business processes and supporting systems?
+BCP	Business Continuity Management	Have business continuity plans been documented for critical business processes?
+BCP	Business Continuity Management	Are business continuity plans reviewed and updated periodically?
+BCP	Business Continuity Management	Are business continuity plans tested through exercises or simulations?
+BCP	Business Continuity Management	Are identified gaps from business continuity exercises assigned corrective actions?
+BCP	Business Continuity Management	Are employees with business continuity responsibilities aware of their roles during a disruption?
+BCP	Business Continuity Management	Are critical third-party services considered in business continuity planning?
+DR	Disaster Recovery Management	Has the organisation documented and approved a Disaster Recovery Plan covering critical IT systems and infrastructure?
+DR	Disaster Recovery Management	Are critical applications, databases and infrastructure components identified in the disaster recovery inventory?
+DR	Disaster Recovery Management	Are backup schedules defined for critical systems and business data?
+DR	Disaster Recovery Management	Are backups periodically tested to verify that data can be successfully restored?
+DR	Disaster Recovery Management	Are disaster recovery exercises conducted periodically?
+DR	Disaster Recovery Management	Are actual recovery results compared against approved RTO and RPO requirements?
+DR	Disaster Recovery Management	Are disaster recovery sites or alternate recovery environments maintained for critical services?
+DR	Disaster Recovery Management	Are disaster recovery plan gaps documented, assigned and tracked to resolution?
+IRM	Incident Response Management	Has the organisation established a formal incident management and response policy?
+IRM	Incident Response Management	Are employees provided with defined channels for reporting operational, security and compliance incidents?
+IRM	Incident Response Management	Are incidents recorded with relevant information, including occurrence date, discovery date, department and initial severity?
+IRM	Incident Response Management	Are reported incidents classified according to defined categories and severity levels?
+IRM	Incident Response Management	Are incidents assigned to responsible personnel for investigation and resolution?
+IRM	Incident Response Management	Are incident investigations conducted to identify root causes and contributing factors?
+IRM	Incident Response Management	Are significant incidents escalated to appropriate management and regulatory stakeholders where required?
+IRM	Incident Response Management	Are corrective and preventive actions assigned following incident investigations?
+IRM	Incident Response Management	Are incidents tracked until resolution and formally closed following appropriate review?
+IRM	Incident Response Management	Are lessons learned from incidents documented and used to improve existing policies, risks and controls?
+DPA	Data Protection and Privacy	Has the organisation established policies and procedures governing the collection, use, storage and processing of personal data?
+DPA	Data Protection and Privacy	Has the organisation identified and documented the categories of personal data it processes and the purposes for processing them?
+DPA	Data Protection and Privacy	Are appropriate measures implemented to protect personal data against unauthorised access, disclosure, alteration or loss?
+DPA	Data Protection and Privacy	Are procedures established for receiving and responding to data subject requests?
+DPA	Data Protection and Privacy	Are personal data breaches recorded, investigated and escalated in accordance with applicable requirements?
+AML	AML/CFT and Financial Crime	Has the organisation established policies and procedures for preventing money laundering and terrorist financing, where applicable?
+AML	AML/CFT and Financial Crime	Are appropriate customer due diligence procedures implemented for relevant customer relationships?
+AML	AML/CFT and Financial Crime	Are customers and relevant transactions screened against applicable sanctions and watchlists?
+AML	AML/CFT and Financial Crime	Are suspicious activities identified, escalated and handled in accordance with applicable reporting requirements?
+AML	AML/CFT and Financial Crime	Are employees in relevant roles trained on AML/CFT and financial crime prevention?
+CYB	Cybersecurity Management	Has the organisation established an information security policy approved by appropriate management?
+CYB	Cybersecurity Management	Are user access rights granted according to defined roles and business responsibilities?
+CYB	Cybersecurity Management	Are user access privileges periodically reviewed to confirm that they remain appropriate?
+CYB	Cybersecurity Management	Are information security incidents recorded, investigated and escalated through a defined process?
+CYB	Cybersecurity Management	Are systems and infrastructure periodically assessed for security vulnerabilities and weaknesses?
+VUL	Vulnerability and Patch Management	Are vulnerability assessments conducted periodically across the organisation's IT infrastructure and applications?
+VUL	Vulnerability and Patch Management	Are identified vulnerabilities classified according to severity and potential business impact?
+VUL	Vulnerability and Patch Management	Are critical and high-risk vulnerabilities prioritised for remediation within defined timelines?
+VUL	Vulnerability and Patch Management	Are security patches tested before deployment to production environments?
+VUL	Vulnerability and Patch Management	Are patching exceptions formally approved, documented and monitored?
+VUL	Vulnerability and Patch Management	Are unresolved vulnerabilities escalated to appropriate management?
+AST	IT Asset Management	Is there a centralised inventory of hardware, software and information assets?
+AST	IT Asset Management	Are IT assets assigned accountable owners?
+AST	IT Asset Management	Are information assets classified according to sensitivity and business criticality?
+AST	IT Asset Management	Are unauthorised software installations identified and addressed?
+AST	IT Asset Management	Are asset records reviewed periodically for completeness and accuracy?
+AST	IT Asset Management	Are asset records updated when equipment is transferred, retired or disposed of?
+CHG	Change and Release Management	Are changes to production systems subject to formal approval?
+CHG	Change and Release Management	Are changes assessed for operational, security and regulatory impact before implementation?
+CHG	Change and Release Management	Are changes tested before deployment to production environments?
+CHG	Change and Release Management	Are emergency changes documented and retrospectively approved?
+CHG	Change and Release Management	Is segregation maintained between development, testing and production environments?
+CHG	Change and Release Management	Are failed changes reviewed and corrective actions documented?
+TPR	Third-Party Risk Management	Are third parties assessed for relevant compliance risks before being engaged?
+TPR	Third-Party Risk Management	Are regulatory, security and privacy requirements incorporated into relevant third-party contracts?
+TPR	Third-Party Risk Management	Are third parties periodically reviewed to determine whether they continue to meet applicable compliance requirements?
+TPR	Third-Party Risk Management	Are material third-party compliance breaches reported and escalated to appropriate internal stakeholders?
+TPR	Third-Party Risk Management	Are appropriate exit and transition procedures established for third-party relationships?
+PHY	Physical Security	Are access restrictions implemented for sensitive areas and facilities?
+PHY	Physical Security	Are physical access rights granted only to authorised personnel?
+PHY	Physical Security	Are visitor activities recorded and monitored?
+PHY	Physical Security	Are physical access records periodically reviewed?
+PHY	Physical Security	Are environmental protection measures implemented for critical IT infrastructure?
+HRG	Human Resources Security	Are appropriate background verification procedures conducted before employees are engaged, where applicable?
+HRG	Human Resources Security	Are compliance and information security responsibilities communicated during employee onboarding?
+HRG	Human Resources Security	Are employees provided with periodic compliance and information security awareness training?
+HRG	Human Resources Security	Are employee access rights revoked during offboarding?
+HRG	Human Resources Security	Are disciplinary procedures established for violations of relevant organisational policies?
+MON	Compliance Monitoring and Reporting	Has the organisation established a periodic compliance monitoring programme?
+MON	Compliance Monitoring and Reporting	Are compliance monitoring activities performed according to an approved schedule?
+MON	Compliance Monitoring and Reporting	Are compliance monitoring results documented and retained?
+MON	Compliance Monitoring and Reporting	Are compliance performance reports periodically submitted to appropriate management?
+MON	Compliance Monitoring and Reporting	Are identified compliance breaches and gaps recorded in a centralised register?
+REM	Issues and Remediation Management	Are identified compliance issues and control deficiencies assigned to accountable owners?
+REM	Issues and Remediation Management	Are corrective actions established for identified compliance gaps?
+REM	Issues and Remediation Management	Are remediation actions assigned defined target completion dates?
+REM	Issues and Remediation Management	Is progress against remediation actions periodically monitored?
+REM	Issues and Remediation Management	Are overdue or unresolved compliance issues escalated to the appropriate management level?
+REM	Issues and Remediation Management	Is evidence of completed remediation reviewed before an issue is formally closed?
+REM	Issues and Remediation Management	Are recurring compliance issues analysed to identify underlying causes?
+REM	Issues and Remediation Management	Are remediation actions periodically reviewed to determine whether they have effectively addressed the identified gaps?

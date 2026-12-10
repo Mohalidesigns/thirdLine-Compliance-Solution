@@ -21,7 +21,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AssessmentComplianceSource {
 
-    private static final Set<String> ACCEPTED = Set.of("SUBMITTED", "REVIEWED", "CLOSED");
+    private static final Set<String> ACCEPTED = Set.of("FINALISED", "CLOSED");
 
     private final AssessmentResponseRepository responses;
     private final AssessmentInstanceRepository instances;

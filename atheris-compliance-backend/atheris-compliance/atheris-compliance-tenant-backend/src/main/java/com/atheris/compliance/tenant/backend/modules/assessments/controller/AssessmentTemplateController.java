@@ -37,6 +37,25 @@ public class AssessmentTemplateController {
         return ResponseEntity.ok(service.categories());
     }
 
+    @GetMapping("/adopted")
+    public ResponseEntity<Page<AssessmentTemplateDto>> adopted(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        return ResponseEntity.ok(service.searchAdopted(q, category, page, size));
+    }
+
+    @GetMapping("/available")
+    public ResponseEntity<Page<AssessmentTemplateDto>> available(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size) {
+        return ResponseEntity.ok(service.searchAvailable(q, category, status, page, size));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<AssessmentTemplateDto> get(@PathVariable Long id) {
         return ResponseEntity.ok(service.get(id));

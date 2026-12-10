@@ -20,6 +20,7 @@ public class AssessmentApproval {
 
     private String stage;
     private Integer versionReviewed;
+    private Long relatedEntityId;
     private String decision;
 
     @Column(columnDefinition = "text")

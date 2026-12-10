@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Box, MenuItem, Alert, Stack } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Box, MenuItem, Alert, Stack, Checkbox, ListItemText } from '@mui/material';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 
-export default function CampaignDialog({ campaign, onClose, onSaved }) {
+export default function CampaignDialog({ campaign, activeTemplates = [], onClose, onSaved }) {
   const qc = useQueryClient();
   const editing = !!campaign.campaignId;
   const [form, setForm] = useState({
@@ -14,6 +14,7 @@ export default function CampaignDialog({ campaign, onClose, onSaved }) {
     framework: campaign.framework || '',
     assessmentPeriod: campaign.assessmentPeriod || '',
     templateId: campaign.templateId ? String(campaign.templateId) : '',
+    respondentIds: campaign.respondents?.userIds?.map(String) || [],
     plannedStartDate: campaign.plannedStartDate || '',
     responseDeadline: campaign.responseDeadline || '',
     reviewDeadline: campaign.reviewDeadline || '',
@@ -22,16 +23,17 @@ export default function CampaignDialog({ campaign, onClose, onSaved }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const [error, setError] = useState('');
 
-  const templatesQuery = useQuery({
-    queryKey: ['assessments', 'adopted-templates'],
-    queryFn: ({ signal }) => api.assessments.templates({ size: 200 }, { signal }),
+  const usersQuery = useQuery({
+    queryKey: ['assessments', 'respondent-users'],
+    queryFn: ({ signal }) => api.users.list('', { signal }),
   });
-  const adopted = (templatesQuery.data?.content || []).filter(
-    (t) => t.status === 'APPROVED' || t.source === 'ADOPTED');
+  const adopted = activeTemplates;
 
   const save = useMutation({
     mutationFn: () => {
-      const payload = { ...form, templateId: form.templateId ? Number(form.templateId) : null };
+      const payload = { ...form, templateId: form.templateId ? Number(form.templateId) : null,
+        respondents: { ...(campaign.respondents || {}), userIds: form.respondentIds.map(Number) } };
+      delete payload.respondentIds;
       ['plannedStartDate', 'responseDeadline', 'reviewDeadline', 'attestationDeadline'].forEach((k) => {
         if (!payload[k]) payload[k] = null;
       });
@@ -44,7 +46,7 @@ export default function CampaignDialog({ campaign, onClose, onSaved }) {
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{editing ? 'Edit campaign' : 'Create campaign'}</DialogTitle>
+      <DialogTitle>{editing ? 'Edit assessment' : 'Start assessment'}</DialogTitle>
       <DialogContent dividers>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         <Stack spacing={2} sx={{ mt: 1 }}>
@@ -55,6 +57,14 @@ export default function CampaignDialog({ campaign, onClose, onSaved }) {
             {adopted.map((t) => <MenuItem key={t.templateId} value={String(t.templateId)}>{t.name}</MenuItem>)}
           </TextField>
           <TextField label="Purpose" value={form.purpose} onChange={(e) => set('purpose', e.target.value)} />
+            <TextField select SelectProps={{ multiple: true, renderValue: (values) => values.map((id) => (usersQuery.data || []).find((person) => String(person.userId) === id)?.fullName || id).join(', ') }} label="Respondents" value={form.respondentIds}
+            onChange={(e) => set('respondentIds', e.target.value)}
+            helperText="Select organisation users who will complete individual self-assessments">
+            {(usersQuery.data || []).map((person) => <MenuItem key={person.userId} value={String(person.userId)}>
+              <Checkbox checked={form.respondentIds.includes(String(person.userId))} />
+              <ListItemText primary={person.fullName || person.email} secondary={person.email} />
+            </MenuItem>)}
+          </TextField>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <TextField label="Type" sx={{ flex: '1 1 200px' }} value={form.assessmentType} onChange={(e) => set('assessmentType', e.target.value)} />
             <TextField label="Framework" sx={{ flex: '1 1 200px' }} value={form.framework} onChange={(e) => set('framework', e.target.value)} />

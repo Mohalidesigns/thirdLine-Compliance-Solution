@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.time.Instant;
 
 @Repository
 public interface AssessmentInstanceRepository extends JpaRepository<AssessmentInstance, Long>,
@@ -17,4 +18,8 @@ public interface AssessmentInstanceRepository extends JpaRepository<AssessmentIn
     Page<AssessmentInstance> findByStatusOrderByInstanceIdDesc(String status, Pageable p);
     long countByCampaignId(Long campaignId);
     long countByStatus(String status);
+    long countByStatusIn(List<String> statuses);
+    List<AssessmentInstance> findByCampaignIdAndStatusIn(Long campaignId, List<String> statuses);
+    long countByCampaignIdAndSubmittedAtAfter(Long campaignId, Instant after);
+    long countByCampaignIdAndStatusIn(Long campaignId, List<String> statuses);
 }

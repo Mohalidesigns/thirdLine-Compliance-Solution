@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
-import { Box, Typography, CircularProgress } from '@mui/material';
+import { Box, CircularProgress } from '@mui/material';
 import {
-  PageHeader, SectionTabs, DataCard, KpiCards,
+  PageHeader, SectionTabs, KpiCards,
   PencilSquareIcon, DocumentTextIcon,
   Squares2x2Icon, InboxArrowDownIcon, ClipboardDocumentListIcon, ShieldCheckIcon,
 } from 'shared';
@@ -9,17 +9,20 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { canWrite } from '../utils/rbac';
+import { useNavigate } from 'react-router-dom';
 import QuestionBankTab from '../components/assessments/QuestionBankTab';
 import TemplatesTab from '../components/assessments/TemplatesTab';
 import ApprovalsTab from '../components/assessments/ApprovalsTab';
-import CampaignsTab from '../components/assessments/CampaignsTab';
-import AssessmentInstancesTab from '../components/assessments/AssessmentInstancesTab';
+import AssessmentsTab from '../components/assessments/AssessmentsTab';
+import ReviewsTab from '../components/assessments/ReviewsTab';
+import ReportsTab from '../components/assessments/ReportsTab';
 
-const TAB_KEYS = ['dashboard', 'questions', 'templates', 'approvals', 'campaigns', 'assessments', 'reviews', 'reports'];
+const TAB_KEYS = ['questions', 'templates', 'assessments', 'approvals', 'reviews', 'reports', 'dashboard'];
 
 export default function AssessmentsPage() {
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = TAB_KEYS.includes(params.get('tab')) ? params.get('tab') : 'dashboard';
+  const tab = TAB_KEYS.includes(params.get('tab')) ? params.get('tab') : 'questions';
   const { user } = useAuth();
   const writable = canWrite(user, 'ASSESSMENTS');
 
@@ -36,14 +39,13 @@ export default function AssessmentsPage() {
   };
 
   const tabs = [
-    { key: 'dashboard', label: 'Dashboard' },
-    { key: 'questions', label: 'Question Bank', count: stats.questionCount },
+    { key: 'questions', label: 'Questionnaire', count: stats.questionCount },
     { key: 'templates', label: 'Templates', count: stats.templateCount },
+    { key: 'assessments', label: 'Assessments', count: stats.instanceCount },
     { key: 'approvals', label: 'Approvals', count: stats.pendingApproval },
-    { key: 'campaigns', label: 'Campaigns' },
-    { key: 'assessments', label: 'Assessments' },
-    { key: 'reviews', label: 'Reviews' },
-    { key: 'reports', label: 'Reports' },
+    { key: 'reviews', label: 'Reviews', count: stats.reviewQueue },
+    { key: 'reports', label: 'Reports', count: stats.complianceGaps },
+    { key: 'dashboard', label: 'Dashboard' },
   ];
 
   return (
@@ -53,15 +55,13 @@ export default function AssessmentsPage() {
         subtitle="Question bank, assessment templates, campaigns and attestation"
       />
       <SectionTabs tabs={tabs} value={tab} onChange={setTab} sx={{ mb: 3 }} />
-      {tab === 'dashboard' && <DashboardTab stats={stats} loading={statsQuery.isPending} />}
       {tab === 'questions' && <QuestionBankTab writable={writable} />}
       {tab === 'templates' && <TemplatesTab writable={writable} />}
+      {tab === 'dashboard' && <DashboardTab stats={stats} loading={statsQuery.isPending} />}
       {tab === 'approvals' && <ApprovalsTab />}
-      {tab === 'campaigns' && <CampaignsTab />}
-      {tab === 'assessments' && <AssessmentInstancesTab />}
-      {!['dashboard', 'questions', 'templates', 'approvals', 'campaigns', 'assessments'].includes(tab) && (
-        <ComingSoon label={tabs.find((t) => t.key === tab)?.label} />
-      )}
+      {tab === 'assessments' && <AssessmentsTab />}
+      {tab === 'reviews' && <ReviewsTab />}
+      {tab === 'reports' && <ReportsTab />}
     </Box>
   );
 }
@@ -74,17 +74,41 @@ function DashboardTab({ stats, loading }) {
     { key: 'templates', label: 'Templates', value: stats.templateCount ?? 0, tone: 'purple', icon: <ClipboardDocumentListIcon size={16} /> },
     { key: 'draft', label: 'Draft templates', value: stats.draftTemplates ?? 0, tone: 'amber', icon: <PencilSquareIcon size={16} /> },
     { key: 'approved', label: 'Approved templates', value: stats.approvedTemplates ?? 0, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
-    { key: 'pending', label: 'Pending approval', value: stats.pendingApproval ?? 0, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
+    { key: 'pending', label: 'Pending CCO approvals', value: stats.pendingApproval ?? 0, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
+    { key: 'activeCampaigns', label: 'Active campaigns', value: stats.activeCampaigns ?? 0, tone: 'blue' },
+    { key: 'inProgress', label: 'In progress', value: stats.pendingInstances ?? 0, tone: 'amber' },
+    { key: 'reviews', label: 'Awaiting review', value: stats.reviewQueue ?? 0, tone: 'orange', onSelect: () => navigate('/assessments?tab=reviews') },
+    { key: 'attestation', label: 'Awaiting attestation', value: stats.awaitingAttestationReview ?? 0, tone: 'purple', onSelect: () => navigate('/assessments?tab=reviews') },
+    { key: 'overdue', label: 'Overdue', value: stats.overdueInstances ?? 0, tone: 'red' },
+    { key: 'completed', label: 'Finalised', value: stats.completedInstances ?? 0, tone: 'green' },
+    { key: 'gaps', label: 'Compliance gaps', value: stats.complianceGaps ?? 0, tone: 'red', onSelect: () => navigate('/assessments?tab=reports') },
+    { key: 'remediation', label: 'Outstanding remediation', value: stats.outstandingRemediation ?? 0, tone: 'amber', onSelect: () => navigate('/findings') },
   ];
-  return <KpiCards items={items} columns={3} />;
-}
-
-function ComingSoon({ label }) {
   return (
-    <DataCard title={`${label} — coming soon`}>
-      <Typography variant="body2" color="text.secondary">
-        This section is being delivered in a later phase.
-      </Typography>
-    </DataCard>
+    <Box>
+      <KpiCards items={items} columns={4} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 2, mt: 2 }}>
+        <DataCard title="Compliance status distribution">
+          <Box sx={{ p: 2 }}>
+            {Object.entries(stats.byComplianceStatus || {}).map(([label, value]) => <Typography key={label} variant="body2" sx={{ mb: 0.75 }}>{label.replaceAll('_', ' ')} <strong>{value}</strong></Typography>)}
+            {!Object.keys(stats.byComplianceStatus || {}).length && <Typography color="text.secondary">Finalised assessments will appear here.</Typography>}
+          </Box>
+        </DataCard>
+        <DataCard title="Assessment completion by department">
+          <Box sx={{ p: 2 }}>
+            {Object.entries(stats.byDepartment || {}).map(([label, value]) => <Typography key={label} variant="body2" sx={{ mb: 0.75 }}>{label} <strong>{value}</strong></Typography>)}
+            {!Object.keys(stats.byDepartment || {}).length && <Typography color="text.secondary">No assessments have been assigned yet.</Typography>}
+          </Box>
+        </DataCard>
+        <DataCard title="Recent assessment activity">
+          <Box sx={{ p: 2 }}>
+            {(stats.recentActivity || []).map((row) => <Typography key={row.instanceId} variant="body2" sx={{ mb: 0.75 }}>
+              {row.reference || `Assessment ${row.instanceId}`} · {row.status?.replaceAll('_', ' ')} · {row.updatedAt ? new Date(row.updatedAt).toLocaleDateString() : '—'}
+            </Typography>)}
+            {!stats.recentActivity?.length && <Typography color="text.secondary">No assessment activity yet.</Typography>}
+          </Box>
+        </DataCard>
+      </Box>
+    </Box>
   );
 }

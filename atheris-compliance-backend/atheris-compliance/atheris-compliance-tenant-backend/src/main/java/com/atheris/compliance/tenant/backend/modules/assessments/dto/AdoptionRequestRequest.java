@@ -9,4 +9,5 @@ public class AdoptionRequestRequest {
     private Long templateId;
     private String purpose;
     private Map<String, Object> configuration;
+    private Long adoptedTemplateId;
 }
