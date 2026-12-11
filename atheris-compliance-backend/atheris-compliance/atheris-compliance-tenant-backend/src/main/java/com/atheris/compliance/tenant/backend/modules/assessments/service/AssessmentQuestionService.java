@@ -73,7 +73,6 @@ public class AssessmentQuestionService {
         AssessmentQuestion q = AssessmentQuestion.builder()
             .code(trim(req.getCode()))
             .text(text)
-            .guidance(req.getGuidance())
             .themeId(resolveTheme(req.getThemeId()))
             .responseType(req.getResponseType() == null || req.getResponseType().isBlank() ? "YES_NO" : req.getResponseType())
             .options(req.getOptions())
@@ -103,7 +102,6 @@ public class AssessmentQuestionService {
             q.setText(text);
         }
         if (req.getCode() != null) q.setCode(trim(req.getCode()));
-        if (req.getGuidance() != null) q.setGuidance(req.getGuidance());
         if (req.getThemeId() != null) q.setThemeId(resolveTheme(req.getThemeId()));
         if (req.getResponseType() != null && !req.getResponseType().isBlank()) q.setResponseType(req.getResponseType());
         if (req.getOptions() != null) q.setOptions(req.getOptions());
@@ -163,7 +161,6 @@ public class AssessmentQuestionService {
             .questionId(q.getQuestionId())
             .code(q.getCode())
             .text(q.getText())
-            .guidance(q.getGuidance())
             .themeId(q.getThemeId())
             .themeName(q.getThemeId() == null ? null : themeNames.get(q.getThemeId()))
             .responseType(q.getResponseType())

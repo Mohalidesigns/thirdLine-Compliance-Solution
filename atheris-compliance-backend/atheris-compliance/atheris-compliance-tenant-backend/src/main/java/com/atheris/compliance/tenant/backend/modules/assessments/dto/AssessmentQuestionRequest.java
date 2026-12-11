@@ -8,7 +8,6 @@ import java.util.List;
 public class AssessmentQuestionRequest {
     private String code;
     private String text;
-    private String guidance;
     private Integer themeId;
     private String responseType;
     private List<String> options;

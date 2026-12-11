@@ -1,18 +1,25 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, Button, Chip, CircularProgress, Typography } from '@mui/material';
 import {
-  DetailHeader, DataCard, SectionTable, ArrowLeftIcon,
+  DetailHeader, DataCard, SectionTable, ArrowLeftIcon, PencilSquareIcon,
 } from 'shared';
 import { api } from '../services/api';
 import { Field, FieldGrid } from '../components/detailKit';
 import { responseTypeLabel } from '../components/assessments/QuestionBankTab';
+import TemplateDialog from '../components/assessments/TemplateDialog';
+import { useAuth } from '../contexts/AuthContext';
+import { canWrite } from '../utils/rbac';
 
 export default function TemplateDetailPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { id } = useParams();
   const templateId = Number(id);
+  const { user } = useAuth();
+  const canEditTemplate = canWrite(user, 'ASSESSMENTS');
+  const [editing, setEditing] = useState(false);
 
   const query = useQuery({
     queryKey: ['assessments', 'template', String(templateId)],
@@ -24,16 +31,10 @@ export default function TemplateDetailPage() {
   const rows = useMemo(
     () => (t?.questions || []).slice().sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0)),
     [t]);
-  const sections = useMemo(() => {
-    const acc = {};
-    rows.forEach((q) => { const k = q.section || 'General'; acc[k] = (acc[k] || 0) + 1; });
-    return acc;
-  }, [rows]);
 
   const columns = [
-    { id: 'text', label: 'Question', minWidth: 320, render: (r) => r.text },
+    { id: 'text', label: 'Question', minWidth: 300, render: (r) => r.text },
     { id: 'section', label: 'Section', render: (r) => r.section || '—' },
-    { id: 'theme', label: 'Theme', render: (r) => r.themeName || '—' },
     { id: 'type', label: 'Type', render: (r) => responseTypeLabel(r.responseType) },
     { id: 'mandatory', label: 'Requirement', render: (r) => (
       <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
@@ -70,6 +71,9 @@ export default function TemplateDetailPage() {
             <Chip size="small" variant="outlined" label={`${rows.length} questions`} />
           </Box>
         }
+        right={canEditTemplate && !t.adopted ? (
+          <Button variant="contained" startIcon={<PencilSquareIcon size={16} />} onClick={() => setEditing(true)}>Edit template</Button>
+        ) : null}
       />
 
       <DataCard title="Template details">
@@ -91,12 +95,6 @@ export default function TemplateDetailPage() {
         </Box>
       </DataCard>
 
-      <DataCard title="Sections" subtitle={`${Object.keys(sections).length} section(s)`}>
-        <Box sx={{ p: 2, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          {Object.entries(sections).map(([name, count]) => <Chip key={name} size="small" label={`${name} · ${count}`} />)}
-        </Box>
-      </DataCard>
-
       <DataCard title="Questions" subtitle={`${rows.length} question(s)`}>
         <SectionTable
           columns={columns}
@@ -108,6 +106,16 @@ export default function TemplateDetailPage() {
           emptyMessage="No questions in this template."
         />
       </DataCard>
+
+      {editing && (
+        <TemplateDialog
+          key={templateId}
+          template={t}
+          writable={canEditTemplate}
+          onClose={() => setEditing(false)}
+          onSaved={() => { setEditing(false); qc.invalidateQueries({ queryKey: ['assessments'] }); query.refetch(); }}
+        />
+      )}
     </Box>
   );
 }

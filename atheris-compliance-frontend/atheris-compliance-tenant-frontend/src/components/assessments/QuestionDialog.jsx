@@ -28,7 +28,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
   const [form, setForm] = useState({
     code: question.code || '',
     text: question.text || '',
-    guidance: question.guidance || '',
     themeId: question.themeId ? String(question.themeId) : '',
     responseType: question.responseType || 'YES_NO',
     isMandatory: question.isMandatory ?? true,
@@ -95,8 +94,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField label="Question text" value={form.text} multiline minRows={2} required fullWidth
               onChange={(e) => set('text', e.target.value)} />
-            <TextField label="Guidance" value={form.guidance} multiline minRows={2} fullWidth
-              onChange={(e) => set('guidance', e.target.value)} />
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
               <TextField label="Code" size="small" value={form.code} sx={{ width: 160 }}
                 onChange={(e) => set('code', e.target.value)} />

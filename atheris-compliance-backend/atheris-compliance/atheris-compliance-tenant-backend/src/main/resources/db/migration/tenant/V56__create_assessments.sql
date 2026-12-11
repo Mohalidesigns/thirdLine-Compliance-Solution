@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS assessment_questions (
     question_id             BIGSERIAL PRIMARY KEY,
     code                    VARCHAR(64),
     text                    TEXT NOT NULL,
-    guidance                TEXT,
     theme_id                INT REFERENCES assessment_question_themes(theme_id),
     response_type           VARCHAR(40) NOT NULL DEFAULT 'YES_NO',
     options                 JSONB,

@@ -24,8 +24,8 @@ const questionnaireFromUi = await page.getByText(/\d+ questions/).first().innerT
 const questionsCount = Number(questionnaireFromUi.match(/\d+/)?.[0] || questionnaire.totalElements || questionnaire.content?.length || 0);
 
 if (await page.getByPlaceholder(/search question text or code/i).count()) {
-  await page.getByPlaceholder(/search question text or code/i).fill('Has the organisation established');
-  await page.getByText(/Has the organisation established a formal governance structure/).waitFor();
+  await page.getByPlaceholder(/search question text or code/i).fill('Are user access rights reviewed periodically');
+  await page.getByText(/Are user access rights reviewed periodically by authorised business or system owners/i).first().waitFor();
 }
 await page.goto('http://localhost:5174/assessments?tab=templates', { waitUntil: 'networkidle' });
 const templateSummaryText = await page.getByText(/\d+ templates/).first().innerText().catch(() => '0 templates');
@@ -42,6 +42,16 @@ if (await firstTemplateRow.count()) {
   await page.waitForURL('**/assessments/templates/**', { timeout: 15000 }).catch(() => null);
 }
 const templateDetailVisible = /\/assessments\/templates\//.test(page.url());
+let editTemplateButton = 0;
+let questionColumn = 0;
+let typeColumn = 0;
+if (templateDetailVisible) {
+  await page.getByRole('button', { name: /edit template/i }).first().waitFor({ timeout: 15000 }).catch(() => null);
+  await page.getByRole('columnheader', { name: /^question$/i }).first().waitFor({ timeout: 15000 }).catch(() => null);
+  editTemplateButton = await page.getByRole('button', { name: /edit template/i }).count();
+  questionColumn = await page.getByRole('columnheader', { name: /^question$/i }).count();
+  typeColumn = await page.getByRole('columnheader', { name: /^type$/i }).count();
+}
 await page.goto('http://localhost:5174/assessments?tab=assessments', { waitUntil: 'networkidle' });
 const startAssessment = page.getByRole('button', { name: /start assessment/i });
 await startAssessment.waitFor();
@@ -63,9 +73,12 @@ console.log(JSON.stringify({
   availableCells,
   oldStatusCells,
   templateDetailVisible,
+  editTemplateButton,
+  questionColumn,
+  typeColumn,
   startAssessmentDialogVisible: startDialogVisible,
   consoleErrors: errors,
 }, null, 2));
 
-if (questionsCount < 124 || templateCount < 21 || copyButtons || requestApprovalButtons || oldStatusCells || !templateDetailVisible || errors.length) process.exitCode = 1;
+if (questionsCount < 124 || templateCount !== 20 || copyButtons || requestApprovalButtons || oldStatusCells || !templateDetailVisible || !editTemplateButton || !questionColumn || !typeColumn || errors.length) process.exitCode = 1;
 await browser.close();

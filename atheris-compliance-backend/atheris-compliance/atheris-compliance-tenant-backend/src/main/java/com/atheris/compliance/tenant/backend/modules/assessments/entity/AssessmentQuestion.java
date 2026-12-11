@@ -20,9 +20,6 @@ public class AssessmentQuestion {
     @Column(columnDefinition = "text", nullable = false)
     private String text;
 
-    @Column(columnDefinition = "text")
-    private String guidance;
-
     private Integer themeId;
 
     @Builder.Default

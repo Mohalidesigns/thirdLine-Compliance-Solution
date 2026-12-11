@@ -9,7 +9,6 @@ public class AssessmentQuestionDto {
     private Long questionId;
     private String code;
     private String text;
-    private String guidance;
     private Integer themeId;
     private String themeName;
     private String responseType;

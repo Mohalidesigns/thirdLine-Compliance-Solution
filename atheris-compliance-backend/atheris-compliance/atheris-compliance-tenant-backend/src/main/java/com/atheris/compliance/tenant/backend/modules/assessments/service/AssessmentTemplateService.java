@@ -44,13 +44,11 @@ public class AssessmentTemplateService {
     public Page<AssessmentTemplateDto> search(String q, String category, String status, int page, int size) {
         Specification<AssessmentTemplate> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
-            ps.add(cb.or(cb.equal(root.get("source"), "BUNDLED"), cb.isTrue(root.get("adopted"))));
             if (q != null && !q.isBlank()) {
                 String like = "%" + q.trim().toLowerCase() + "%";
                 ps.add(cb.like(cb.lower(root.get("name")), like));
             }
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
-            if (status != null && !status.isBlank()) ps.add(cb.equal(root.get("status"), status));
             return cb.and(ps.toArray(new Predicate[0]));
         };
         Page<AssessmentTemplate> rows = repo.findAll(spec,
@@ -75,7 +73,7 @@ public class AssessmentTemplateService {
     public Page<AssessmentTemplateDto> searchAvailable(String q, String category, String status, int page, int size) {
         Specification<AssessmentTemplate> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
-            ps.add(cb.and(cb.notEqual(root.get("source"), "ADOPTED"), cb.or(cb.isFalse(root.get("adopted")), cb.isNull(root.get("adopted")))));
+            ps.add(cb.or(cb.isFalse(root.get("adopted")), cb.isNull(root.get("adopted"))));
             if (q != null && !q.isBlank()) ps.add(cb.like(cb.lower(root.get("name")), "%" + q.trim().toLowerCase() + "%"));
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             return cb.and(ps.toArray(new Predicate[0]));

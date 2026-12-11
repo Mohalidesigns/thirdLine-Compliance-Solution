@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Box, Button, Chip, IconButton, Tooltip, Snackbar, Alert,
+  Box, Button, Chip, IconButton, Tooltip, Snackbar, Alert, Typography,
 } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard,
@@ -93,20 +93,16 @@ export default function QuestionBankTab({ writable }) {
 
   const columns = [
     {
-      id: 'text', label: 'Question', minWidth: 320, truncate: true, maxWidth: 520,
+      id: 'text', label: 'Question', minWidth: 300, truncate: true, maxWidth: 460,
       render: (r) => <Box component="span" sx={{ color: 'inherit' }}>{r.text}</Box>,
     },
     { id: 'themeName', label: 'Theme', render: (r) => r.themeName || '—' },
-    { id: 'responseType', label: 'Response type', render: (r) => responseTypeLabel(r.responseType) },
-    {
-      id: 'flags', label: 'Requirements',
-      render: (r) => (
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-          {r.isMandatory && <Chip size="small" label="Mandatory" />}
-          {r.evidenceRequired && <Chip size="small" color="warning" label="Evidence" />}
-        </Box>
-      ),
-    },
+    { id: 'flags', label: 'Requirements', render: (r) => (
+      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+        {r.isMandatory && <Chip size="small" label="Mandatory" />}
+        {r.evidenceRequired && <Chip size="small" color="warning" label="Evidence" />}
+      </Box>
+    ) },
     { id: 'status', label: 'Status', render: (r) => <StateBadge value={r.status} /> },
   ];
 
