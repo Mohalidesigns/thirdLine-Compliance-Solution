@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
-import { Box, CircularProgress } from '@mui/material';
+import { Box, CircularProgress, Typography } from '@mui/material';
 import {
-  PageHeader, SectionTabs, KpiCards,
+  PageHeader, SectionTabs, KpiCards, DataCard,
   PencilSquareIcon, DocumentTextIcon,
   Squares2x2Icon, InboxArrowDownIcon, ClipboardDocumentListIcon, ShieldCheckIcon,
 } from 'shared';
@@ -16,8 +16,9 @@ import ApprovalsTab from '../components/assessments/ApprovalsTab';
 import AssessmentsTab from '../components/assessments/AssessmentsTab';
 import ReviewsTab from '../components/assessments/ReviewsTab';
 import ReportsTab from '../components/assessments/ReportsTab';
+import FinalApprovalsTab from '../components/assessments/FinalApprovalsTab';
 
-const TAB_KEYS = ['questions', 'templates', 'assessments', 'approvals', 'reviews', 'reports', 'dashboard'];
+const TAB_KEYS = ['questions', 'templates', 'assessments', 'approvals', 'reviews', 'final-approvals', 'reports', 'dashboard'];
 
 export default function AssessmentsPage() {
   const navigate = useNavigate();
@@ -44,6 +45,7 @@ export default function AssessmentsPage() {
     { key: 'assessments', label: 'Assessments', count: stats.instanceCount },
     { key: 'approvals', label: 'Approvals', count: stats.pendingApproval },
     { key: 'reviews', label: 'Reviews', count: stats.reviewQueue },
+    { key: 'final-approvals', label: 'Final approvals', count: stats.awaitingFinalApproval },
     { key: 'reports', label: 'Reports', count: stats.complianceGaps },
     { key: 'dashboard', label: 'Dashboard' },
   ];
@@ -61,6 +63,7 @@ export default function AssessmentsPage() {
       {tab === 'approvals' && <ApprovalsTab />}
       {tab === 'assessments' && <AssessmentsTab />}
       {tab === 'reviews' && <ReviewsTab />}
+      {tab === 'final-approvals' && <FinalApprovalsTab />}
       {tab === 'reports' && <ReportsTab />}
     </Box>
   );
@@ -72,8 +75,8 @@ function DashboardTab({ stats, loading }) {
     { key: 'questions', label: 'Questions', value: stats.questionCount ?? 0, tone: 'blue', icon: <DocumentTextIcon size={16} /> },
     { key: 'themes', label: 'Themes', value: stats.themeCount ?? 0, tone: 'teal', icon: <Squares2x2Icon size={16} /> },
     { key: 'templates', label: 'Templates', value: stats.templateCount ?? 0, tone: 'purple', icon: <ClipboardDocumentListIcon size={16} /> },
-    { key: 'draft', label: 'Draft templates', value: stats.draftTemplates ?? 0, tone: 'amber', icon: <PencilSquareIcon size={16} /> },
-    { key: 'approved', label: 'Approved templates', value: stats.approvedTemplates ?? 0, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
+    { key: 'availableTemplates', label: 'Available templates', value: stats.availableTemplates ?? 0, tone: 'blue', icon: <PencilSquareIcon size={16} /> },
+    { key: 'adoptedTemplates', label: 'Adopted templates', value: stats.adoptedTemplates ?? 0, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
     { key: 'pending', label: 'Pending CCO approvals', value: stats.pendingApproval ?? 0, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
     { key: 'activeCampaigns', label: 'Active campaigns', value: stats.activeCampaigns ?? 0, tone: 'blue' },
     { key: 'inProgress', label: 'In progress', value: stats.pendingInstances ?? 0, tone: 'amber' },

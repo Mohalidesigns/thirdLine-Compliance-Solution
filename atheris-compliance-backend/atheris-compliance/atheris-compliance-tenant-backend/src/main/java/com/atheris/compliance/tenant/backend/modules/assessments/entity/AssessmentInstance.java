@@ -5,6 +5,9 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "assessment_instances")
@@ -24,6 +27,15 @@ public class AssessmentInstance {
 
     private String reference;
     private Integer respondentUserId;
+    private Integer attestorUserId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> scoringSnapshot;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> settingsSnapshot;
 
     @Column(columnDefinition = "text")
     private String respondentName;

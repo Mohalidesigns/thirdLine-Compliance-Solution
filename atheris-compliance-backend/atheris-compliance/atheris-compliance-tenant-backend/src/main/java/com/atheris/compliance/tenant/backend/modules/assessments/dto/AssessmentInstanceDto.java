@@ -5,6 +5,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class AssessmentInstanceDto {
@@ -17,6 +18,8 @@ public class AssessmentInstanceDto {
     private String reference;
     private Integer respondentUserId;
     private String respondentName;
+    private Integer attestorUserId;
+    private Map<String, Object> settingsSnapshot;
     private Integer departmentId;
     private String departmentName;
     private Integer teamId;

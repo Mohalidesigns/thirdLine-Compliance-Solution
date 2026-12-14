@@ -24,6 +24,8 @@ import com.atheris.compliance.tenant.backend.modules.assessments.repository.Asse
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAttestationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseHistoryRepository;
+import com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService;
+import com.atheris.compliance.tenant.backend.modules.users.service.ScopeService;
 import com.atheris.compliance.tenant.backend.modules.evidence.entity.EvidenceFile;
 import com.atheris.compliance.tenant.backend.modules.evidence.repository.EvidenceFileRepository;
 import com.atheris.compliance.tenant.backend.modules.findings.dto.FindingRaisedResponse;
@@ -33,6 +35,7 @@ import com.atheris.compliance.tenant.backend.modules.findings.repository.Finding
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.modules.notifications.service.NotificationService;
 import com.atheris.compliance.tenant.backend.modules.users.entity.User;
+import com.atheris.compliance.tenant.backend.modules.users.repository.UserRepository;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import com.atheris.compliance.tenant.backend.shared.util.AppRole;
 import com.atheris.compliance.tenant.backend.shared.util.NotificationConstants;
@@ -76,11 +79,17 @@ public class AssessmentInstanceService {
     private final FindingService findingService;
     private final FindingRepository findingRepository;
     private final AssessmentResponseHistoryRepository responseHistory;
+    private final ScreenAccessService screenAccess;
+    private final ScopeService scopeService;
+    private final UserRepository users;
 
     @Transactional(readOnly = true)
     public Page<AssessmentInstanceDto> search(String q, String status, Long campaignId, Integer respondentUserId,
-                                               Integer currentUserId, boolean mine, int page, int size) {
-        if (mine && currentUserId == null) throw ApiException.badRequest("user_required", "A signed-in user is required for a personal assessment list");
+                                               User actor, boolean mine, int page, int size) {
+        if (actor == null) throw ApiException.forbidden("Assessment access is required");
+        Integer currentUserId = actor.getUserId();
+        boolean broadRead = screenAccess.canView(actor, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)
+            && "ORGANISATION".equalsIgnoreCase(actor.getScope());
         Specification<AssessmentInstance> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             if (q != null && !q.isBlank()) {
@@ -89,23 +98,28 @@ public class AssessmentInstanceService {
             if (status != null && !status.isBlank()) ps.add(cb.equal(root.get("status"), status));
             if (campaignId != null) ps.add(cb.equal(root.get("campaignId"), campaignId));
             if (respondentUserId != null) ps.add(cb.equal(root.get("respondentUserId"), respondentUserId));
-            if (mine && currentUserId != null) ps.add(cb.equal(root.get("respondentUserId"), currentUserId));
+        if (mine || !broadRead) ps.add(cb.or(cb.equal(root.get("respondentUserId"), currentUserId), cb.equal(root.get("attestorUserId"), currentUserId), cb.equal(root.get("campaignId"), campaigns.findFirstByCreatedByUserId(currentUserId).map(AssessmentCampaign::getCampaignId).orElse(-1L))));
             return cb.and(ps.toArray(new Predicate[0]));
         };
         Page<AssessmentInstance> rows = instances.findAll(spec,
             PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200), Sort.by(Sort.Direction.DESC, "instanceId")));
-        return rows.map(this::toSummary);
+        List<AssessmentInstanceDto> content = rows.getContent().stream()
+            .filter(i -> broadRead || scopeService.inScope(currentUserId, i.getDepartmentId(), i.getTeamId()))
+            .map(this::toSummary).toList();
+        return new org.springframework.data.domain.PageImpl<>(content, rows.getPageable(), rows.getTotalElements());
     }
 
     @Transactional(readOnly = true)
-    public AssessmentInstanceDto get(Long id) {
+    public AssessmentInstanceDto get(Long id, User user) {
         AssessmentInstance inst = load(id);
+        requireReadable(inst, user);
         return toDetail(inst);
     }
 
     @Transactional
     public AssessmentInstanceDto start(Long id, User u) {
         AssessmentInstance inst = load(id);
+        requireRespondent(inst, u);
         if ("PENDING".equals(inst.getStatus())) {
             inst.setStatus("IN_PROGRESS");
             instances.save(inst);
@@ -117,6 +131,7 @@ public class AssessmentInstanceService {
     @Transactional
     public AssessmentInstanceDto saveResponses(Long id, SaveResponsesRequest req, User u) {
         AssessmentInstance inst = load(id);
+        requireRespondent(inst, u);
         requireEditable(inst);
         if (req.getResponses() == null || req.getResponses().isEmpty()) {
             return toDetail(inst);
@@ -163,14 +178,18 @@ public class AssessmentInstanceService {
     @Transactional
     public AssessmentInstanceDto submit(Long id, User u, boolean attest, String attestationStatement) {
         AssessmentInstance inst = load(id);
+        requireRespondent(inst, u);
         requireEditable(inst);
         List<AssessmentResponse> rows = responses.findByInstanceIdOrderByOrdinalAsc(id);
-        List<String> missing = mandatoryUnanswered(rows);
-        if (!missing.isEmpty()) {
+        if (rows.isEmpty()) throw ApiException.badRequest("questions_required", "An assessment without questions cannot be submitted");
+        AssessmentCampaign campaign = campaigns.findById(inst.getCampaignId()).orElse(null);
+        Map<String, Object> settings = campaign == null ? inst.getSettingsSnapshot() : campaign.getSettings();
+        boolean partialAllowed = Boolean.TRUE.equals(setting(settings, "partialCompletionAllowed"));
+        List<String> missing = mandatoryUnanswered(rows, inst);
+        if (!partialAllowed && !missing.isEmpty()) {
             throw ApiException.badRequest("mandatory_incomplete",
                 missing.size() + " mandatory question(s) are unanswered");
         }
-        if (rows.isEmpty()) throw ApiException.badRequest("questions_required", "An assessment without questions cannot be submitted");
         Map<Long, AssessmentQuestion> submissionQuestions = questions.findByQuestionIdIn(
             rows.stream().map(AssessmentResponse::getQuestionId).distinct().toList()).stream()
             .collect(Collectors.toMap(AssessmentQuestion::getQuestionId, q -> q));
@@ -179,7 +198,11 @@ public class AssessmentInstanceService {
         List<Long> evidenceRequiredWithoutFile = rows.stream()
             .filter(r -> {
                 AssessmentQuestion q = submissionQuestions.get(r.getQuestionId());
-                return q != null && Boolean.TRUE.equals(q.getEvidenceRequired()) && !Boolean.TRUE.equals(r.getNotApplicable())
+                boolean required = r.getEvidenceRequiredSnapshot() != null ? r.getEvidenceRequiredSnapshot()
+                    : q != null && Boolean.TRUE.equals(q.getEvidenceRequired());
+                required = required || Boolean.TRUE.equals(setting(settings, "evidenceRequired"));
+                return required
+                    && !Boolean.TRUE.equals(r.getNotApplicable())
                     && !evidencedResponses.contains(r.getResponseId());
             }).map(AssessmentResponse::getQuestionId).toList();
         if (!evidenceRequiredWithoutFile.isEmpty()) {
@@ -188,9 +211,7 @@ public class AssessmentInstanceService {
         if (attest && (attestationStatement == null || attestationStatement.isBlank())) {
             throw ApiException.badRequest("attestation_statement_required", "The attestation statement is required");
         }
-        AssessmentCampaign campaign = campaigns.findById(inst.getCampaignId()).orElse(null);
-        Map<String, Object> settings = campaign == null ? Map.of() : campaign.getSettings();
-        boolean attestationRequired = !(settings != null && Boolean.FALSE.equals(settings.get("attestationRequired")));
+        boolean attestationRequired = !Boolean.FALSE.equals(setting(settings, "attestationRequired"));
         if (!attestationRequired && "PENDING".equals(inst.getStatus())) inst.setStatus("IN_PROGRESS");
         if (attestationRequired && "SUBMITTED".equals(inst.getStatus()) && !"REJECTED".equals(inst.getReviewDecision())) {
             throw ApiException.conflict("already_submitted", "This self-assessment has already been submitted and is in the review workflow");
@@ -233,11 +254,15 @@ public class AssessmentInstanceService {
     @Transactional
     public AssessmentInstanceDto attest(Long id, AttestationRequest req, User u) {
         AssessmentInstance inst = load(id);
+        requireAttestor(inst, u);
         if (!List.of("PENDING", "IN_PROGRESS", "CHANGES_REQUESTED", "RETURNED_FOR_REWORK", "CLARIFICATION_REQUESTED", "NEEDS_ATTESTATION").contains(inst.getStatus())) {
             throw ApiException.conflict("invalid_attestation_stage", "This assessment cannot be attested at its current stage");
         }
         if ("NEEDS_ATTESTATION".equals(inst.getStatus()) && !attestations.findByInstanceIdOrderByConfirmedAtDesc(id).isEmpty()) {
             throw ApiException.conflict("attestation_under_review", "An attestation is already awaiting approval");
+        }
+        if (!"NEEDS_ATTESTATION".equals(inst.getStatus())) {
+            throw ApiException.conflict("attestation_stage_required", "The assessment must be submitted before it can be attested");
         }
         if (req == null || req.getStatement() == null || req.getStatement().isBlank()) {
             throw ApiException.badRequest("attestation_statement_required", "The attestation statement is required");
@@ -260,6 +285,9 @@ public class AssessmentInstanceService {
     @Transactional
     public AssessmentInstanceDto reviewAttestation(Long id, InstanceDecisionRequest req, User reviewer) {
         AssessmentInstance inst = load(id);
+        if (reviewer == null || !screenAccess.canWrite(reviewer, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
+            throw ApiException.forbidden("Assessment write access is required to review an attestation");
+        }
         if (!"NEEDS_ATTESTATION".equals(inst.getStatus())) {
             throw ApiException.conflict("not_pending_attestation", "This assessment is not waiting for a respondent attestation");
         }
@@ -331,6 +359,14 @@ public class AssessmentInstanceService {
     }
 
     @Transactional(readOnly = true)
+    public Page<AssessmentInstanceDto> reviewQueue(String q, User user, int page, int size) {
+        if (user == null || !screenAccess.canWrite(user, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
+            throw ApiException.forbidden("Assessment review access is required");
+        }
+        return reviewQueue(q, page, size);
+    }
+
+    @Transactional(readOnly = true)
     public Page<AssessmentInstanceDto> completedHistory(String q, Long campaignId, int page, int size) {
         Specification<AssessmentInstance> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -343,9 +379,24 @@ public class AssessmentInstanceService {
             Sort.by(Sort.Direction.DESC, "closedAt"))).map(this::toSummary);
     }
 
+    @Transactional(readOnly = true)
+    public Page<AssessmentInstanceDto> completedHistory(String q, Long campaignId, User user, int page, int size) {
+        Page<AssessmentInstanceDto> result = completedHistory(q, campaignId, page, size);
+        if (user == null) throw ApiException.forbidden("Assessment access is required");
+        if (screenAccess.canView(user, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)
+                && "ORGANISATION".equalsIgnoreCase(user.getScope())) return result;
+        List<AssessmentInstanceDto> content = result.getContent().stream()
+            .filter(i -> user.getUserId().equals(i.getRespondentUserId()) || user.getUserId().equals(i.getAttestorUserId()))
+            .filter(i -> scopeService.inScope(user.getUserId(), i.getDepartmentId(), i.getTeamId())).toList();
+        return new org.springframework.data.domain.PageImpl<>(content, result.getPageable(), content.size());
+    }
+
     @Transactional
     public AssessmentInstanceDto decideReview(Long id, InstanceDecisionRequest req, User reviewer) {
         AssessmentInstance inst = load(id);
+        if (reviewer == null || !screenAccess.canWrite(reviewer, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
+            throw ApiException.forbidden("Assessment write access is required to review responses");
+        }
         if ("NEEDS_ATTESTATION".equals(inst.getStatus())) {
             return reviewAttestation(id, req, reviewer);
         }
@@ -416,6 +467,10 @@ public class AssessmentInstanceService {
     @Transactional
     public AssessmentInstanceDto decideFinal(Long id, InstanceDecisionRequest req, User approver) {
         AssessmentInstance inst = load(id);
+        if (approver == null || !(com.atheris.compliance.tenant.backend.shared.util.AppRole.CCO.equals(approver.getRole())
+                || com.atheris.compliance.tenant.backend.shared.util.AppRole.TENANT_ADMIN.equals(approver.getRole()))) {
+            throw ApiException.forbidden("Final approval is restricted to the CCO or Tenant Admin");
+        }
         if (!"PENDING_FINAL_APPROVAL".equals(inst.getStatus())) {
             throw ApiException.conflict("not_awaiting_final_approval", "Assessment is not awaiting final approval");
         }
@@ -587,7 +642,9 @@ public class AssessmentInstanceService {
 
     private boolean isGap(AssessmentResponse r) {
         String value = r.getResponseValue();
-        return value != null && ("no".equalsIgnoreCase(value) || "partially".equalsIgnoreCase(value) || "partial".equalsIgnoreCase(value));
+        if (Boolean.TRUE.equals(r.getNotApplicable())) return false;
+        Integer score = AssessmentScoringService.scoreOfValue(r.getResponseTypeSnapshot(), value);
+        return score != null && score < 60;
     }
 
     private AssessmentGapDto gapDto(AssessmentInstance inst, AssessmentResponse response, AssessmentQuestion question,
@@ -595,9 +652,9 @@ public class AssessmentInstanceService {
         return AssessmentGapDto.builder().responseId(response.getResponseId()).instanceId(inst == null ? response.getInstanceId() : inst.getInstanceId())
             .instanceReference(inst == null ? null : inst.getReference()).campaignId(inst == null ? null : inst.getCampaignId())
             .campaignName(inst == null ? null : campaigns.findById(inst.getCampaignId()).map(AssessmentCampaign::getName).orElse(null))
-            .questionId(response.getQuestionId()).questionText(question == null ? null : question.getText())
-            .responseValue(response.getResponseValue()).obligationId(question == null ? null : question.getLinkedObligationId())
-            .controlId(question == null ? null : question.getLinkedControlId()).convertedToFinding(Boolean.TRUE.equals(response.getGapConverted()))
+            .questionId(response.getQuestionId()).questionText(response.getQuestionTextSnapshot() == null && question != null ? question.getText() : response.getQuestionTextSnapshot())
+            .responseValue(response.getResponseValue()).obligationId(response.getLinkedObligationIdSnapshot() == null && question != null ? question.getLinkedObligationId() : response.getLinkedObligationIdSnapshot())
+            .controlId(response.getLinkedControlIdSnapshot() == null && question != null ? question.getLinkedControlId() : response.getLinkedControlIdSnapshot()).convertedToFinding(Boolean.TRUE.equals(response.getGapConverted()))
             .findingId(findingId).findingStatus(findingStatus).build();
     }
 
@@ -611,8 +668,9 @@ public class AssessmentInstanceService {
             "Assessment submitted: " + safe(inst.getReference()), "/assessments?tab=reviews");
     }
 
-    private List<String> mandatoryUnanswered(List<AssessmentResponse> rows) {
+    private List<String> mandatoryUnanswered(List<AssessmentResponse> rows, AssessmentInstance instance) {
         if (rows.isEmpty()) return List.of();
+        boolean allowNotApplicable = !Boolean.FALSE.equals(setting(instance.getSettingsSnapshot(), "notApplicableAllowed"));
         Map<Long, AssessmentQuestion> byId = new HashMap<>();
         for (AssessmentQuestion q : questions.findByQuestionIdIn(rows.stream().map(AssessmentResponse::getQuestionId).toList())) {
             byId.put(q.getQuestionId(), q);
@@ -620,9 +678,10 @@ public class AssessmentInstanceService {
         List<String> missing = new ArrayList<>();
         for (AssessmentResponse r : rows) {
             AssessmentQuestion q = byId.get(r.getQuestionId());
-            boolean mandatory = q == null || q.getIsMandatory() == null || q.getIsMandatory();
+            boolean mandatory = r.getMandatorySnapshot() != null ? r.getMandatorySnapshot()
+                : q == null || q.getIsMandatory() == null || q.getIsMandatory();
             if (!mandatory) continue;
-            if (Boolean.TRUE.equals(r.getNotApplicable())) {
+            if (Boolean.TRUE.equals(r.getNotApplicable()) && allowNotApplicable) {
                 if (r.getNaJustification() == null || r.getNaJustification().isBlank()) {
                     missing.add(r.getQuestionId().toString());
                 }
@@ -656,8 +715,33 @@ public class AssessmentInstanceService {
     }
 
     private Map<String, Object> scoringConfig(AssessmentInstance inst) {
-        AssessmentTemplate t = templates.findById(inst.getTemplateId()).orElse(null);
-        return t == null ? Map.of() : t.getScoring();
+        return inst.getScoringSnapshot() == null ? Map.of() : inst.getScoringSnapshot();
+    }
+
+    private void requireReadable(AssessmentInstance instance, User user) {
+        if (user == null) throw ApiException.forbidden("Assessment access is required");
+        AssessmentCampaign campaign = campaigns.findById(instance.getCampaignId()).orElse(null);
+        boolean assigned = user.getUserId().equals(instance.getRespondentUserId())
+            || (instance.getAttestorUserId() != null && user.getUserId().equals(instance.getAttestorUserId()));
+        if (campaign != null && user.getUserId().equals(campaign.getCreatedByUserId())) assigned = true;
+        if (!assigned && !screenAccess.canView(user, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
+            throw ApiException.forbidden("Assessment access is required");
+        }
+        scopeService.requireInScope(user.getUserId(), instance.getDepartmentId(), instance.getTeamId());
+    }
+
+    private void requireRespondent(AssessmentInstance instance, User user) {
+        requireReadable(instance, user);
+        if (user == null || instance.getRespondentUserId() == null || !user.getUserId().equals(instance.getRespondentUserId())) {
+            throw ApiException.forbidden("Only the assigned respondent can update this assessment");
+        }
+    }
+
+    private void requireAttestor(AssessmentInstance instance, User user) {
+        requireReadable(instance, user);
+        if (instance.getAttestorUserId() == null || user == null || !user.getUserId().equals(instance.getAttestorUserId())) {
+            throw ApiException.forbidden("Only the assigned manager or attestor can attest this assessment");
+        }
     }
 
     private List<AssessmentResponseDto> toResponseDtos(List<AssessmentResponse> rows) {
@@ -668,7 +752,7 @@ public class AssessmentInstanceService {
             return AssessmentResponseDto.builder().questionId(r.getQuestionId())
                 .obligationId(question == null ? null : question.getLinkedObligationId())
                 .controlId(question == null ? null : question.getLinkedControlId())
-                .responseType(question == null ? "YES_NO" : question.getResponseType())
+                .responseType(r.getResponseTypeSnapshot() != null ? r.getResponseTypeSnapshot() : question == null ? "YES_NO" : question.getResponseType())
                 .isMandatory(question == null ? true : question.getIsMandatory())
                 .responseValue(r.getResponseValue()).notApplicable(r.getNotApplicable()).build();
         }).toList();
@@ -693,15 +777,16 @@ public class AssessmentInstanceService {
             dtos.add(AssessmentResponseDto.builder()
                 .responseId(r.getResponseId())
                 .questionId(r.getQuestionId())
-                .code(q == null ? null : q.getCode())
-                .obligationId(q == null ? null : q.getLinkedObligationId())
-                .controlId(q == null ? null : q.getLinkedControlId())
-                .questionText(q == null ? null : q.getText())
-                .responseType(q == null ? "YES_NO" : q.getResponseType())
+                .code(r.getQuestionCodeSnapshot() == null && q != null ? q.getCode() : r.getQuestionCodeSnapshot())
+                .obligationId(r.getLinkedObligationIdSnapshot() == null && q != null ? q.getLinkedObligationId() : r.getLinkedObligationIdSnapshot())
+                .controlId(r.getLinkedControlIdSnapshot() == null && q != null ? q.getLinkedControlId() : r.getLinkedControlIdSnapshot())
+                .questionText(r.getQuestionTextSnapshot() == null && q != null ? q.getText() : r.getQuestionTextSnapshot())
+                .responseType(r.getResponseTypeSnapshot() == null && q != null ? q.getResponseType() : r.getResponseTypeSnapshot() == null ? "YES_NO" : r.getResponseTypeSnapshot())
+                .options(r.getOptionsSnapshot() == null && q != null ? q.getOptions() : r.getOptionsSnapshot())
                 .section(r.getSection())
                 .ordinal(r.getOrdinal())
-                .isMandatory(q == null || q.getIsMandatory() == null || q.getIsMandatory())
-                .evidenceRequired(q != null && Boolean.TRUE.equals(q.getEvidenceRequired()))
+                .isMandatory(r.getMandatorySnapshot() != null ? r.getMandatorySnapshot() : q == null || q.getIsMandatory() == null || q.getIsMandatory())
+                .evidenceRequired(r.getEvidenceRequiredSnapshot() != null ? r.getEvidenceRequiredSnapshot() : q != null && Boolean.TRUE.equals(q.getEvidenceRequired()))
                 .responseValue(r.getResponseValue())
                 .comment(r.getComment())
                 .notApplicable(r.getNotApplicable())
@@ -738,6 +823,8 @@ public class AssessmentInstanceService {
             .reference(inst.getReference())
             .respondentUserId(inst.getRespondentUserId())
             .respondentName(inst.getRespondentName())
+            .attestorUserId(inst.getAttestorUserId())
+            .settingsSnapshot(inst.getSettingsSnapshot())
             .departmentId(inst.getDepartmentId())
             .departmentName(inst.getDepartmentName())
             .teamId(inst.getTeamId())
@@ -763,5 +850,9 @@ public class AssessmentInstanceService {
 
     private static String safe(String s) {
         return s == null ? "" : s;
+    }
+
+    private static Object setting(Map<String, Object> settings, String key) {
+        return settings == null ? null : settings.get(key);
     }
 }

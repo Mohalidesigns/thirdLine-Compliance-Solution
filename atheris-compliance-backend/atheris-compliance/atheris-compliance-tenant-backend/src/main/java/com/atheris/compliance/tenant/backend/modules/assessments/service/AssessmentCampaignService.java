@@ -6,18 +6,27 @@ import com.atheris.compliance.tenant.backend.modules.assessments.entity.Assessme
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentCampaign;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentInstance;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentResponse;
+import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentCampaignRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
+import com.atheris.compliance.tenant.backend.modules.org.entity.Owner;
+import com.atheris.compliance.tenant.backend.modules.org.entity.Department;
+import com.atheris.compliance.tenant.backend.modules.org.repository.OwnerRepository;
+import com.atheris.compliance.tenant.backend.modules.org.repository.DepartmentRepository;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.modules.notifications.service.NotificationService;
 import com.atheris.compliance.tenant.backend.modules.users.entity.User;
 import com.atheris.compliance.tenant.backend.modules.users.repository.UserRepository;
+import com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService;
+import com.atheris.compliance.tenant.backend.modules.users.service.ScopeService;
+import com.atheris.compliance.tenant.backend.shared.rbac.Screen;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import com.atheris.compliance.tenant.backend.shared.util.AppRole;
 import com.atheris.compliance.tenant.backend.shared.util.NotificationConstants;
@@ -44,9 +53,14 @@ public class AssessmentCampaignService {
     private final AssessmentTemplateQuestionRepository templateQuestions;
     private final AssessmentInstanceRepository instances;
     private final AssessmentResponseRepository responses;
+    private final AssessmentQuestionRepository questions;
     private final AssessmentApprovalRepository approvals;
     private final NotificationService notifications;
     private final UserRepository users;
+    private final OwnerRepository owners;
+    private final DepartmentRepository departments;
+    private final ScreenAccessService screenAccess;
+    private final ScopeService scopeService;
     private final AuditService audit;
 
     @Transactional(readOnly = true)
@@ -102,7 +116,9 @@ public class AssessmentCampaignService {
             .attestationDeadline(req.getAttestationDeadline())
             .status("DRAFT")
             .createdByUserId(u == null ? null : u.getUserId())
+            .createdByName(u == null ? null : u.getFullName())
             .build());
+        validateAssignments(saved);
         if (saved.getReference() == null) {
             saved.setReference("CAM-%04d".formatted(saved.getCampaignId()));
             repo.save(saved);
@@ -116,12 +132,27 @@ public class AssessmentCampaignService {
     public AssessmentCampaignDto update(Long id, AssessmentCampaignRequest req) {
         AssessmentCampaign c = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Campaign not found: " + id));
-        if ("APPROVED".equals(c.getStatus()) || "LAUNCHED".equals(c.getStatus())) {
+        if (!List.of("DRAFT", "CHANGES_REQUESTED").contains(c.getStatus())) {
+            throw ApiException.conflict("campaign_not_editable", "Only draft or returned campaigns can be edited; material changes after approval require resubmission.");
+        }
+        if ("APPROVED".equals(c.getStatus())) {
             boolean material = materialChange(c, req);
             if (material) {
-                throw ApiException.conflict("approval_invalidated",
-                    "Material changes after approval require resubmission to the CCO");
+                c.setStatus("CHANGES_REQUESTED");
+                c.setDecision("CHANGES_REQUESTED");
+                c.setDecisionNotes("Campaign changed after approval and must be resubmitted.");
+                c.setDecidedByUserId(null);
+                c.setDecidedByName(null);
+                c.setDecidedAt(null);
+                repo.save(c);
+                approvals.save(AssessmentApproval.builder().subjectType("CAMPAIGN").subjectId(id)
+                    .stage("CCO_SCHEDULING").versionReviewed(c.getTemplateVersion()).decision("APPROVAL_INVALIDATED")
+                    .comments("Campaign changed after approval and must be resubmitted.")
+                    .previousState("APPROVED").nextState("CHANGES_REQUESTED").decidedAt(Instant.now()).build());
             }
+        }
+        if ("LAUNCHED".equals(c.getStatus())) {
+            throw ApiException.conflict("campaign_already_launched", "Launched campaigns cannot be changed");
         }
         if (req.getName() != null && !req.getName().trim().isBlank()) c.setName(req.getName().trim());
         if (req.getDescription() != null) c.setDescription(req.getDescription());
@@ -139,10 +170,11 @@ public class AssessmentCampaignService {
         if (req.getRespondents() != null) c.setRespondents(req.getRespondents());
         if (req.getSettings() != null) c.setSettings(req.getSettings());
         if (req.getScoring() != null) c.setScoring(req.getScoring());
-        if (req.getPlannedStartDate() != null) c.setPlannedStartDate(req.getPlannedStartDate());
-        if (req.getResponseDeadline() != null) c.setResponseDeadline(req.getResponseDeadline());
-        if (req.getReviewDeadline() != null) c.setReviewDeadline(req.getReviewDeadline());
-        if (req.getAttestationDeadline() != null) c.setAttestationDeadline(req.getAttestationDeadline());
+        c.setPlannedStartDate(req.getPlannedStartDate());
+        c.setResponseDeadline(req.getResponseDeadline());
+        c.setReviewDeadline(req.getReviewDeadline());
+        c.setAttestationDeadline(req.getAttestationDeadline());
+        validateAssignments(c);
         AssessmentCampaign saved = repo.save(c);
         audit.logCurrentUser("assessment_campaign_updated", "assessment_campaign", id, Map.of());
         return toDto(saved);
@@ -159,6 +191,10 @@ public class AssessmentCampaignService {
                 && c.getResponseDeadline().isBefore(c.getPlannedStartDate())) {
             throw ApiException.badRequest("invalid_timeline", "Response deadline cannot be before the planned start date");
         }
+        if (respondentIds(c.getRespondents()).isEmpty()) {
+            throw ApiException.badRequest("respondents_required", "Assign at least one respondent before submitting the campaign");
+        }
+        validateAssignments(c);
         c.setStatus("PENDING_CCO_APPROVAL");
         repo.save(c);
         audit.logCurrentUser("assessment_campaign_submitted", "assessment_campaign", id, Map.of());
@@ -184,6 +220,9 @@ public class AssessmentCampaignService {
                 && c.getResponseDeadline().isBefore(c.getPlannedStartDate())) {
             throw ApiException.badRequest("invalid_timeline", "Response deadline cannot be before the planned start date");
         }
+        if ("APPROVED".equals(d) && respondentIds(c.getRespondents()).isEmpty()) {
+            throw ApiException.badRequest("respondents_required", "A campaign must have at least one respondent");
+        }
         String previous = c.getStatus();
         c.setStatus(d);
         c.setDecision(d);
@@ -208,6 +247,9 @@ public class AssessmentCampaignService {
             .orElseThrow(() -> ApiException.notFound("Campaign not found: " + id));
         if (!"APPROVED".equals(c.getStatus())) {
             throw ApiException.conflict("not_approved", "Only an approved campaign can be launched");
+        }
+        if (c.getPlannedStartDate() != null && c.getPlannedStartDate().isAfter(java.time.LocalDate.now())) {
+            throw ApiException.conflict("campaign_not_started", "This approved campaign is scheduled to open on " + c.getPlannedStartDate());
         }
         if (instances.countByCampaignId(c.getCampaignId()) > 0) {
             throw ApiException.conflict("campaign_already_launched", "This campaign has already generated assessment instances");
@@ -239,6 +281,10 @@ public class AssessmentCampaignService {
             throw ApiException.badRequest("duplicate_respondents", "A respondent can only be assigned once per campaign");
         }
         int seq = 1;
+        Department targetDepartment = selectedDepartment(c.getScope());
+        Integer departmentId = targetDepartment == null ? null : targetDepartment.getDepartmentId();
+        String departmentName = targetDepartment == null ? null : targetDepartment.getName();
+        Integer teamId = selectedTeamId(c.getScope());
         for (Integer rid : respondentIds) {
             User respondent = users.findById(rid).orElse(null);
             AssessmentInstance inst = instances.save(AssessmentInstance.builder()
@@ -246,6 +292,12 @@ public class AssessmentCampaignService {
                 .reference(instanceRef(c, seq++))
                 .respondentUserId(rid)
                 .respondentName(respondent == null ? null : respondent.getFullName())
+                .departmentId(departmentId)
+                .departmentName(departmentName)
+                .teamId(teamId)
+                .attestorUserId(attestorId(c.getRespondents()))
+                .scoringSnapshot(c.getScoring())
+                .settingsSnapshot(c.getSettings())
                 .status("PENDING")
                 .build());
             seedResponses(inst.getInstanceId(), questions);
@@ -260,8 +312,18 @@ public class AssessmentCampaignService {
     private void seedResponses(Long instanceId, List<AssessmentTemplateQuestion> questions) {
         List<AssessmentResponse> rows = new ArrayList<>();
         for (AssessmentTemplateQuestion q : questions) {
+            AssessmentQuestion question = this.questions.findById(q.getQuestionId()).orElse(null);
             rows.add(AssessmentResponse.builder()
                 .instanceId(instanceId).questionId(q.getQuestionId())
+                .questionVersion(question == null ? 1 : question.getVersion())
+                .questionTextSnapshot(question == null ? null : question.getText())
+                .questionCodeSnapshot(question == null ? null : question.getCode())
+                .responseTypeSnapshot(question == null ? "YES_NO_PARTIAL" : question.getResponseType())
+                .optionsSnapshot(question == null ? null : question.getOptions())
+                .mandatorySnapshot(q.getMandatoryOverride() != null ? q.getMandatoryOverride() : question == null || question.getIsMandatory())
+                .evidenceRequiredSnapshot(q.getEvidenceOverride() != null ? q.getEvidenceOverride() : question != null && Boolean.TRUE.equals(question.getEvidenceRequired()))
+                .linkedObligationIdSnapshot(question == null ? null : question.getLinkedObligationId())
+                .linkedControlIdSnapshot(question == null ? null : question.getLinkedControlId())
                 .section(q.getSection()).ordinal(q.getOrdinal()).build());
         }
         if (!rows.isEmpty()) responses.saveAll(rows);
@@ -287,12 +349,88 @@ public class AssessmentCampaignService {
     }
 
     private boolean materialChange(AssessmentCampaign c, AssessmentCampaignRequest req) {
+        if (req.getName() != null && !req.getName().equals(c.getName())) return true;
+        if (req.getDescription() != null && !req.getDescription().equals(c.getDescription())) return true;
+        if (req.getPurpose() != null && !req.getPurpose().equals(c.getPurpose())) return true;
+        if (req.getAssessmentType() != null && !req.getAssessmentType().equals(c.getAssessmentType())) return true;
+        if (req.getFramework() != null && !req.getFramework().equals(c.getFramework())) return true;
         if (req.getTemplateId() != null && !req.getTemplateId().equals(c.getTemplateId())) return true;
         if (req.getAssessmentPeriod() != null && !req.getAssessmentPeriod().equals(c.getAssessmentPeriod())) return true;
         if (req.getScope() != null && !req.getScope().equals(c.getScope())) return true;
         if (req.getScoring() != null && !req.getScoring().equals(c.getScoring())) return true;
         if (req.getSettings() != null && !req.getSettings().equals(c.getSettings())) return true;
+        if (req.getRespondents() != null && !req.getRespondents().equals(c.getRespondents())) return true;
+        if (req.getPlannedStartDate() != null && !req.getPlannedStartDate().equals(c.getPlannedStartDate())) return true;
+        if (req.getResponseDeadline() != null && !req.getResponseDeadline().equals(c.getResponseDeadline())) return true;
+        if (req.getReviewDeadline() != null && !req.getReviewDeadline().equals(c.getReviewDeadline())) return true;
+        if (req.getAttestationDeadline() != null && !req.getAttestationDeadline().equals(c.getAttestationDeadline())) return true;
+        if (req.getAssessmentType() != null && !req.getAssessmentType().equals(c.getAssessmentType())) return true;
+        if (req.getFramework() != null && !req.getFramework().equals(c.getFramework())) return true;
         return false;
+    }
+
+    private void validateAssignments(AssessmentCampaign campaign) {
+        List<Integer> respondentIds = respondentIds(campaign.getRespondents());
+        if (respondentIds.stream().distinct().count() != respondentIds.size()) {
+            throw ApiException.badRequest("duplicate_respondents", "A respondent can only be assigned once per campaign");
+        }
+        Map<String, Object> scope = campaign.getScope();
+        Department department = selectedDepartment(scope);
+        Integer teamId = selectedTeamId(scope);
+        for (Integer respondentId : respondentIds) {
+            User respondent = users.findById(respondentId)
+                .filter(u -> Boolean.TRUE.equals(u.getIsActive()))
+                .orElseThrow(() -> ApiException.badRequest("invalid_respondent", "Every respondent must be an active organisation user"));
+            if (!screenAccess.canWrite(respondent, Screen.ASSESSMENTS)) {
+                throw ApiException.badRequest("respondent_access_required", respondent.getFullName() + " cannot access assessment workspaces");
+            }
+            if (department != null || teamId != null) {
+                Owner placement = owners.findFirstByUserId(respondentId).orElse(null);
+                if (placement == null || (department != null && !department.getDepartmentId().equals(placement.getDepartmentId()))
+                        || (teamId != null && !teamId.equals(placement.getTeamId()))) {
+                    throw ApiException.badRequest("respondent_scope_mismatch", respondent.getFullName() + " is outside the campaign scope");
+                }
+            }
+        }
+        Integer attestor = attestorId(campaign.getRespondents());
+        boolean attestationRequired = !Boolean.FALSE.equals(setting(campaign.getSettings(), "attestationRequired"));
+        if (attestationRequired && attestor == null && !respondentIds.isEmpty()) {
+            throw ApiException.badRequest("attestor_required", "Assign a manager or authorised attestor for this campaign");
+        }
+        if (attestor != null) {
+            User attestorUser = users.findById(attestor).filter(u -> Boolean.TRUE.equals(u.getIsActive()))
+                .orElseThrow(() -> ApiException.badRequest("invalid_attestor", "The assigned attestor must be an active organisation user"));
+            if (AppRole.ANALYST.equals(attestorUser.getRole()) || AppRole.RETURN_CONTRIBUTOR.equals(attestorUser.getRole())
+                    || AppRole.CONTROL_CONTRIBUTOR.equals(attestorUser.getRole())) {
+                throw ApiException.badRequest("invalid_attestor", "Select a manager, CCO or authorised responsible person as attestor");
+            }
+        }
+    }
+
+    private Department selectedDepartment(Map<String, Object> scope) {
+        Integer id = integer(scope == null ? null : scope.get("departmentId"));
+        return id == null ? null : departments.findById(id)
+            .orElseThrow(() -> ApiException.badRequest("invalid_department", "Campaign department scope is invalid"));
+    }
+
+    private Integer selectedTeamId(Map<String, Object> scope) {
+        return integer(scope == null ? null : scope.get("teamId"));
+    }
+
+    private static Integer attestorId(Map<String, Object> respondents) {
+        if (respondents == null) return null;
+        Object value = respondents.get("attestorUserId");
+        return integer(value);
+    }
+
+    private static Object setting(Map<String, Object> settings, String key) {
+        return settings == null ? null : settings.get(key);
+    }
+
+    private static Integer integer(Object value) {
+        if (value instanceof Number number) return number.intValue();
+        if (value == null) return null;
+        try { return Integer.valueOf(value.toString()); } catch (NumberFormatException e) { return null; }
     }
 
     private AssessmentCampaignDto toDto(AssessmentCampaign c) {
@@ -308,6 +446,7 @@ public class AssessmentCampaignService {
             .status(c.getStatus()).decision(c.getDecision()).decisionNotes(c.getDecisionNotes())
             .decidedByUserId(c.getDecidedByUserId()).decidedByName(c.getDecidedByName()).decidedAt(c.getDecidedAt())
             .launchedAt(c.getLaunchedAt()).createdByUserId(c.getCreatedByUserId())
+            .createdByName(c.getCreatedByName())
             .instanceCount(instances.countByCampaignId(c.getCampaignId()))
             .createdAt(c.getCreatedAt()).updatedAt(c.getUpdatedAt())
             .build();

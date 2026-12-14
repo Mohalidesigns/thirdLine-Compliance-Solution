@@ -14,6 +14,7 @@ public class AssessmentResponseDto {
     private String questionText;
     private String themeName;
     private String responseType;
+    private java.util.List<String> options;
     private String section;
     private Integer ordinal;
     private Boolean isMandatory;

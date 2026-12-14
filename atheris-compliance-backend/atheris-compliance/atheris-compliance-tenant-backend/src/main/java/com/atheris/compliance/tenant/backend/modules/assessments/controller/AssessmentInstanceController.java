@@ -32,13 +32,12 @@ public class AssessmentInstanceController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size,
             @AuthenticationPrincipal User u) {
-        Integer current = u == null ? null : u.getUserId();
-        return ResponseEntity.ok(service.search(q, status, campaignId, respondentUserId, current, mine, page, size));
+        return ResponseEntity.ok(service.search(q, status, campaignId, respondentUserId, u, mine, page, size));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AssessmentInstanceDto> get(@PathVariable Long id) {
-        return ResponseEntity.ok(service.get(id));
+    public ResponseEntity<AssessmentInstanceDto> get(@PathVariable Long id, @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(service.get(id, u));
     }
 
     @PutMapping("/{id}/start")
@@ -77,17 +76,20 @@ public class AssessmentInstanceController {
     public ResponseEntity<Page<AssessmentInstanceDto>> reviewQueue(
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int size) {
-        return ResponseEntity.ok(service.reviewQueue(q, page, size));
+            @RequestParam(defaultValue = "25") int size,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(service.reviewQueue(q, u, page, size));
     }
 
     @GetMapping("/history")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<AssessmentInstanceDto>> history(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Long campaignId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "25") int size) {
-        return ResponseEntity.ok(service.completedHistory(q, campaignId, page, size));
+            @RequestParam(defaultValue = "25") int size,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(service.completedHistory(q, campaignId, u, page, size));
     }
 
     @PostMapping("/{id}/attest")

@@ -7,6 +7,8 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.Map;
+import com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQuestionRequest;
+import java.util.List;
 
 @Entity
 @Table(name = "assessment_adoption_requests")
@@ -24,6 +26,14 @@ public class AssessmentAdoptionRequest {
     private Long adoptedTemplateId;
 
     private Long submittedAdoptedTemplateId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<TemplateQuestionRequest> submittedQuestions;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> submittedScoring;
 
     @Column(columnDefinition = "text")
     private String purpose;

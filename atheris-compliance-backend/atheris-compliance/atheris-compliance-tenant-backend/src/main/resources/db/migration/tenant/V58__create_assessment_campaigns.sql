@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS assessment_instances (
     submitted_by_name  VARCHAR(255),
     attested           BOOLEAN DEFAULT false,
     attested_by_name   VARCHAR(255),
+    attestor_user_id   INT,
     attested_at        TIMESTAMP WITH TIME ZONE,
     attestation_statement VARCHAR(500),
     reviewed_at        TIMESTAMP WITH TIME ZONE,

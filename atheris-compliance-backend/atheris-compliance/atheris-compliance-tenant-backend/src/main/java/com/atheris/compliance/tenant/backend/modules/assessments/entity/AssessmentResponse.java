@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.List;
 
 @Entity
 @Table(name = "assessment_responses")
@@ -20,6 +21,21 @@ public class AssessmentResponse {
 
     @Builder.Default
     private Integer questionVersion = 1;
+
+    @Column(columnDefinition = "text")
+    private String questionTextSnapshot;
+
+    private String questionCodeSnapshot;
+    private String responseTypeSnapshot;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private List<String> optionsSnapshot;
+
+    private Boolean mandatorySnapshot;
+    private Boolean evidenceRequiredSnapshot;
+    private Long linkedObligationIdSnapshot;
+    private Integer linkedControlIdSnapshot;
 
     private String section;
 

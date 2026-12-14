@@ -99,12 +99,24 @@ public class AssessmentQuestionService {
         if (req.getText() != null) {
             String text = req.getText().trim();
             if (text.isBlank()) throw ApiException.badRequest("text_required", "Question text is required");
-            q.setText(text);
+            if (!text.equals(q.getText())) {
+                q.setText(text);
+                q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+            }
         }
-        if (req.getCode() != null) q.setCode(trim(req.getCode()));
+        if (req.getCode() != null && !java.util.Objects.equals(trim(req.getCode()), q.getCode())) {
+            q.setCode(trim(req.getCode()));
+            q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+        }
         if (req.getThemeId() != null) q.setThemeId(resolveTheme(req.getThemeId()));
-        if (req.getResponseType() != null && !req.getResponseType().isBlank()) q.setResponseType(req.getResponseType());
-        if (req.getOptions() != null) q.setOptions(req.getOptions());
+        if (req.getResponseType() != null && !req.getResponseType().isBlank() && !req.getResponseType().equals(q.getResponseType())) {
+            q.setResponseType(req.getResponseType());
+            q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+        }
+        if (req.getOptions() != null && !req.getOptions().equals(q.getOptions())) {
+            q.setOptions(req.getOptions());
+            q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+        }
         if (req.getIsMandatory() != null) q.setIsMandatory(req.getIsMandatory());
         if (req.getEvidenceRequired() != null) q.setEvidenceRequired(req.getEvidenceRequired());
         if (req.getCommentRequired() != null) q.setCommentRequired(req.getCommentRequired());

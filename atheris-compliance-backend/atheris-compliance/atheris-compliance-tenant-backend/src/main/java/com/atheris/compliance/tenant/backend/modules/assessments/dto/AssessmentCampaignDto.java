@@ -35,6 +35,7 @@ public class AssessmentCampaignDto {
     private Instant decidedAt;
     private Instant launchedAt;
     private Integer createdByUserId;
+    private String createdByName;
     private Long instanceCount;
     private Instant createdAt;
     private Instant updatedAt;

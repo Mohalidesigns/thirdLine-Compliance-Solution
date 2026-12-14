@@ -840,8 +840,8 @@ export const api = {
     remove: (id) => request(`/federal-public-holidays/${id}`, { method: 'DELETE' }),
   },
   org: {
-    tree: () => request('/org'),
-    departments: (activeOnly = false) => request(`/org/departments?activeOnly=${activeOnly}`),
+    tree: (opts = {}) => request('/org', { signal: opts.signal }),
+    departments: (activeOnly = false, opts = {}) => request(`/org/departments?activeOnly=${activeOnly}`, { signal: opts.signal }),
     createDepartment: (data) => request('/org/departments', {
       method: 'POST', body: JSON.stringify(data),
     }),
@@ -853,7 +853,7 @@ export const api = {
       method: 'PUT', body: JSON.stringify({ headOwnerId }),
     }),
     clearDepartmentHead: (id) => request(`/org/departments/${id}/head`, { method: 'DELETE' }),
-    teams: (departmentId) => request(`/org/teams${departmentId ? `?departmentId=${departmentId}` : ''}`),
+    teams: (departmentId, opts = {}) => request(`/org/teams${departmentId ? `?departmentId=${departmentId}` : ''}`, { signal: opts.signal }),
     createTeam: (data) => request('/org/teams', {
       method: 'POST', body: JSON.stringify(data),
     }),
@@ -914,7 +914,7 @@ export const api = {
       if (q) qs.set('q', q);
       if (opts.includeInactive) qs.set('includeInactive', 'true');
       const s = qs.toString();
-      return request(`/users${s ? '?' + s : ''}`);
+      return request(`/users${s ? '?' + s : ''}`, { signal: opts.signal });
     },
     invite: (data) => request('/users/invite', {
       method: 'POST', body: JSON.stringify(data),

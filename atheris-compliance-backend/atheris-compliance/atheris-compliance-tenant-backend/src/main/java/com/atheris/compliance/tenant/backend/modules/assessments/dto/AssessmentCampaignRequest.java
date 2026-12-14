@@ -18,6 +18,7 @@ public class AssessmentCampaignRequest {
     private Map<String, Object> respondents;
     private Map<String, Object> settings;
     private Map<String, Object> scoring;
+    private Map<String, Object> adoptionConfiguration;
     private LocalDate plannedStartDate;
     private LocalDate responseDeadline;
     private LocalDate reviewDeadline;

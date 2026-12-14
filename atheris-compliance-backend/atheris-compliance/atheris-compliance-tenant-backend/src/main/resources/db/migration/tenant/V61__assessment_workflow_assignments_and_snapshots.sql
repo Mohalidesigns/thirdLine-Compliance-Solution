@@ -1,0 +1,14 @@
+ALTER TABLE assessment_campaigns ADD COLUMN created_by_name TEXT;
+ALTER TABLE assessment_adoption_requests ADD COLUMN submitted_questions JSONB;
+ALTER TABLE assessment_adoption_requests ADD COLUMN submitted_scoring JSONB;
+ALTER TABLE assessment_instances ADD COLUMN attestor_user_id INT;
+ALTER TABLE assessment_instances ADD COLUMN scoring_snapshot JSONB;
+ALTER TABLE assessment_instances ADD COLUMN settings_snapshot JSONB;
+ALTER TABLE assessment_responses ADD COLUMN question_text_snapshot TEXT;
+ALTER TABLE assessment_responses ADD COLUMN question_code_snapshot VARCHAR(64);
+ALTER TABLE assessment_responses ADD COLUMN response_type_snapshot VARCHAR(40);
+ALTER TABLE assessment_responses ADD COLUMN options_snapshot JSONB;
+ALTER TABLE assessment_responses ADD COLUMN mandatory_snapshot BOOLEAN;
+ALTER TABLE assessment_responses ADD COLUMN evidence_required_snapshot BOOLEAN;
+ALTER TABLE assessment_responses ADD COLUMN linked_obligation_id_snapshot BIGINT;
+ALTER TABLE assessment_responses ADD COLUMN linked_control_id_snapshot INT;

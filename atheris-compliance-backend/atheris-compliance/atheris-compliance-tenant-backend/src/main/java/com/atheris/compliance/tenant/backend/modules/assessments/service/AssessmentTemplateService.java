@@ -113,6 +113,24 @@ public class AssessmentTemplateService {
     }
 
     @Transactional
+    public AssessmentTemplateDto createAdoptionVersion(Long sourceId, List<TemplateQuestionRequest> selectedQuestions,
+                                                       Map<String, Object> scoring, Integer userId) {
+        AssessmentTemplate source = repo.findById(sourceId)
+            .orElseThrow(() -> ApiException.notFound("Template not found: " + sourceId));
+        AssessmentTemplate version = AssessmentTemplate.builder()
+            .code(null).name(source.getName()).category(source.getCategory()).framework(source.getFramework())
+            .description(source.getDescription()).version(source.getVersion()).source("MANUAL").adopted(false)
+            .ownerUserId(userId).ownerName(source.getOwnerName())
+            .scoring(scoring == null ? source.getScoring() : scoring).createdByUserId(userId).build();
+        AssessmentTemplate saved = repo.save(version);
+        replaceQuestions(saved.getTemplateId(), selectedQuestions == null ? templateQuestions.findByTemplateIdOrderByOrdinalAsc(sourceId)
+            .stream().map(q -> TemplateQuestionRequest.builder().questionId(q.getQuestionId()).section(q.getSection())
+                .ordinal(q.getOrdinal()).weightOverride(q.getWeightOverride()).mandatoryOverride(q.getMandatoryOverride())
+                .evidenceOverride(q.getEvidenceOverride()).build()).toList() : selectedQuestions);
+        return toDetail(saved);
+    }
+
+    @Transactional
     public AssessmentTemplateDto update(Long id, AssessmentTemplateRequest req) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));

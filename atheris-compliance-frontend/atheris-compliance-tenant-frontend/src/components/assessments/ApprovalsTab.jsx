@@ -29,6 +29,11 @@ export default function ApprovalsTab() {
 
   const adoptions = adoptionQuery.data || [];
   const campaigns = campaignQuery.data?.content || [];
+  const templateDetailQuery = useQuery({
+    queryKey: ['assessments', 'approval-template', String(entity?.raw?.sourceTemplateId || entity?.raw?.templateId || '')],
+    queryFn: ({ signal }) => api.assessments.template(entity.raw.sourceTemplateId || entity.raw.templateId, { signal }),
+    enabled: mode === 'adoption' && !!entity,
+  });
 
   const rows = [
     ...adoptions.map((a) => ({
@@ -123,6 +128,11 @@ function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onVie
               <Typography variant="body2" color="text.secondary">Version: {raw.templateVersion}</Typography>
               <Typography variant="body2" color="text.secondary">Requested by: {raw.requestedByName || '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Purpose: {raw.purpose || '—'}</Typography>
+              <Typography variant="subtitle2" sx={{ mt: 1 }}>Submitted configuration</Typography>
+              {(templateDetailQuery.data?.questions || []).map((q) => <Typography key={q.questionId} variant="body2">
+                {raw.configuration?.questionIds?.includes(q.questionId) ? '✓' : '–'} {q.section || 'General'} · {q.text}
+              </Typography>)}
+              {raw.decisionNotes && <Alert severity="info">Previous CCO feedback: {raw.decisionNotes}</Alert>}
               {raw.templateDescription && <Typography variant="body2" color="text.secondary">{raw.templateDescription}</Typography>}
               <Box>
                 <Button size="small" variant="outlined" onClick={onViewTemplate}>View full template</Button>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Button, IconButton, Tooltip, Snackbar, Chip } from '@mui/material';
+import { Box, Button, IconButton, Tooltip, Snackbar, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard, StateBadge,
   PlusIcon, PencilSquareIcon, TrashIcon,
@@ -9,6 +9,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import TemplateDialog from './TemplateDialog';
+import TemplateAdoptionDialog from './TemplateAdoptionDialog';
 import { useAuth } from '../../contexts/AuthContext';
 import { canWrite } from '../../utils/rbac';
 
@@ -27,6 +28,7 @@ export default function TemplatesTab({ writable }) {
   const stateFilter = params.get('tstate') || 'All';
 
   const [edit, setEdit] = useState(null);
+  const [adopting, setAdopting] = useState(null);
   const [toast, setToast] = useState('');
 
   const setParam = (key, value) => {
@@ -59,15 +61,22 @@ export default function TemplatesTab({ writable }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template deleted.'); },
     onError: (e) => setToast(e.message || 'Could not delete the template.'),
   });
-  const requestAdoption = useMutation({
-    mutationFn: (data) => api.assessments.submitAdoption(data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('CCO adoption approval requested.'); },
-    onError: (e) => setToast(e.message || 'Could not request adoption approval.'),
-  });
   const completeAdoption = useMutation({
     mutationFn: (requestId) => api.assessments.completeAdoption(requestId),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Approved template is now active.'); },
     onError: (e) => setToast(e.message || 'Could not activate the approved template.'),
+  });
+  const adoptionTemplateQuery = useQuery({
+    queryKey: ['assessments', 'adoption-template', String(adopting?.templateId || '')],
+    queryFn: ({ signal }) => api.assessments.template(adopting.templateId, { signal }),
+    enabled: !!adopting?.templateId,
+  });
+  const [adoptionPurpose, setAdoptionPurpose] = useState('');
+  const [adoptionError, setAdoptionError] = useState('');
+  const requestAdoption = useMutation({
+    mutationFn: (data) => api.assessments.submitAdoption(data),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setAdopting(null); setAdoptionPurpose(''); setAdoptionError(''); setToast('CCO adoption approval requested.'); },
+    onError: (e) => setAdoptionError(e.message || 'Could not request adoption approval.'),
   });
   const adoptionQueue = useQuery({
     queryKey: ['assessments', 'adoptions', 'mine'],
@@ -160,13 +169,11 @@ export default function TemplatesTab({ writable }) {
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
               {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
-                <Button size="small" disabled={requestAdoption.isPending || pending} onClick={() => requestAdoption.mutate({ templateId: r.templateId,
-                  purpose: 'Adopt assessment template', configuration: {} })}>{pending ? 'Awaiting CCO' : 'Adopt'}</Button>}
+                <Button size="small" disabled={pending} onClick={() => { setAdopting(r); setAdoptionPurpose(''); setAdoptionError(''); }}>{pending ? 'Awaiting CCO' : 'Adopt'}</Button>}
               {latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   {a.status !== 'PENDING_CCO_APPROVAL' && <Chip size="small" label={a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />}
                   {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
-                  {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => requestAdoption.mutate({ templateId: r.templateId,
-                    purpose: 'Resubmitted template adoption', configuration: {} })}>Resubmit</Button>}
+                  {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => { setAdopting(r); setAdoptionPurpose(a.purpose || ''); setAdoptionError(''); }}>Resubmit</Button>}
                 </Box>)}
             </>
             );
@@ -181,6 +188,20 @@ export default function TemplatesTab({ writable }) {
           writable={writable}
           onClose={() => setEdit(null)}
           onSaved={() => { setEdit(null); qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template saved.'); }}
+        />
+      )}
+
+      {adopting && (
+        <TemplateAdoptionDialog
+          key={`${adopting.templateId}-${adopting.version}`}
+          template={adoptionTemplateQuery.data}
+          loading={adoptionTemplateQuery.isPending}
+          purpose={adoptionPurpose}
+          setPurpose={setAdoptionPurpose}
+          error={adoptionError}
+          busy={requestAdoption.isPending}
+          onClose={() => setAdopting(null)}
+          onSubmit={(data) => requestAdoption.mutate(data)}
         />
       )}
 

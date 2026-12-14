@@ -73,6 +73,9 @@ public class AssessmentCampaign {
     private Instant launchedAt;
     private Integer createdByUserId;
 
+    @Column(columnDefinition = "text")
+    private String createdByName;
+
     private Instant createdAt;
     private Instant updatedAt;
 

@@ -70,6 +70,11 @@ public class AssessmentAdoptionService {
             throw ApiException.conflict("approval_already_pending", "An adoption request for this template is already awaiting CCO approval");
         }
         AssessmentTemplate configured = t;
+        if (req.getQuestions() != null || req.getScoring() != null) {
+            AssessmentTemplateDto configuredDto = templateService.createAdoptionVersion(t.getTemplateId(), req.getQuestions(), req.getScoring(),
+                u == null ? null : u.getUserId());
+            configured = templates.findById(configuredDto.getTemplateId()).orElseThrow();
+        }
         String cycleSource = t.getSource();
         AssessmentAdoptionRequest prior = repo.findByTemplateIdOrderByCreatedAtDesc(t.getTemplateId()).stream()
             .filter(a -> a.getRequestedByUserId() != null && u != null && a.getRequestedByUserId().equals(u.getUserId()))
@@ -78,6 +83,8 @@ public class AssessmentAdoptionService {
         if (prior != null) {
             prior.setTemplateVersion(configured.getVersion());
             prior.setSubmittedAdoptedTemplateId(configured.getTemplateId());
+            prior.setSubmittedQuestions(req.getQuestions());
+            prior.setSubmittedScoring(req.getScoring());
             prior.setPurpose(req.getPurpose());
             prior.setConfiguration(req.getConfiguration());
             prior.setRequestedByName(u == null ? prior.getRequestedByName() : u.getFullName());
@@ -100,6 +107,8 @@ public class AssessmentAdoptionService {
             .templateId(t.getTemplateId())
             .templateVersion(configured.getVersion())
             .submittedAdoptedTemplateId(configured.getTemplateId())
+            .submittedQuestions(req.getQuestions())
+            .submittedScoring(req.getScoring())
             .purpose(req.getPurpose())
             .configuration(req.getConfiguration())
             .requestedByUserId(u == null ? null : u.getUserId())
@@ -150,8 +159,10 @@ public class AssessmentAdoptionService {
             return toDto(r);
         }
         Long sourceTemplateId = r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId();
-        AssessmentTemplateDto adopted = templateService.copy(sourceTemplateId, u == null ? null : u.getUserId());
+        AssessmentTemplateDto adopted = templateService.createAdoptionVersion(sourceTemplateId, r.getSubmittedQuestions(),
+            r.getSubmittedScoring(), u == null ? null : u.getUserId());
         AssessmentTemplate fresh = templates.findById(adopted.getTemplateId()).orElseThrow();
+        fresh.setSource("ADOPTED");
         fresh.setSource("ADOPTED");
         fresh.setAdopted(true);
         fresh.setVersion(r.getTemplateVersion() + 1);

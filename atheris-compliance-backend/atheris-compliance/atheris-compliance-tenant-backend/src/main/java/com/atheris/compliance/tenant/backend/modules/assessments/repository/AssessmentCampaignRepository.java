@@ -10,4 +10,5 @@ public interface AssessmentCampaignRepository extends JpaRepository<AssessmentCa
         JpaSpecificationExecutor<AssessmentCampaign> {
     long countByStatus(String status);
     long countByTemplateId(Long templateId);
+    java.util.Optional<AssessmentCampaign> findFirstByCreatedByUserId(Integer userId);
 }

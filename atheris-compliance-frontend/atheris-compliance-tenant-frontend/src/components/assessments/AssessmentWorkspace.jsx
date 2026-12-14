@@ -37,11 +37,13 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
   const [reviewNotes, setReviewNotes] = useState('');
   const [responseReviews, setResponseReviews] = useState({});
 
-  const editable = mode === 'respond' && writable && canWriteAssessments && ['PENDING', 'IN_PROGRESS', 'NEEDS_ATTESTATION', 'CHANGES_REQUESTED', 'RETURNED_FOR_REWORK', 'CLARIFICATION_REQUESTED'].includes(inst?.status);
-  const canRecordAttestation = mode === 'respond' && writable && canWriteAssessments && 'NEEDS_ATTESTATION' === inst?.status;
-  const reviewingResponses = reviewing && inst?.status !== 'NEEDS_ATTESTATION';
+  const editable = mode === 'respond' && writable && canWriteAssessments && (inst?.respondentUserId === user?.userId)
+    && ['PENDING', 'IN_PROGRESS', 'CHANGES_REQUESTED', 'RETURNED_FOR_REWORK', 'CLARIFICATION_REQUESTED'].includes(inst?.status);
+  const canRecordAttestation = mode === 'respond' && writable && canWriteAssessments && inst?.attestorUserId === user?.userId && 'NEEDS_ATTESTATION' === inst?.status;
+  const responseSubmitted = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'PENDING_FINAL_APPROVAL', 'FINALISED', 'CLOSED'].includes(inst?.status);
   const reviewing = mode === 'review';
   const finalReview = mode === 'final';
+  const reviewingResponses = reviewing && inst?.status !== 'NEEDS_ATTESTATION';
 
   const currentAnswers = answers ?? initialAnswers;
   const setAnswer = (qid, patch) => setAnswers((prev) => {
@@ -104,16 +106,16 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
     const disabled = !editable || a.notApplicable;
     if (CHOICE_TYPES.includes(r.responseType)) {
       return (
-        <TextField select size="small" fullWidth value={a.responseValue || ''} disabled={disabled}
+            <TextField select size="small" fullWidth value={a.responseValue || ''} disabled={disabled || responseSubmitted}
           onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })}>
           <MenuItem value="">Select…</MenuItem>
-          {(r.options || []).map((o) => <MenuItem key={o} value={o}>{o}</MenuItem>)}
+          {(r.options || ['Yes', 'Partially', 'No']).map((o) => <MenuItem key={o} value={o}>{o}</MenuItem>)}
         </TextField>
       );
     }
     if (r.responseType === 'YES_NO') {
       return (
-        <TextField select size="small" sx={{ width: 180 }} value={a.responseValue || ''} disabled={disabled}
+        <TextField select size="small" sx={{ width: 180 }} value={a.responseValue || ''} disabled={disabled || responseSubmitted}
           onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })}>
           <MenuItem value="">Select…</MenuItem>
           <MenuItem value="Yes">Yes</MenuItem>
@@ -123,7 +125,7 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
     }
     if (r.responseType === 'YES_NO_PARTIAL') {
       return (
-        <TextField select size="small" sx={{ width: 180 }} value={a.responseValue || ''} disabled={disabled}
+        <TextField select size="small" sx={{ width: 180 }} value={a.responseValue || ''} disabled={disabled || responseSubmitted}
           onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })}>
           <MenuItem value="">Select…</MenuItem>
           <MenuItem value="Yes">Yes</MenuItem>
@@ -134,10 +136,10 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
     }
     if (r.responseType === 'DATE') {
       return <TextField type="date" size="small" sx={{ width: 200 }} InputLabelProps={{ shrink: true }}
-        value={a.responseValue || ''} disabled={disabled} onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })} />;
+        value={a.responseValue || ''} disabled={disabled || responseSubmitted} onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })} />;
     }
     return <TextField size="small" fullWidth type={r.responseType === 'NUMERIC' ? 'number' : 'text'}
-      value={a.responseValue || ''} disabled={disabled} onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })} />;
+      value={a.responseValue || ''} disabled={disabled || responseSubmitted} onChange={(e) => setAnswer(r.questionId, { responseValue: e.target.value })} />;
   };
 
   return (
@@ -161,7 +163,7 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                     {r.section && <Chip size="small" label={r.section} variant="outlined" />}
                     {r.isMandatory && <Chip size="small" color="default" label="Mandatory" />}
-                    {r.evidenceRequired && <Chip size="small" color="warning" label="Evidence" />}
+                    {(r.evidenceRequired || inst.settingsSnapshot?.evidenceRequired) && <Chip size="small" color="warning" label="Evidence" />}
                   </Box>
                   <Typography variant="body2" sx={{ mb: 0.75 }}>{r.questionText}</Typography>
                   {(reviewingResponses || finalReview) ? (
@@ -176,6 +178,7 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
                       </Box>}
                       {r.obligationId && <Chip size="small" label={`Obligation #${r.obligationId}`} />}
                       {r.controlId && <Chip size="small" label={`Control #${r.controlId}`} />}
+                      {(r.controlId || r.obligationId) && <LinkedControlContext controlId={r.controlId} obligationId={r.obligationId} />}
                       <EvidenceFileList sourceType="assessment_response" sourceId={r.responseId} />
                       {editable && <EvidenceUpload sourceType="assessment_response" sourceId={r.responseId} />}
                       {reviewingResponses && (
@@ -204,12 +207,12 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
                     <TextField size="small" placeholder="Comment / explanation" sx={{ flex: '1 1 260px' }}
                       value={a.comment || ''} disabled={!editable} onChange={(e) => setAnswer(r.questionId, { comment: e.target.value })} />
                   </Box>
-                  <FormControlLabel sx={{ mt: 0.5 }} disabled={!editable}
+                  {inst.settingsSnapshot?.notApplicableAllowed !== false && <FormControlLabel sx={{ mt: 0.5 }} disabled={!editable || responseSubmitted}
                     control={<Checkbox size="small" checked={!!a.notApplicable} onChange={(e) => setAnswer(r.questionId, { notApplicable: e.target.checked })} />}
-                    label="Not applicable" />
+                    label="Not applicable" />}
                   {a.notApplicable && (
                     <TextField size="small" fullWidth placeholder="Justification (required)" value={a.naJustification || ''}
-                      disabled={!editable} onChange={(e) => setAnswer(r.questionId, { naJustification: e.target.value })} />
+                      disabled={!editable || responseSubmitted} onChange={(e) => setAnswer(r.questionId, { naJustification: e.target.value })} />
                   )}
                   <EvidenceFileList sourceType="assessment_response" sourceId={r.responseId} />
                   {editable && <EvidenceUpload sourceType="assessment_response" sourceId={r.responseId} onUploaded={detailQuery.refetch} />}
@@ -312,6 +315,21 @@ function EvidenceUpload({ sourceType, sourceId, onUploaded }) {
       <Button component="label" size="small" variant="outlined">{file?.name || 'Choose file'}<input hidden type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} /></Button>
       <Button size="small" disabled={!name.trim() || !file || upload.isPending} onClick={() => upload.mutate()}>{upload.isPending ? 'Uploading…' : 'Upload evidence'}</Button>
       {error && <Typography variant="caption" color="error.main">{error}</Typography>}
+    </Stack>
+  );
+}
+
+function LinkedControlContext({ controlId, obligationId }) {
+  const controlQuery = useQuery({
+    queryKey: ['assessments', 'control-context', String(controlId)],
+    queryFn: () => api.controls.detail(controlId),
+    enabled: !!controlId,
+  });
+  const control = controlQuery.data;
+  return (
+    <Stack spacing={0.25}>
+      {control?.name && <Typography variant="caption" color="text.secondary">Control: {control.name} · Status: {control.status || '—'} · Latest accepted test: {control.lastTestResult || 'Not tested'}{control.lastTestDate ? ` (${control.lastTestDate})` : ''}</Typography>}
+      {obligationId && <Typography variant="caption" color="text.secondary">Related obligation #{obligationId}</Typography>}
     </Stack>
   );
 }

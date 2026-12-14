@@ -12,6 +12,8 @@ public class AssessmentStatsDto {
     private long templateCount;
     private long draftTemplates;
     private long approvedTemplates;
+    private long adoptedTemplates;
+    private long availableTemplates;
     private long pendingApproval;
     private long campaignCount;
     private long activeCampaigns;

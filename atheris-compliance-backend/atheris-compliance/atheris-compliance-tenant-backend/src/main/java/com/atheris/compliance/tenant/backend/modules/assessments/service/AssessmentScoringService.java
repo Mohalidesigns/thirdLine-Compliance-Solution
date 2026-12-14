@@ -32,7 +32,7 @@ public class AssessmentScoringService {
             int weight = r.getIsMandatory() == null || r.getIsMandatory() ? 1 : 0;
             if (weight == 0) weight = 1;
             boolean answered = r.getResponseValue() != null && !r.getResponseValue().isBlank();
-            Integer score = scoreOf(r.getResponseType(), r.getResponseValue());
+            Integer score = scoreOfValue(r.getResponseType(), r.getResponseValue());
             if (!answered) {
                 if (Boolean.TRUE.equals(r.getIsMandatory())) anyMandatoryFail = true;
                 weightTotal += weight;
@@ -67,7 +67,7 @@ public class AssessmentScoringService {
         return new Result(score, status);
     }
 
-    private static Integer scoreOf(String responseType, String value) {
+    public static Integer scoreOfValue(String responseType, String value) {
         if (value == null || value.isBlank()) return null;
         String v = value.trim();
         return switch (responseType == null ? "" : responseType) {
