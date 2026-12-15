@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS assessment_templates (
     framework        VARCHAR(200),
     description      TEXT,
     version          INTEGER DEFAULT 1,
-    source           VARCHAR(40) NOT NULL DEFAULT 'MANUAL',
+    approved_version INTEGER,
     owner_user_id    INT,
     owner_name       VARCHAR(255),
     scoring          JSONB,

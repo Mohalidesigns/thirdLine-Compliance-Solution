@@ -981,7 +981,6 @@ export const api = {
     templateQuestionnaire: (id, opts = {}) => request(`/assessment-templates/${id}/questionnaire`, { signal: opts.signal }),
     createTemplate: (data) => request('/assessment-templates', { method: 'POST', body: JSON.stringify(data) }),
     updateTemplate: (id, data) => request(`/assessment-templates/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
-    copyTemplate: (id) => request(`/assessment-templates/${id}/copy`, { method: 'POST' }),
     deleteTemplate: (id) => request(`/assessment-templates/${id}`, { method: 'DELETE' }),
 
     adoptions: (params = {}, opts = {}) => {

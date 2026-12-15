@@ -54,7 +54,8 @@ export default function TemplatesTab({ writable }) {
   const allRows = listQuery.data?.content || [];
   const total = listQuery.data?.totalElements || 0;
   const rows = stateFilter === 'All' ? allRows
-    : allRows.filter((r) => (stateFilter === 'Active' ? r.adopted : !r.adopted));
+    : allRows.filter((r) => (stateFilter === 'Active' ? (r.adopted && !r.pendingApproval)
+      : stateFilter === 'Pending' ? (r.adopted && r.pendingApproval) : !r.adopted));
 
   const remove = useMutation({
     mutationFn: (id) => api.assessments.deleteTemplate(id),
@@ -92,16 +93,16 @@ export default function TemplatesTab({ writable }) {
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c, label: c })), [categories]);
 
   const stats = useMemo(() => {
-    const active = rows.filter((r) => r.adopted).length;
+    const active = rows.filter((r) => r.adopted && !r.pendingApproval).length;
     const available = rows.filter((r) => !r.adopted).length;
-    const pending = myAdoptions.filter((a) => a.status === 'PENDING_CCO_APPROVAL').length;
+    const pending = rows.filter((r) => r.adopted && r.pendingApproval).length;
     return [
       { key: 'total', label: 'Templates', value: total, tone: 'purple', icon: <ClipboardDocumentListIcon size={16} /> },
       { key: 'available', label: 'Available', value: available, tone: 'blue', icon: <PencilSquareIcon size={16} /> },
       { key: 'pending', label: 'Pending approval', value: pending, tone: 'orange', icon: <InboxArrowDownIcon size={16} /> },
       { key: 'active', label: 'Active templates', value: active, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
     ];
-  }, [rows, total, myAdoptions]);
+  }, [rows, total]);
 
   const columns = [
     {
@@ -109,16 +110,19 @@ export default function TemplatesTab({ writable }) {
       render: (r) => (
         <Box>
           <Box component="span">{r.name}</Box>
-          {r.adopted && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
+          {r.adopted && !r.pendingApproval && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
+          {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Pending approval" sx={{ ml: 1 }} />}
         </Box>
       ),
     },
     { id: 'category', label: 'Category', render: (r) => r.category || '—' },
     { id: 'framework', label: 'Framework', render: (r) => r.framework || '—' },
     { id: 'questionCount', label: 'Questions', render: (r) => r.questionCount ?? 0 },
-    { id: 'status', label: 'Status', render: (r) => (r.adopted
+    { id: 'status', label: 'Status', render: (r) => (r.adopted && !r.pendingApproval
       ? <StateBadge value="ACTIVE" label="Active" tone="green" />
-      : <StateBadge value="AVAILABLE" label="Available" tone="blue" />) },
+      : r.adopted && r.pendingApproval
+        ? <StateBadge value="PENDING" label="Pending approval" tone="orange" />
+        : <StateBadge value="AVAILABLE" label="Available" tone="blue" />) },
   ];
 
   return (
@@ -159,22 +163,23 @@ export default function TemplatesTab({ writable }) {
           onRowClick={(r) => navigate(`/assessments/templates/${r.templateId}`)}
           emptyMessage="No templates match the filters."
           actions={(r) => {
-            const pending = myAdoptions.some((a) => a.templateId === r.templateId && a.status === 'PENDING_CCO_APPROVAL');
+            const pendingAdoption = myAdoptions.some((a) => a.templateId === r.templateId && a.status === 'PENDING_CCO_APPROVAL');
             const latestForTemplate = myAdoptions.filter((a) => a.templateId === r.templateId
               && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status)).slice(0, 1);
             return (
             <>
-              {canManageTemplates && !r.adopted && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
+              {canManageTemplates && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
               {canManageTemplates && !r.adopted && (
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
               {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
-                <Button size="small" disabled={pending} onClick={() => { setAdopting(r); setAdoptionPurpose(''); setAdoptionError(''); }}>{pending ? 'Awaiting CCO' : 'Adopt'}</Button>}
-              {latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Button size="small" disabled={pendingAdoption} onClick={() => { setAdopting(r); setAdoptionPurpose(''); setAdoptionError(''); }}>{pendingAdoption ? 'Awaiting CCO' : 'Adopt'}</Button>}
+              {!r.adopted && latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   {a.status !== 'PENDING_CCO_APPROVAL' && <Chip size="small" label={a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />}
                   {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
                   {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => { setAdopting(r); setAdoptionPurpose(a.purpose || ''); setAdoptionError(''); }}>Resubmit</Button>}
                 </Box>)}
+              {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Awaiting CCO" />}
             </>
             );
           }}
@@ -193,7 +198,7 @@ export default function TemplatesTab({ writable }) {
 
       {adopting && (
         <TemplateAdoptionDialog
-          key={`${adopting.templateId}-${adopting.version}`}
+          key={`${adopting.templateId}-${adoptionTemplateQuery.dataUpdatedAt || 0}`}
           template={adoptionTemplateQuery.data}
           loading={adoptionTemplateQuery.isPending}
           purpose={adoptionPurpose}
@@ -213,4 +218,5 @@ export default function TemplatesTab({ writable }) {
 const stateOptions = [
   { value: 'Available', label: 'Available' },
   { value: 'Active', label: 'Active' },
+  { value: 'Pending', label: 'Pending approval' },
 ];

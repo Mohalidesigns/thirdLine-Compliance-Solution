@@ -22,4 +22,5 @@ public interface AssessmentInstanceRepository extends JpaRepository<AssessmentIn
     List<AssessmentInstance> findByCampaignIdAndStatusIn(Long campaignId, List<String> statuses);
     long countByCampaignIdAndSubmittedAtAfter(Long campaignId, Instant after);
     long countByCampaignIdAndStatusIn(Long campaignId, List<String> statuses);
+    long countByTemplateIdAndStatusNot(Long templateId, String status);
 }

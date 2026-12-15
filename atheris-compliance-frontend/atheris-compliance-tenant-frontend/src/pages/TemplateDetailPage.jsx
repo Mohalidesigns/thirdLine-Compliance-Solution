@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Box, Button, Chip, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, Chip, CircularProgress, Typography, Alert } from '@mui/material';
 import {
   DetailHeader, DataCard, SectionTable, ArrowLeftIcon, PencilSquareIcon,
 } from 'shared';
@@ -63,18 +63,24 @@ export default function TemplateDetailPage() {
         title={t.name}
         subtitle={`${t.category || 'Uncategorised'} · ${t.framework || 'No framework'}`}
         onBack={() => navigate('/assessments?tab=templates')}
-        status={t.adopted ? 'Active' : 'Available'}
-        statusTone={t.adopted ? 'green' : 'blue'}
+        status={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active') : 'Available'}
+        statusTone={t.adopted ? (t.pendingApproval ? 'orange' : 'green') : 'blue'}
         meta={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip size="small" variant="outlined" label={`v${t.version ?? 1}`} />
             <Chip size="small" variant="outlined" label={`${rows.length} questions`} />
           </Box>
         }
-        right={canEditTemplate && !t.adopted ? (
+        right={canEditTemplate ? (
           <Button variant="contained" startIcon={<PencilSquareIcon size={16} />} onClick={() => setEditing(true)}>Edit template</Button>
         ) : null}
       />
+
+      {t.adopted && t.pendingApproval && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          This template has changes awaiting CCO re-approval and cannot be used for new campaigns until approved.
+        </Alert>
+      )}
 
       <DataCard title="Template details">
         <Box sx={{ p: 2 }}>
@@ -82,9 +88,12 @@ export default function TemplateDetailPage() {
             <Field label="Category" value={t.category} />
             <Field label="Framework" value={t.framework} />
             <Field label="Version" value={t.version} />
+            <Field label="Approval" value={t.adopted
+              ? (t.pendingApproval ? `Pending re-approval (last approved v${t.approvedVersion ?? '—'})` : `Approved v${t.approvedVersion ?? t.version}`)
+              : 'Not adopted'} />
             <Field label="Questions" value={rows.length} />
             <Field label="Owner" value={t.ownerName} />
-            <Field label="Status" value={t.adopted ? 'Active (adopted)' : 'Available'} />
+            <Field label="Status" value={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active (adopted)') : 'Available'} />
           </FieldGrid>
           {t.description && (
             <Box sx={{ mt: 2 }}>

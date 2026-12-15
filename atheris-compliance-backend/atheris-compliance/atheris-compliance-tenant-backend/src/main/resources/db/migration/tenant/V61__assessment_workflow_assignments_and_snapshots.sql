@@ -1,7 +1,6 @@
 ALTER TABLE assessment_campaigns ADD COLUMN created_by_name TEXT;
 ALTER TABLE assessment_adoption_requests ADD COLUMN submitted_questions JSONB;
 ALTER TABLE assessment_adoption_requests ADD COLUMN submitted_scoring JSONB;
-ALTER TABLE assessment_instances ADD COLUMN attestor_user_id INT;
 ALTER TABLE assessment_instances ADD COLUMN scoring_snapshot JSONB;
 ALTER TABLE assessment_instances ADD COLUMN settings_snapshot JSONB;
 ALTER TABLE assessment_responses ADD COLUMN question_text_snapshot TEXT;

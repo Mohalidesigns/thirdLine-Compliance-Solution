@@ -9,6 +9,7 @@ import com.atheris.compliance.tenant.backend.modules.assessments.entity.Assessme
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateQuestion;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAdoptionRequestRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentCampaignRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
@@ -50,6 +51,7 @@ public class AssessmentCampaignService {
 
     private final AssessmentCampaignRepository repo;
     private final AssessmentTemplateRepository templates;
+    private final AssessmentAdoptionRequestRepository adoptionRequests;
     private final AssessmentTemplateQuestionRepository templateQuestions;
     private final AssessmentInstanceRepository instances;
     private final AssessmentResponseRepository responses;
@@ -95,6 +97,9 @@ public class AssessmentCampaignService {
             .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
         if (!Boolean.TRUE.equals(t.getAdopted())) {
             throw ApiException.badRequest("template_not_adopted", "Template must be adopted before campaign creation");
+        }
+        if (hasPendingApproval(t.getTemplateId())) {
+            throw ApiException.conflict("template_pending_approval", "This template is awaiting CCO approval for its latest changes");
         }
         AssessmentCampaign saved = repo.save(AssessmentCampaign.builder()
             .reference(null)
@@ -163,6 +168,12 @@ public class AssessmentCampaignService {
         if (req.getTemplateId() != null && !req.getTemplateId().equals(c.getTemplateId())) {
             AssessmentTemplate t = templates.findById(req.getTemplateId())
                 .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
+            if (!Boolean.TRUE.equals(t.getAdopted())) {
+                throw ApiException.badRequest("template_not_adopted", "Template must be adopted before campaign creation");
+            }
+            if (hasPendingApproval(t.getTemplateId())) {
+                throw ApiException.conflict("template_pending_approval", "This template is awaiting CCO approval for its latest changes");
+            }
             c.setTemplateId(t.getTemplateId());
             c.setTemplateVersion(t.getVersion());
         }
@@ -346,6 +357,10 @@ public class AssessmentCampaignService {
 
     private String instanceRef(AssessmentCampaign c, int seq) {
         return "AI-%d-%03d".formatted(c.getCampaignId(), seq);
+    }
+
+    private boolean hasPendingApproval(Long templateId) {
+        return !adoptionRequests.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL").isEmpty();
     }
 
     private boolean materialChange(AssessmentCampaign c, AssessmentCampaignRequest req) {

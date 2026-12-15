@@ -1,7 +1,6 @@
 ALTER TABLE assessment_instances ADD COLUMN IF NOT EXISTS reviewed_by_name TEXT;
 ALTER TABLE assessment_templates ADD COLUMN IF NOT EXISTS adopted BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE assessment_adoption_requests ADD COLUMN IF NOT EXISTS submitted_adopted_template_id BIGINT REFERENCES assessment_templates(template_id);
-UPDATE assessment_templates SET adopted = TRUE WHERE source = 'ADOPTED';
 ALTER TABLE assessment_responses ADD COLUMN IF NOT EXISTS gap_converted BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE assessment_responses ADD COLUMN IF NOT EXISTS finding_id BIGINT;
 CREATE TABLE IF NOT EXISTS assessment_attestations (

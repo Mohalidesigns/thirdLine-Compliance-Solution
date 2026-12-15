@@ -92,6 +92,7 @@ export default function ApprovalsTab() {
           mode={mode}
           reviewer={reviewer}
           busy={busy}
+          templateDetail={templateDetailQuery.data}
           onClose={() => setEntity(null)}
           onDecide={(decision, notes) => {
             if (mode === 'adoption') decideAdoption.mutate({ id: entity.id, decision, notes });
@@ -109,7 +110,7 @@ export default function ApprovalsTab() {
   );
 }
 
-function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onViewTemplate }) {
+function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onViewTemplate, templateDetail }) {
   const [notes, setNotes] = useState('');
   const raw = entity.raw || {};
   return (
@@ -129,7 +130,7 @@ function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onVie
               <Typography variant="body2" color="text.secondary">Requested by: {raw.requestedByName || '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Purpose: {raw.purpose || '—'}</Typography>
               <Typography variant="subtitle2" sx={{ mt: 1 }}>Submitted configuration</Typography>
-              {(templateDetailQuery.data?.questions || []).map((q) => <Typography key={q.questionId} variant="body2">
+              {(templateDetail?.questions || []).map((q) => <Typography key={q.questionId} variant="body2">
                 {raw.configuration?.questionIds?.includes(q.questionId) ? '✓' : '–'} {q.section || 'General'} · {q.text}
               </Typography>)}
               {raw.decisionNotes && <Alert severity="info">Previous CCO feedback: {raw.decisionNotes}</Alert>}

@@ -7,13 +7,15 @@ import com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQue
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateQuestion;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAdoptionRequestRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import jakarta.persistence.criteria.Predicate;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -31,14 +33,34 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
-@RequiredArgsConstructor
 public class AssessmentTemplateService {
 
     private final AssessmentTemplateRepository repo;
     private final AssessmentTemplateQuestionRepository templateQuestions;
     private final AssessmentQuestionRepository questions;
+    private final AssessmentInstanceRepository instances;
+    private final AssessmentAdoptionRequestRepository adoptionRequests;
     private final AssessmentQuestionThemeService themes;
+    private final AssessmentAdoptionService adoptionService;
     private final AuditService audit;
+
+    public AssessmentTemplateService(AssessmentTemplateRepository repo,
+                                     AssessmentTemplateQuestionRepository templateQuestions,
+                                     AssessmentQuestionRepository questions,
+                                     AssessmentInstanceRepository instances,
+                                     AssessmentAdoptionRequestRepository adoptionRequests,
+                                     AssessmentQuestionThemeService themes,
+                                     @Lazy AssessmentAdoptionService adoptionService,
+                                     AuditService audit) {
+        this.repo = repo;
+        this.templateQuestions = templateQuestions;
+        this.questions = questions;
+        this.instances = instances;
+        this.adoptionRequests = adoptionRequests;
+        this.themes = themes;
+        this.adoptionService = adoptionService;
+        this.audit = audit;
+    }
 
     @Transactional(readOnly = true)
     public Page<AssessmentTemplateDto> search(String q, String category, String status, int page, int size) {
@@ -53,7 +75,8 @@ public class AssessmentTemplateService {
         };
         Page<AssessmentTemplate> rows = repo.findAll(spec,
             PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200), Sort.by(Sort.Direction.DESC, "templateId")));
-        return rows.map(this::toSummary);
+        Set<Long> pending = openPendingTemplateIds();
+        return rows.map(t -> toSummary(t, pending.contains(t.getTemplateId())));
     }
 
     @Transactional(readOnly = true)
@@ -65,8 +88,9 @@ public class AssessmentTemplateService {
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             return cb.and(ps.toArray(new Predicate[0]));
         };
+        Set<Long> pending = openPendingTemplateIds();
         return repo.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
-            Sort.by(Sort.Direction.ASC, "name"))).map(this::toSummary);
+            Sort.by(Sort.Direction.ASC, "name"))).map(t -> toSummary(t, pending.contains(t.getTemplateId())));
     }
 
     @Transactional(readOnly = true)
@@ -78,15 +102,16 @@ public class AssessmentTemplateService {
             if (category != null && !category.isBlank()) ps.add(cb.equal(root.get("category"), category));
             return cb.and(ps.toArray(new Predicate[0]));
         };
+        Set<Long> pending = openPendingTemplateIds();
         return repo.findAll(spec, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
-            Sort.by(Sort.Direction.DESC, "templateId"))).map(this::toSummary);
+            Sort.by(Sort.Direction.DESC, "templateId"))).map(t -> toSummary(t, pending.contains(t.getTemplateId())));
     }
 
     @Transactional(readOnly = true)
     public AssessmentTemplateDto get(Long id) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
-        return toDetail(t);
+        return toDetail(t, hasOpenPending(id));
     }
 
     @Transactional
@@ -102,41 +127,19 @@ public class AssessmentTemplateService {
             .ownerUserId(req.getOwnerUserId())
             .ownerName(req.getOwnerName())
             .scoring(req.getScoring() == null ? defaultScoring() : req.getScoring())
-            .source("MANUAL")
             .createdByUserId(userId)
             .build();
         AssessmentTemplate saved = repo.save(t);
         replaceQuestions(saved.getTemplateId(), req.getQuestions());
         audit.logCurrentUser("assessment_template_created", "assessment_template", saved.getTemplateId(),
             Map.of("name", name));
-        return toDetail(saved);
-    }
-
-    @Transactional
-    public AssessmentTemplateDto createAdoptionVersion(Long sourceId, List<TemplateQuestionRequest> selectedQuestions,
-                                                       Map<String, Object> scoring, Integer userId) {
-        AssessmentTemplate source = repo.findById(sourceId)
-            .orElseThrow(() -> ApiException.notFound("Template not found: " + sourceId));
-        AssessmentTemplate version = AssessmentTemplate.builder()
-            .code(null).name(source.getName()).category(source.getCategory()).framework(source.getFramework())
-            .description(source.getDescription()).version(source.getVersion()).source("MANUAL").adopted(false)
-            .ownerUserId(userId).ownerName(source.getOwnerName())
-            .scoring(scoring == null ? source.getScoring() : scoring).createdByUserId(userId).build();
-        AssessmentTemplate saved = repo.save(version);
-        replaceQuestions(saved.getTemplateId(), selectedQuestions == null ? templateQuestions.findByTemplateIdOrderByOrdinalAsc(sourceId)
-            .stream().map(q -> TemplateQuestionRequest.builder().questionId(q.getQuestionId()).section(q.getSection())
-                .ordinal(q.getOrdinal()).weightOverride(q.getWeightOverride()).mandatoryOverride(q.getMandatoryOverride())
-                .evidenceOverride(q.getEvidenceOverride()).build()).toList() : selectedQuestions);
-        return toDetail(saved);
+        return toDetail(saved, false);
     }
 
     @Transactional
     public AssessmentTemplateDto update(Long id, AssessmentTemplateRequest req) {
         AssessmentTemplate t = repo.findById(id)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
-        if (Boolean.TRUE.equals(t.getAdopted())) {
-            throw ApiException.conflict("template_active", "An active adopted template is immutable. Copy it to create a new version.");
-        }
         if (req.getName() != null && !req.getName().trim().isBlank()) t.setName(req.getName().trim());
         if (req.getCode() != null) t.setCode(trim(req.getCode()));
         if (req.getCategory() != null) t.setCategory(req.getCategory());
@@ -146,10 +149,17 @@ public class AssessmentTemplateService {
         if (req.getOwnerName() != null) t.setOwnerName(req.getOwnerName());
         if (req.getScoring() != null) t.setScoring(req.getScoring());
         if (req.getQuestions() != null) replaceQuestions(id, req.getQuestions());
+        boolean adopted = Boolean.TRUE.equals(t.getAdopted());
+        if (adopted && instances.countByTemplateIdAndStatusNot(id, "REJECTED") > 0) {
+            t.setVersion((t.getVersion() == null ? 1 : t.getVersion()) + 1);
+        }
         AssessmentTemplate saved = repo.save(t);
+        if (adopted) {
+            adoptionService.upsertPendingApproval(id, req.getScoring());
+        }
         audit.logCurrentUser("assessment_template_updated", "assessment_template", id,
-            Map.of("name", saved.getName() == null ? "" : saved.getName()));
-        return toDetail(saved);
+            Map.of("name", saved.getName() == null ? "" : saved.getName(), "adopted", adopted));
+        return toDetail(saved, hasOpenPending(id));
     }
 
     @Transactional
@@ -162,41 +172,6 @@ public class AssessmentTemplateService {
         templateQuestions.deleteByTemplateId(id);
         repo.delete(t);
         audit.logCurrentUser("assessment_template_deleted", "assessment_template", id, Map.of());
-    }
-
-    @Transactional
-    public AssessmentTemplateDto copy(Long id, Integer userId) {
-        AssessmentTemplate src = repo.findById(id)
-            .orElseThrow(() -> ApiException.notFound("Template not found: " + id));
-        AssessmentTemplate copy = AssessmentTemplate.builder()
-            .code(null)
-            .name(src.getName() + " (copy)")
-            .category(src.getCategory())
-            .framework(src.getFramework())
-            .description(src.getDescription())
-            .scoring(src.getScoring() == null ? defaultScoring() : src.getScoring())
-            .source("MANUAL")
-            .adopted(false)
-            .createdByUserId(userId)
-            .build();
-        AssessmentTemplate saved = repo.save(copy);
-        List<AssessmentTemplateQuestion> srcQs = templateQuestions.findByTemplateIdOrderByOrdinalAsc(id);
-        List<AssessmentTemplateQuestion> cloned = new ArrayList<>();
-        for (AssessmentTemplateQuestion q : srcQs) {
-            cloned.add(AssessmentTemplateQuestion.builder()
-                .templateId(saved.getTemplateId())
-                .questionId(q.getQuestionId())
-                .section(q.getSection())
-                .ordinal(q.getOrdinal())
-                .weightOverride(q.getWeightOverride())
-                .mandatoryOverride(q.getMandatoryOverride())
-                .evidenceOverride(q.getEvidenceOverride())
-                .build());
-        }
-        templateQuestions.saveAll(cloned);
-        audit.logCurrentUser("assessment_template_copied", "assessment_template", saved.getTemplateId(),
-            Map.of("from", id));
-        return toDetail(saved);
     }
 
     @Transactional(readOnly = true)
@@ -213,6 +188,11 @@ public class AssessmentTemplateService {
             if (t.getCategory() != null && !t.getCategory().isBlank()) seen.put(t.getCategory(), true);
         }
         return new ArrayList<>(seen.keySet());
+    }
+
+    @Transactional
+    public void applyQuestionSelection(Long templateId, List<TemplateQuestionRequest> reqs) {
+        replaceQuestions(templateId, reqs);
     }
 
     private void replaceQuestions(Long templateId, List<TemplateQuestionRequest> reqs) {
@@ -237,12 +217,21 @@ public class AssessmentTemplateService {
         templateQuestions.saveAll(rows);
     }
 
-    private AssessmentTemplateDto toSummary(AssessmentTemplate t) {
-        return base(t).questionCount(templateQuestions.countByTemplateId(t.getTemplateId())).build();
+    private AssessmentTemplateDto toSummary(AssessmentTemplate t, boolean pending) {
+        return base(t, pending).questionCount(templateQuestions.countByTemplateId(t.getTemplateId())).build();
     }
 
-    private AssessmentTemplateDto toDetail(AssessmentTemplate t) {
-        return base(t).questionCount((long) questionsOf(t).size()).questions(questionsOf(t)).build();
+    private AssessmentTemplateDto toDetail(AssessmentTemplate t, boolean pending) {
+        return base(t, pending).questionCount((long) questionsOf(t).size()).questions(questionsOf(t)).build();
+    }
+
+    private Set<Long> openPendingTemplateIds() {
+        return adoptionRequests.findByStatusOrderByCreatedAtDesc("PENDING_CCO_APPROVAL").stream()
+            .map(a -> a.getTemplateId()).collect(java.util.stream.Collectors.toSet());
+    }
+
+    private boolean hasOpenPending(Long templateId) {
+        return !adoptionRequests.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL").isEmpty();
     }
 
     private List<TemplateQuestionDto> questionsOf(AssessmentTemplate t) {
@@ -274,7 +263,8 @@ public class AssessmentTemplateService {
         return out;
     }
 
-    private static AssessmentTemplateDto.AssessmentTemplateDtoBuilder base(AssessmentTemplate t) {
+    private static AssessmentTemplateDto.AssessmentTemplateDtoBuilder base(AssessmentTemplate t, boolean pending) {
+        boolean adopted = Boolean.TRUE.equals(t.getAdopted());
         return AssessmentTemplateDto.builder()
             .templateId(t.getTemplateId())
             .code(t.getCode())
@@ -283,7 +273,8 @@ public class AssessmentTemplateService {
             .framework(t.getFramework())
             .description(t.getDescription())
             .version(t.getVersion())
-            .source(t.getSource())
+            .approvedVersion(t.getApprovedVersion())
+            .pendingApproval(adopted && pending)
             .adopted(t.getAdopted())
             .ownerUserId(t.getOwnerUserId())
             .ownerName(t.getOwnerName())

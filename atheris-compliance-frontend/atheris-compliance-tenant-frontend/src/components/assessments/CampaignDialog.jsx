@@ -31,6 +31,10 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const [error, setError] = useState('');
 
+  const orgQuery = useQuery({
+    queryKey: ['org', 'tree'],
+    queryFn: ({ signal }) => api.org.tree({ signal }),
+  });
   const usersQuery = useQuery({
     queryKey: ['assessments', 'respondent-users', String(form.departmentId || ''), String(form.teamId || '')],
     queryFn: async ({ signal }) => {
@@ -44,11 +48,7 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
     },
     enabled: !!orgQuery.data,
   });
-  const orgQuery = useQuery({
-    queryKey: ['org', 'tree'],
-    queryFn: ({ signal }) => api.org.tree({ signal }),
-  });
-  const adopted = activeTemplates;
+  const adopted = activeTemplates.filter((t) => t.adopted && !t.pendingApproval);
   const departments = orgQuery.data?.departments || [];
   const selectedDepartment = departments.find((n) => String(n.department.departmentId) === form.departmentId);
   const teams = selectedDepartment?.teams || [];

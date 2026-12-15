@@ -150,27 +150,27 @@ INSERT INTO assessment_questions (question_id, code, text, theme_id, response_ty
 
 SELECT setval('assessment_questions_question_id_seq', 124, true);
 
-INSERT INTO assessment_templates (template_id, code, name, category, framework, description, source) VALUES
-    (1, 'CAS-GOV', 'Corporate Governance', 'Corporate Governance', 'CAS', 'Corporate Governance compliance assessment.', 'BUNDLED'),
-    (2, 'CAS-REG', 'Regulatory Obligations Management', 'Regulatory Obligations Management', 'CAS', 'Regulatory Obligations Management compliance assessment.', 'BUNDLED'),
-    (3, 'CAS-POL', 'Policies and Procedures', 'Policies and Procedures', 'CAS', 'Policies and Procedures compliance assessment.', 'BUNDLED'),
-    (4, 'CAS-RSK', 'Compliance Risk Management', 'Compliance Risk Management', 'CAS', 'Compliance Risk Management compliance assessment.', 'BUNDLED'),
-    (5, 'CAS-IAM', 'Identity and Access Management', 'Identity and Access Management', 'CAS', 'Identity and Access Management compliance assessment.', 'BUNDLED'),
-    (6, 'CAS-CTL', 'Internal Controls', 'Internal Controls', 'CAS', 'Internal Controls compliance assessment.', 'BUNDLED'),
-    (7, 'CAS-BCP', 'Business Continuity Management', 'Business Continuity Management', 'CAS', 'Business Continuity Management compliance assessment.', 'BUNDLED'),
-    (8, 'CAS-DR', 'Disaster Recovery Management', 'Disaster Recovery Management', 'CAS', 'Disaster Recovery Management compliance assessment.', 'BUNDLED'),
-    (9, 'CAS-IRM', 'Incident Response Management', 'Incident Response Management', 'CAS', 'Incident Response Management compliance assessment.', 'BUNDLED'),
-    (10, 'CAS-DPA', 'Data Protection and Privacy', 'Data Protection and Privacy', 'CAS', 'Data Protection and Privacy compliance assessment.', 'BUNDLED'),
-    (11, 'CAS-AML', 'AML/CFT and Financial Crime', 'AML/CFT and Financial Crime', 'CAS', 'AML/CFT and Financial Crime compliance assessment.', 'BUNDLED'),
-    (12, 'CAS-CYB', 'Cybersecurity Management', 'Cybersecurity Management', 'CAS', 'Cybersecurity Management compliance assessment.', 'BUNDLED'),
-    (13, 'CAS-VUL', 'Vulnerability and Patch Management', 'Vulnerability and Patch Management', 'CAS', 'Vulnerability and Patch Management compliance assessment.', 'BUNDLED'),
-    (14, 'CAS-AST', 'IT Asset Management', 'IT Asset Management', 'CAS', 'IT Asset Management compliance assessment.', 'BUNDLED'),
-    (15, 'CAS-CHG', 'Change and Release Management', 'Change and Release Management', 'CAS', 'Change and Release Management compliance assessment.', 'BUNDLED'),
-    (16, 'CAS-TPR', 'Third-Party Risk Management', 'Third-Party Risk Management', 'CAS', 'Third-Party Risk Management compliance assessment.', 'BUNDLED'),
-    (17, 'CAS-PHY', 'Physical Security', 'Physical Security', 'CAS', 'Physical Security compliance assessment.', 'BUNDLED'),
-    (18, 'CAS-HRG', 'Human Resources Security', 'Human Resources Security', 'CAS', 'Human Resources Security compliance assessment.', 'BUNDLED'),
-    (19, 'CAS-MON', 'Compliance Monitoring and Reporting', 'Compliance Monitoring and Reporting', 'CAS', 'Compliance Monitoring and Reporting compliance assessment.', 'BUNDLED'),
-    (20, 'CAS-REM', 'Issues and Remediation Management', 'Issues and Remediation Management', 'CAS', 'Issues and Remediation Management compliance assessment.', 'BUNDLED');
+INSERT INTO assessment_templates (template_id, code, name, category, framework, description) VALUES
+    (1, 'CAS-GOV', 'Corporate Governance', 'Corporate Governance', 'CAS', 'Corporate Governance compliance assessment.'),
+    (2, 'CAS-REG', 'Regulatory Obligations Management', 'Regulatory Obligations Management', 'CAS', 'Regulatory Obligations Management compliance assessment.'),
+    (3, 'CAS-POL', 'Policies and Procedures', 'Policies and Procedures', 'CAS', 'Policies and Procedures compliance assessment.'),
+    (4, 'CAS-RSK', 'Compliance Risk Management', 'Compliance Risk Management', 'CAS', 'Compliance Risk Management compliance assessment.'),
+    (5, 'CAS-IAM', 'Identity and Access Management', 'Identity and Access Management', 'CAS', 'Identity and Access Management compliance assessment.'),
+    (6, 'CAS-CTL', 'Internal Controls', 'Internal Controls', 'CAS', 'Internal Controls compliance assessment.'),
+    (7, 'CAS-BCP', 'Business Continuity Management', 'Business Continuity Management', 'CAS', 'Business Continuity Management compliance assessment.'),
+    (8, 'CAS-DR', 'Disaster Recovery Management', 'Disaster Recovery Management', 'CAS', 'Disaster Recovery Management compliance assessment.'),
+    (9, 'CAS-IRM', 'Incident Response Management', 'Incident Response Management', 'CAS', 'Incident Response Management compliance assessment.'),
+    (10, 'CAS-DPA', 'Data Protection and Privacy', 'Data Protection and Privacy', 'CAS', 'Data Protection and Privacy compliance assessment.'),
+    (11, 'CAS-AML', 'AML/CFT and Financial Crime', 'AML/CFT and Financial Crime', 'CAS', 'AML/CFT and Financial Crime compliance assessment.'),
+    (12, 'CAS-CYB', 'Cybersecurity Management', 'Cybersecurity Management', 'CAS', 'Cybersecurity Management compliance assessment.'),
+    (13, 'CAS-VUL', 'Vulnerability and Patch Management', 'Vulnerability and Patch Management', 'CAS', 'Vulnerability and Patch Management compliance assessment.'),
+    (14, 'CAS-AST', 'IT Asset Management', 'IT Asset Management', 'CAS', 'IT Asset Management compliance assessment.'),
+    (15, 'CAS-CHG', 'Change and Release Management', 'Change and Release Management', 'CAS', 'Change and Release Management compliance assessment.'),
+    (16, 'CAS-TPR', 'Third-Party Risk Management', 'Third-Party Risk Management', 'CAS', 'Third-Party Risk Management compliance assessment.'),
+    (17, 'CAS-PHY', 'Physical Security', 'Physical Security', 'CAS', 'Physical Security compliance assessment.'),
+    (18, 'CAS-HRG', 'Human Resources Security', 'Human Resources Security', 'CAS', 'Human Resources Security compliance assessment.'),
+    (19, 'CAS-MON', 'Compliance Monitoring and Reporting', 'Compliance Monitoring and Reporting', 'CAS', 'Compliance Monitoring and Reporting compliance assessment.'),
+    (20, 'CAS-REM', 'Issues and Remediation Management', 'Issues and Remediation Management', 'CAS', 'Issues and Remediation Management compliance assessment.');
 
 SELECT setval('assessment_templates_template_id_seq', 20, true);
 

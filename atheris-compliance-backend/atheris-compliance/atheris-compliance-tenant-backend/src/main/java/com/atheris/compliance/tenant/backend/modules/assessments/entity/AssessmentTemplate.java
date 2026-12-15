@@ -29,8 +29,7 @@ public class AssessmentTemplate {
     @Builder.Default
     private Integer version = 1;
 
-    @Builder.Default
-    private String source = "MANUAL";
+    private Integer approvedVersion;
 
     @Builder.Default
     private Boolean adopted = false;

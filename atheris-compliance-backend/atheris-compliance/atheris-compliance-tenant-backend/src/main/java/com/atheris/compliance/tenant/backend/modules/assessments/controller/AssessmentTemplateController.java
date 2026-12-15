@@ -79,12 +79,6 @@ public class AssessmentTemplateController {
         return ResponseEntity.ok(service.update(id, req));
     }
 
-    @PostMapping("/{id}/copy")
-    @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
-    public ResponseEntity<AssessmentTemplateDto> copy(@PathVariable Long id, @AuthenticationPrincipal User u) {
-        return ResponseEntity.ok(service.copy(id, u == null ? null : u.getUserId()));
-    }
-
     @DeleteMapping("/{id}")
     @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
     public ResponseEntity<Void> delete(@PathVariable Long id) {

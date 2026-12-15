@@ -11,7 +11,7 @@ import { responseTypeLabel } from './QuestionBankTab';
 export default function TemplateDialog({ template, writable, onClose, onSaved }) {
   const qc = useQueryClient();
   const editing = !!template.templateId;
-  const locked = !!template.adopted;
+  const adopted = !!template.adopted;
 
   const [meta, setMeta] = useState({
     name: template.name || '',
@@ -120,7 +120,7 @@ export default function TemplateDialog({ template, writable, onClose, onSaved })
       <DialogTitle>{editing ? 'Edit template' : 'New template'}</DialogTitle>
       <DialogContent dividers>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {locked && <Alert severity="warning" sx={{ mb: 2 }}>This template is approved and cannot be edited. Copy it to make changes.</Alert>}
+        {adopted && <Alert severity="info" sx={{ mb: 2 }}>Saving changes to this active template submits it for CCO re-approval and pauses new campaigns until approved.</Alert>}
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
         ) : (
@@ -157,7 +157,7 @@ export default function TemplateDialog({ template, writable, onClose, onSaved })
                 <Typography variant="body2" sx={{ flex: 1 }}>{q.text}</Typography>
                 <TextField size="small" label="Section" value={sections[questionId] || ''}
                   onChange={(e) => setSections((prev) => ({ ...prev, [questionId]: e.target.value }))} sx={{ width: 180 }} />
-                {!locked && <Button size="small" color="error" onClick={() => toggle(q)}>Remove</Button>}
+                <Button size="small" color="error" onClick={() => toggle(q)}>Remove</Button>
               </Box>;
             })}
 
@@ -178,7 +178,7 @@ export default function TemplateDialog({ template, writable, onClose, onSaved })
                   <Table size="small">
                     <TableHead><TableRow><TableCell padding="checkbox" /><TableCell>Question</TableCell><TableCell>Theme</TableCell><TableCell>Type</TableCell></TableRow></TableHead>
                     <TableBody>{filteredBank.map((q) => <TableRow key={q.questionId} hover>
-                      <TableCell padding="checkbox"><Checkbox size="small" checked={selected.has(q.questionId)} disabled={locked} onChange={() => toggle(q)} /></TableCell>
+                      <TableCell padding="checkbox"><Checkbox size="small" checked={selected.has(q.questionId)} onChange={() => toggle(q)} /></TableCell>
                       <TableCell>{q.text}</TableCell><TableCell>{q.themeName || '—'}</TableCell><TableCell>{responseTypeLabel(q.responseType)}</TableCell>
                     </TableRow>)}</TableBody>
                   </Table>
@@ -190,7 +190,7 @@ export default function TemplateDialog({ template, writable, onClose, onSaved })
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" disabled={!writable || locked || !meta.name.trim() || save.isPending}
+        <Button variant="contained" disabled={!writable || !meta.name.trim() || save.isPending}
           onClick={() => save.mutate()}>
           {save.isPending ? 'Saving…' : 'Save'}
         </Button>

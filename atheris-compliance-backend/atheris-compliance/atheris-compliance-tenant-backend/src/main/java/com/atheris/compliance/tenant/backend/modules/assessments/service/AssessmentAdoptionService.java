@@ -2,7 +2,6 @@ package com.atheris.compliance.tenant.backend.modules.assessments.service;
 
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AdoptionRequestDto;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AdoptionRequestRequest;
-import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentTemplateDto;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentAdoptionRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentApproval;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
@@ -61,28 +60,18 @@ public class AssessmentAdoptionService {
         if (req.getTemplateId() == null) throw ApiException.badRequest("template_required", "Select a template to adopt");
         AssessmentTemplate t = templates.findById(req.getTemplateId())
             .orElseThrow(() -> ApiException.notFound("Template not found: " + req.getTemplateId()));
-        if (Boolean.TRUE.equals(t.getAdopted())) {
-            throw ApiException.conflict("template_already_active", "This template is already active. Create a new template version to request a material change.");
+        if (Boolean.TRUE.equals(t.getAdopted()) && !pendingApproval(t)) {
+            throw ApiException.conflict("template_already_active", "This template is already active. Edit it to submit a material change for re-approval.");
         }
         boolean alreadyPending = repo.findByTemplateIdAndStatusOrderByCreatedAtDesc(t.getTemplateId(), "PENDING_CCO_APPROVAL")
             .stream().anyMatch(a -> u != null && u.getUserId().equals(a.getRequestedByUserId()));
-        if (alreadyPending) {
-            throw ApiException.conflict("approval_already_pending", "An adoption request for this template is already awaiting CCO approval");
-        }
-        AssessmentTemplate configured = t;
-        if (req.getQuestions() != null || req.getScoring() != null) {
-            AssessmentTemplateDto configuredDto = templateService.createAdoptionVersion(t.getTemplateId(), req.getQuestions(), req.getScoring(),
-                u == null ? null : u.getUserId());
-            configured = templates.findById(configuredDto.getTemplateId()).orElseThrow();
-        }
-        String cycleSource = t.getSource();
         AssessmentAdoptionRequest prior = repo.findByTemplateIdOrderByCreatedAtDesc(t.getTemplateId()).stream()
             .filter(a -> a.getRequestedByUserId() != null && u != null && a.getRequestedByUserId().equals(u.getUserId()))
             .filter(a -> "CHANGES_REQUESTED".equals(a.getStatus()) || "REJECTED".equals(a.getStatus()))
             .findFirst().orElse(null);
         if (prior != null) {
-            prior.setTemplateVersion(configured.getVersion());
-            prior.setSubmittedAdoptedTemplateId(configured.getTemplateId());
+            prior.setTemplateVersion(t.getVersion());
+            prior.setSubmittedAdoptedTemplateId(t.getTemplateId());
             prior.setSubmittedQuestions(req.getQuestions());
             prior.setSubmittedScoring(req.getScoring());
             prior.setPurpose(req.getPurpose());
@@ -103,10 +92,13 @@ public class AssessmentAdoptionService {
             notifyCco(resubmitted, t);
             return toDto(resubmitted);
         }
+        if (alreadyPending) {
+            throw ApiException.conflict("approval_already_pending", "An adoption request for this template is already awaiting CCO approval");
+        }
         AssessmentAdoptionRequest saved = repo.save(AssessmentAdoptionRequest.builder()
             .templateId(t.getTemplateId())
-            .templateVersion(configured.getVersion())
-            .submittedAdoptedTemplateId(configured.getTemplateId())
+            .templateVersion(t.getVersion())
+            .submittedAdoptedTemplateId(t.getTemplateId())
             .submittedQuestions(req.getQuestions())
             .submittedScoring(req.getScoring())
             .purpose(req.getPurpose())
@@ -114,12 +106,54 @@ public class AssessmentAdoptionService {
             .requestedByUserId(u == null ? null : u.getUserId())
             .requestedByName(u == null ? null : u.getFullName())
             .status("PENDING_CCO_APPROVAL")
-            .cycle(prior == null ? nextCycle(t.getTemplateId()) : prior.getCycle() + 1)
+            .cycle(nextCycle(t.getTemplateId()))
             .build());
         audit.logCurrentUser("assessment_adoption_submitted", "assessment_adoption", saved.getRequestId(),
-            Map.of("templateId", t.getTemplateId(), "templateName", t.getName() == null ? "" : t.getName(), "source", cycleSource == null ? "" : cycleSource));
+            Map.of("templateId", t.getTemplateId(), "templateName", t.getName() == null ? "" : t.getName()));
         notifyCco(saved, t);
         return toDto(saved);
+    }
+
+    @Transactional
+    public void upsertPendingApproval(Long templateId, Map<String, Object> scoring) {
+        AssessmentTemplate t = templates.findById(templateId)
+            .orElseThrow(() -> ApiException.notFound("Template not found: " + templateId));
+        AssessmentAdoptionRequest existing = repo.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL")
+            .stream().findFirst().orElse(null);
+        List<com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQuestionRequest> currentQuestions =
+            templateQuestions.findByTemplateIdOrderByOrdinalAsc(templateId).stream()
+                .map(q -> com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQuestionRequest.builder()
+                    .questionId(q.getQuestionId()).section(q.getSection()).ordinal(q.getOrdinal())
+                    .weightOverride(q.getWeightOverride()).mandatoryOverride(q.getMandatoryOverride())
+                    .evidenceOverride(q.getEvidenceOverride()).build())
+                .toList();
+        if (existing != null) {
+            existing.setTemplateVersion(t.getVersion());
+            existing.setSubmittedAdoptedTemplateId(templateId);
+            existing.setSubmittedQuestions(currentQuestions);
+            existing.setSubmittedScoring(scoring);
+            repo.save(existing);
+            audit.logCurrentUser("assessment_adoption_refreshed", "assessment_adoption", existing.getRequestId(),
+                Map.of("templateVersion", t.getVersion()));
+            return;
+        }
+        AssessmentAdoptionRequest saved = repo.save(AssessmentAdoptionRequest.builder()
+            .templateId(templateId)
+            .templateVersion(t.getVersion())
+            .submittedAdoptedTemplateId(templateId)
+            .submittedQuestions(currentQuestions)
+            .submittedScoring(scoring)
+            .purpose("Material change to an adopted template")
+            .status("PENDING_CCO_APPROVAL")
+            .cycle(nextCycle(templateId))
+            .build());
+        audit.logCurrentUser("assessment_adoption_submitted", "assessment_adoption", saved.getRequestId(),
+            Map.of("templateId", templateId, "templateVersion", t.getVersion()));
+        notifyCco(saved, t);
+    }
+
+    private boolean pendingApproval(AssessmentTemplate t) {
+        return t.getApprovedVersion() == null || !t.getApprovedVersion().equals(t.getVersion());
     }
 
     @Transactional
@@ -158,22 +192,22 @@ public class AssessmentAdoptionService {
         if (r.getAdoptedTemplateId() != null) {
             return toDto(r);
         }
-        Long sourceTemplateId = r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId();
-        AssessmentTemplateDto adopted = templateService.createAdoptionVersion(sourceTemplateId, r.getSubmittedQuestions(),
-            r.getSubmittedScoring(), u == null ? null : u.getUserId());
-        AssessmentTemplate fresh = templates.findById(adopted.getTemplateId()).orElseThrow();
-        fresh.setSource("ADOPTED");
-        fresh.setSource("ADOPTED");
-        fresh.setAdopted(true);
-        fresh.setVersion(r.getTemplateVersion() + 1);
-        templates.save(fresh);
-        r.setSubmittedAdoptedTemplateId(fresh.getTemplateId());
-        r.setAdoptedTemplateId(fresh.getTemplateId());
+        AssessmentTemplate t = templates.findById(r.getTemplateId())
+            .orElseThrow(() -> ApiException.notFound("Template not found: " + r.getTemplateId()));
+        if (r.getSubmittedQuestions() != null) {
+            templateService.applyQuestionSelection(t.getTemplateId(), r.getSubmittedQuestions());
+        }
+        if (r.getSubmittedScoring() != null) t.setScoring(r.getSubmittedScoring());
+        t.setAdopted(true);
+        t.setApprovedVersion(t.getVersion() == null ? 1 : t.getVersion());
+        templates.save(t);
+        r.setSubmittedAdoptedTemplateId(t.getTemplateId());
+        r.setAdoptedTemplateId(t.getTemplateId());
         repo.save(r);
-        recordApproval("TEMPLATE_ADOPTION", id, "ADOPTION_COMPLETED", fresh.getVersion(), "ADOPTED",
+        recordApproval("TEMPLATE_ADOPTION", id, "ADOPTION_COMPLETED", t.getVersion(), "ADOPTED",
             null, "APPROVED", "ADOPTED", u);
         audit.logCurrentUser("assessment_adoption_completed", "assessment_adoption", id,
-            Map.of("adoptedTemplateId", fresh.getTemplateId()));
+            Map.of("adoptedTemplateId", t.getTemplateId(), "version", t.getVersion()));
         return toDto(r);
     }
 
@@ -223,7 +257,7 @@ public class AssessmentAdoptionService {
             .templateFramework(t == null ? null : t.getFramework())
             .templateDescription(t == null ? null : t.getDescription())
             .templateVersion(r.getTemplateVersion())
-            .sourceTemplateId(r.getSubmittedAdoptedTemplateId() == null ? r.getTemplateId() : r.getSubmittedAdoptedTemplateId())
+            .sourceTemplateId(r.getTemplateId())
             .adoptedTemplateId(r.getAdoptedTemplateId())
             .purpose(r.getPurpose())
             .configuration(r.getConfiguration())
