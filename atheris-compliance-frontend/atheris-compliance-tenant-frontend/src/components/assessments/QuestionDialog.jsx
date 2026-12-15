@@ -32,7 +32,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
     evidenceRequired: question.evidenceRequired ?? false,
     commentRequired: question.commentRequired ?? false,
     weight: question.weight ?? 1,
-    status: question.status || 'Active',
   });
   const [options, setOptions] = useState(question.options || []);
   const [newOption, setNewOption] = useState('');
@@ -116,13 +115,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
               </TextField>
               <TextField label="Weight" size="small" type="number" sx={{ width: 120 }} value={form.weight}
                 onChange={(e) => set('weight', e.target.value)} />
-              {editing && (
-                <TextField select label="Status" size="small" sx={{ minWidth: 150 }} value={form.status}
-                  onChange={(e) => set('status', e.target.value)}>
-                  <MenuItem value="Active">Active</MenuItem>
-                  <MenuItem value="Archived">Archived</MenuItem>
-                </TextField>
-              )}
             </Box>
             {CHOICE_TYPES.includes(form.responseType) && (
               <Box>

@@ -5,10 +5,10 @@ import {
 } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard,
-  StateBadge, PlusIcon, PencilSquareIcon, DocumentTextIcon, ExclamationTriangleIcon,
+  PlusIcon, PencilSquareIcon, DocumentTextIcon, ExclamationTriangleIcon,
   ShieldCheckIcon, Squares2x2Icon, MagnifyingGlassIcon,
 } from 'shared';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import QuestionDialog from './QuestionDialog';
 
@@ -34,7 +34,6 @@ export default function QuestionBankTab({ writable }) {
   const search = params.get('qq') || '';
   const themeFilter = params.get('qtheme') || 'All';
   const typeFilter = params.get('qtype') || 'All';
-  const statusFilter = params.get('qstatus') || 'All';
 
   const [edit, setEdit] = useState(null);
   const [toast, setToast] = useState('');
@@ -53,25 +52,16 @@ export default function QuestionBankTab({ writable }) {
   });
 
   const listQuery = useQuery({
-    queryKey: ['assessments', 'questions', { q: search, themeId: themeFilter, responseType: typeFilter, status: statusFilter, page, size }],
+    queryKey: ['assessments', 'questions', { q: search, themeId: themeFilter, responseType: typeFilter, page, size }],
     queryFn: ({ signal }) => api.assessments.questions({
       q: search, themeId: themeFilter === 'All' ? undefined : themeFilter,
-      responseType: typeFilter === 'All' ? undefined : typeFilter,
-      status: statusFilter === 'All' ? undefined : statusFilter, page, size,
+      responseType: typeFilter === 'All' ? undefined : typeFilter, page, size,
     }, { signal }),
     placeholderData: (prev) => prev,
   });
 
   const rows = listQuery.data?.content || [];
   const total = listQuery.data?.totalElements || 0;
-
-  const archive = useMutation({
-    mutationFn: (id) => api.assessments.archiveQuestion(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['assessments'] });
-      setToast('Question archived.');
-    },
-  });
 
   const themes = themesQuery.data || [];
   const themeOptions = useMemo(
@@ -80,13 +70,12 @@ export default function QuestionBankTab({ writable }) {
   );
 
   const stats = useMemo(() => {
-    const active = rows.filter((r) => r.status === 'Active').length;
     const mandatory = rows.filter((r) => r.isMandatory).length;
     const evidence = rows.filter((r) => r.evidenceRequired).length;
     return [
       { key: 'total', label: 'Questions', value: total, tone: 'blue', icon: <DocumentTextIcon size={16} /> },
       { key: 'themes', label: 'Themes', value: themes.length, tone: 'teal', icon: <Squares2x2Icon size={16} /> },
-      { key: 'onpage', label: 'Active (page)', value: active, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
+      { key: 'mandatory', label: 'Mandatory (page)', value: mandatory, tone: 'green', icon: <ShieldCheckIcon size={16} /> },
       { key: 'evidence', label: 'Evidence required (page)', value: evidence, tone: 'amber', icon: <ExclamationTriangleIcon size={16} /> },
     ];
   }, [rows, total, themes.length]);
@@ -103,7 +92,6 @@ export default function QuestionBankTab({ writable }) {
         {r.evidenceRequired && <Chip size="small" color="warning" label="Evidence" />}
       </Box>
     ) },
-    { id: 'status', label: 'Status', render: (r) => <StateBadge value={r.status} /> },
   ];
 
   const canEdit = writable;
@@ -117,9 +105,8 @@ export default function QuestionBankTab({ writable }) {
         filters={[
           { key: 'theme', label: 'Theme', value: themeFilter, onChange: (v) => setParam('qtheme', v), options: themeOptions, allLabel: 'All themes' },
           { key: 'type', label: 'Response type', value: typeFilter, onChange: (v) => setParam('qtype', v), options: RESPONSE_TYPES, allLabel: 'All types' },
-          { key: 'status', label: 'Status', value: statusFilter, onChange: (v) => setParam('qstatus', v), options: [{ value: 'Active', label: 'Active' }, { value: 'Archived', label: 'Archived' }], allLabel: 'All statuses' },
         ]}
-        showClear={!!(search || themeFilter !== 'All' || typeFilter !== 'All' || statusFilter !== 'All')}
+        showClear={!!(search || themeFilter !== 'All' || typeFilter !== 'All')}
         onClear={() => {
           const next = new URLSearchParams();
           setParams(next, { replace: true });
@@ -156,18 +143,9 @@ export default function QuestionBankTab({ writable }) {
           onRowClick={canEdit ? (r) => setEdit(r) : undefined}
           emptyMessage="No questions match the filters."
           actions={canEdit ? (r) => (
-            <>
-              <Tooltip title="Edit">
-                <IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton>
-              </Tooltip>
-              {r.status !== 'Archived' && (
-                <Tooltip title="Archive">
-                  <IconButton size="small" onClick={() => archive.mutate(r.questionId)}>
-                    <ExclamationTriangleIcon size={16} />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </>
+            <Tooltip title="Edit">
+              <IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton>
+            </Tooltip>
           ) : undefined}
         />
       </Box>
