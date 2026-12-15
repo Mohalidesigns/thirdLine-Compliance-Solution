@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Box, MenuItem,
-  FormControlLabel, Checkbox, Chip, IconButton, Tooltip, Typography, Alert, Stack,
+  FormControlLabel, Checkbox, Chip, Typography, Alert, Stack,
 } from '@mui/material';
-import { PlusIcon, TrashIcon, LinkIcon } from 'shared';
+import { PlusIcon } from 'shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import LinkObligationsPicker from '../modals/LinkObligationsPicker';
-import LinkControlsPicker from '../modals/LinkControlsPicker';
 
 const RESPONSE_TYPES = [
   { value: 'YES_NO', label: 'Yes / No' },
@@ -35,15 +33,11 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
     commentRequired: question.commentRequired ?? false,
     weight: question.weight ?? 1,
     status: question.status || 'Active',
-    linkedObligationId: question.linkedObligationId || null,
-    linkedControlId: question.linkedControlId || null,
   });
   const [options, setOptions] = useState(question.options || []);
   const [newOption, setNewOption] = useState('');
   const [newTheme, setNewTheme] = useState('');
   const [showNewTheme, setShowNewTheme] = useState(false);
-  const [oblPicker, setOblPicker] = useState(false);
-  const [ctlPicker, setCtlPicker] = useState(false);
   const [error, setError] = useState('');
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -149,22 +143,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
               <FormControlLabel control={<Checkbox checked={form.evidenceRequired} onChange={(e) => set('evidenceRequired', e.target.checked)} />} label="Evidence required" />
               <FormControlLabel control={<Checkbox checked={form.commentRequired} onChange={(e) => set('commentRequired', e.target.checked)} />} label="Comment required" />
             </Box>
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Chip
-                icon={<LinkIcon size={14} />}
-                label={form.linkedObligationId ? `Obligation #${form.linkedObligationId}` : 'Link obligation'}
-                onClick={() => setOblPicker(true)}
-                onDelete={form.linkedObligationId ? () => set('linkedObligationId', null) : undefined}
-                variant="outlined"
-              />
-              <Chip
-                icon={<LinkIcon size={14} />}
-                label={form.linkedControlId ? `Control #${form.linkedControlId}` : 'Link control'}
-                onClick={() => setCtlPicker(true)}
-                onDelete={form.linkedControlId ? () => set('linkedControlId', null) : undefined}
-                variant="outlined"
-              />
-            </Box>
             {selectedThemeName && (
               <Typography variant="caption" color="text.secondary">Theme: {selectedThemeName}</Typography>
             )}
@@ -178,17 +156,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
           </Button>
         </DialogActions>
       </Dialog>
-
-      {oblPicker && (
-        <LinkObligationsPicker open onClose={() => setOblPicker(false)}
-          initialIds={form.linkedObligationId ? [form.linkedObligationId] : []}
-          onSave={(ids) => set('linkedObligationId', ids[0] || null)} />
-      )}
-      {ctlPicker && (
-        <LinkControlsPicker open onClose={() => setCtlPicker(false)}
-          initialIds={form.linkedControlId ? [form.linkedControlId] : []}
-          onSave={(ids) => set('linkedControlId', ids[0] || null)} />
-      )}
     </>
   );
 }

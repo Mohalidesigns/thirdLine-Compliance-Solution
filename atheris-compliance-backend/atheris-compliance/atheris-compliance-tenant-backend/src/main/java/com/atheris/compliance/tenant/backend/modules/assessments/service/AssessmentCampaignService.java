@@ -333,8 +333,6 @@ public class AssessmentCampaignService {
                 .optionsSnapshot(question == null ? null : question.getOptions())
                 .mandatorySnapshot(q.getMandatoryOverride() != null ? q.getMandatoryOverride() : question == null || question.getIsMandatory())
                 .evidenceRequiredSnapshot(q.getEvidenceOverride() != null ? q.getEvidenceOverride() : question != null && Boolean.TRUE.equals(question.getEvidenceRequired()))
-                .linkedObligationIdSnapshot(question == null ? null : question.getLinkedObligationId())
-                .linkedControlIdSnapshot(question == null ? null : question.getLinkedControlId())
                 .section(q.getSection()).ordinal(q.getOrdinal()).build());
         }
         if (!rows.isEmpty()) responses.saveAll(rows);

@@ -80,8 +80,6 @@ public class AssessmentQuestionService {
             .evidenceRequired(req.getEvidenceRequired() != null && req.getEvidenceRequired())
             .commentRequired(req.getCommentRequired() != null && req.getCommentRequired())
             .weight(req.getWeight() == null ? 1 : req.getWeight())
-            .linkedObligationId(req.getLinkedObligationId())
-            .linkedControlId(req.getLinkedControlId())
             .status(req.getStatus() == null || req.getStatus().isBlank() ? "Active" : req.getStatus())
             .version(1)
             .createdByUserId(userId)
@@ -121,8 +119,6 @@ public class AssessmentQuestionService {
         if (req.getEvidenceRequired() != null) q.setEvidenceRequired(req.getEvidenceRequired());
         if (req.getCommentRequired() != null) q.setCommentRequired(req.getCommentRequired());
         if (req.getWeight() != null) q.setWeight(req.getWeight());
-        if (req.getLinkedObligationId() != null) q.setLinkedObligationId(req.getLinkedObligationId());
-        if (req.getLinkedControlId() != null) q.setLinkedControlId(req.getLinkedControlId());
         if (req.getStatus() != null && !req.getStatus().isBlank()) q.setStatus(req.getStatus());
         AssessmentQuestion saved = repo.save(q);
         audit.logCurrentUser("assessment_question_updated", "assessment_question", saved.getQuestionId(),

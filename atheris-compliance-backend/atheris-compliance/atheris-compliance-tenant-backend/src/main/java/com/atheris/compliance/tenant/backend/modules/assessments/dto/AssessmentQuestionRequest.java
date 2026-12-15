@@ -15,7 +15,5 @@ public class AssessmentQuestionRequest {
     private Boolean evidenceRequired;
     private Boolean commentRequired;
     private Integer weight;
-    private Long linkedObligationId;
-    private Integer linkedControlId;
     private String status;
 }
