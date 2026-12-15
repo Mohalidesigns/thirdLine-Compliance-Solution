@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Checkbox, TextField, MenuItem,
   Table, TableHead, TableBody, TableRow, TableCell, TableContainer, Paper, Box, Typography,
-  CircularProgress, InputAdornment, Chip,
+  CircularProgress, InputAdornment,
 } from '@mui/material';
 import { MagnifyingGlassIcon, PlusIcon } from 'shared';
 import { api } from '../../services/api';
@@ -82,19 +82,6 @@ export default function QuestionPicker({ open, onClose, initialIds = [], onSave 
               Add New Question
             </Button>
           </Box>
-          {current.length > 0 && (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5, alignItems: 'center' }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>Selected:</Typography>
-              {current.map((id) => {
-                const q = rows.find((x) => x.questionId === id);
-                return (
-                  <Chip key={id} size="small" color="primary" variant="outlined"
-                    label={q ? (q.code ? `${q.code} · ${q.text}` : q.text) : `#${id}`}
-                    onDelete={() => toggle(id)} />
-                );
-              })}
-            </Box>
-          )}
           {isPending ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress size={26} /></Box>
           ) : filtered.length === 0 ? (
