@@ -74,7 +74,7 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
         ? api.assessments.updateQuestion(question.questionId, payload)
         : api.assessments.createQuestion(payload);
     },
-    onSuccess: () => onSaved(),
+    onSuccess: (saved) => onSaved(saved),
     onError: (e) => setError(e.message || 'Could not save the question.'),
   });
 
