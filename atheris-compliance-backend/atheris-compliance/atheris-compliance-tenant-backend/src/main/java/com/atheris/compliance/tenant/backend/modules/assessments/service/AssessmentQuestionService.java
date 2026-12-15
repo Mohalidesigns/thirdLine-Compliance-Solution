@@ -70,8 +70,9 @@ public class AssessmentQuestionService {
     public AssessmentQuestionDto create(AssessmentQuestionRequest req, Integer userId) {
         String text = req.getText() == null ? "" : req.getText().trim();
         if (text.isBlank()) throw ApiException.badRequest("text_required", "Question text is required");
+        String code = trim(req.getCode());
         AssessmentQuestion q = AssessmentQuestion.builder()
-            .code(trim(req.getCode()))
+            .code(code)
             .text(text)
             .themeId(resolveTheme(req.getThemeId()))
             .responseType(req.getResponseType() == null || req.getResponseType().isBlank() ? "YES_NO" : req.getResponseType())
@@ -85,6 +86,10 @@ public class AssessmentQuestionService {
             .createdByUserId(userId)
             .build();
         AssessmentQuestion saved = repo.save(q);
+        if (saved.getCode() == null) {
+            saved.setCode("QST-%04d".formatted(saved.getQuestionId()));
+            saved = repo.save(saved);
+        }
         audit.logCurrentUser("assessment_question_created", "assessment_question", saved.getQuestionId(),
             Map.of("code", safe(saved.getCode()), "text", saved.getText()));
         return decorateOne(saved);

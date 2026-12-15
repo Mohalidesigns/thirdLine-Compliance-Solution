@@ -24,7 +24,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
   const qc = useQueryClient();
   const editing = !!question.questionId;
   const [form, setForm] = useState({
-    code: question.code || '',
     text: question.text || '',
     themeId: question.themeId ? String(question.themeId) : '',
     responseType: question.responseType || 'YES_NO',
@@ -88,8 +87,6 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
             <TextField label="Question text" value={form.text} multiline minRows={2} required fullWidth
               onChange={(e) => set('text', e.target.value)} />
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-              <TextField label="Code" size="small" value={form.code} sx={{ width: 160 }}
-                onChange={(e) => set('code', e.target.value)} />
               <TextField select label="Theme" size="small" sx={{ minWidth: 200 }} value={form.themeId}
                 onChange={(e) => set('themeId', e.target.value)}>
                 <MenuItem value="">None</MenuItem>
