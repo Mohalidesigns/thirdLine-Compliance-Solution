@@ -67,7 +67,7 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
     requireFindingReview: initial.requireFindingReview ?? true,
     complianceTeamEmail: initial.complianceTeamEmail || '',
     riskView: initial.riskView || 'RESIDUAL',
-    complianceSource: initial.complianceSource || 'ASSESSMENTS',
+    complianceSource: initial.complianceSource || 'CONTROL_TESTS',
   }), [initial]);
   const [form, setForm] = useState(seed);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -127,9 +127,9 @@ function ComplianceForm({ initial, onSaved, onError, saved, error }) {
           <Grid size={{ xs: 12, sm: 5 }}>
             <TextField select fullWidth size="small" label="Compliance status source"
               value={form.complianceSource} onChange={set('complianceSource')}
-              helperText="Assessment responses (default) or control-test results.">
-              <MenuItem value="ASSESSMENTS">Assessments</MenuItem>
+              helperText="Control-test results (default) or assessment responses.">
               <MenuItem value="CONTROL_TESTS">Control testing</MenuItem>
+              <MenuItem value="ASSESSMENTS">Assessments</MenuItem>
             </TextField>
           </Grid>
         </Grid>

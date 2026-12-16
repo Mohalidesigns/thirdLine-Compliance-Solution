@@ -101,7 +101,7 @@ public class ComplianceSettingsService {
     @Transactional(readOnly = true)
     public String complianceSource() {
         String v = current().getComplianceSource();
-        return v == null || v.isBlank() ? "ASSESSMENTS" : v.trim().toUpperCase(Locale.ROOT);
+        return v == null || v.isBlank() ? "CONTROL_TESTS" : v.trim().toUpperCase(Locale.ROOT);
     }
 
     @Transactional(readOnly = true)
@@ -159,7 +159,7 @@ public class ComplianceSettingsService {
             .requireFindingReview(s.getRequireFindingReview() == null || s.getRequireFindingReview())
             .complianceTeamEmail(s.getComplianceTeamEmail())
             .riskView(s.getRiskView() == null || s.getRiskView().isBlank() ? "RESIDUAL" : s.getRiskView())
-            .complianceSource(s.getComplianceSource() == null || s.getComplianceSource().isBlank() ? "ASSESSMENTS" : s.getComplianceSource())
+            .complianceSource(s.getComplianceSource() == null || s.getComplianceSource().isBlank() ? "CONTROL_TESTS" : s.getComplianceSource())
             .build();
     }
 
