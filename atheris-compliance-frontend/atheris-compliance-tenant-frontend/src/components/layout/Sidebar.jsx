@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppSidebar, Squares2x2Icon, InboxArrowDownIcon, DocumentTextIcon,
   ScaleIcon, BuildingLibraryIcon, ShieldCheckIcon, ExclamationTriangleIcon, CalendarIcon,
-  BanknotesIcon, FolderOpenIcon, Cog6ToothIcon, BookOpenIcon, ChartBarIcon, ClipboardDocumentCheckIcon,
+  BanknotesIcon, FolderOpenIcon, Cog6ToothIcon, BookOpenIcon, ChartBarIcon,
   FingerPrintIcon,
   QueueListIcon,
 } from 'shared';
@@ -51,7 +51,6 @@ export default function Sidebar(props) {
     ] },
     { key: 'actionables', items: [
       { text: 'Compliance Intelligence', path: '/review', icon: <InboxArrowDownIcon />, badge: pendingCount, screen: 'REVIEW_INBOX' },
-      { text: 'Assessments', path: '/assessments', icon: <ClipboardDocumentCheckIcon />, screen: 'ASSESSMENTS' },
       { text: 'Tasks', path: '/tasks', icon: <QueueListIcon />, badge: openTasks, screen: 'TASKS' },
       { text: 'Findings', path: '/findings', icon: <ExclamationTriangleIcon />, screen: 'FINDINGS' },
     ] },

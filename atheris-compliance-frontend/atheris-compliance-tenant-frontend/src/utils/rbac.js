@@ -23,6 +23,8 @@ export const SCREEN_META = [
 
 export const SCREEN_KEYS = SCREEN_META.map((s) => s.key);
 
+export const HIDDEN_SCREENS = ['ASSESSMENTS'];
+
 export const ACCESS_LEVELS = ['NONE', 'READ', 'WRITE'];
 
 const LANDING = ['DASHBOARD', 'TASKS', 'REVIEW_INBOX', 'OBLIGATIONS', 'CONTROLS', 'RETURNS', 'FINDINGS', 'ASSESSMENTS', 'EVIDENCE'];
@@ -31,7 +33,7 @@ export const isAdmin = (user) => user?.role === 'TENANT_ADMIN';
 
 export const accessOf = (user, screen) => user?.screenAccess?.[screen] || 'NONE';
 
-export const canView = (user, screen) => isAdmin(user) || ['READ', 'WRITE'].includes(accessOf(user, screen));
+export const canView = (user, screen) => !HIDDEN_SCREENS.includes(screen) && (isAdmin(user) || ['READ', 'WRITE'].includes(accessOf(user, screen)));
 
 export const canWrite = (user, screen) => isAdmin(user) || accessOf(user, screen) === 'WRITE';
 
