@@ -5,10 +5,8 @@ import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentE
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentGapDto;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentReportDto;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentResponseDto;
-import com.atheris.compliance.tenant.backend.modules.assessments.dto.AttestationRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.InstanceDecisionRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentApproval;
-import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentAttestation;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentResponseHistory;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.SaveResponsesRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentCampaign;
@@ -22,7 +20,6 @@ import com.atheris.compliance.tenant.backend.modules.assessments.repository.Asse
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
-import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAttestationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseHistoryRepository;
 import com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService;
 import com.atheris.compliance.tenant.backend.modules.users.service.ScopeService;
@@ -74,7 +71,6 @@ public class AssessmentInstanceService {
     private final NotificationService notifications;
     private final AuditService audit;
     private final AssessmentApprovalRepository approvals;
-    private final AssessmentAttestationRepository attestations;
     private final EvidenceFileRepository evidenceFiles;
     private final FindingService findingService;
     private final FindingRepository findingRepository;
@@ -98,7 +94,7 @@ public class AssessmentInstanceService {
             if (status != null && !status.isBlank()) ps.add(cb.equal(root.get("status"), status));
             if (campaignId != null) ps.add(cb.equal(root.get("campaignId"), campaignId));
             if (respondentUserId != null) ps.add(cb.equal(root.get("respondentUserId"), respondentUserId));
-        if (mine || !broadRead) ps.add(cb.or(cb.equal(root.get("respondentUserId"), currentUserId), cb.equal(root.get("attestorUserId"), currentUserId), cb.equal(root.get("campaignId"), campaigns.findFirstByCreatedByUserId(currentUserId).map(AssessmentCampaign::getCampaignId).orElse(-1L))));
+        if (mine || !broadRead) ps.add(cb.or(cb.equal(root.get("respondentUserId"), currentUserId), cb.equal(root.get("campaignId"), campaigns.findFirstByCreatedByUserId(currentUserId).map(AssessmentCampaign::getCampaignId).orElse(-1L))));
             return cb.and(ps.toArray(new Predicate[0]));
         };
         Page<AssessmentInstance> rows = instances.findAll(spec,
@@ -176,7 +172,7 @@ public class AssessmentInstanceService {
     }
 
     @Transactional
-    public AssessmentInstanceDto submit(Long id, User u, boolean attest, String attestationStatement) {
+    public AssessmentInstanceDto submit(Long id, User u) {
         AssessmentInstance inst = load(id);
         requireRespondent(inst, u);
         requireEditable(inst);
@@ -208,24 +204,8 @@ public class AssessmentInstanceService {
         if (!evidenceRequiredWithoutFile.isEmpty()) {
             throw ApiException.badRequest("evidence_required", evidenceRequiredWithoutFile.size() + " question(s) require supporting evidence");
         }
-        if (attest && (attestationStatement == null || attestationStatement.isBlank())) {
-            throw ApiException.badRequest("attestation_statement_required", "The attestation statement is required");
-        }
-        boolean attestationRequired = !Boolean.FALSE.equals(setting(settings, "attestationRequired"));
-        if (!attestationRequired && "PENDING".equals(inst.getStatus())) inst.setStatus("IN_PROGRESS");
-        if (attestationRequired && "SUBMITTED".equals(inst.getStatus()) && !"REJECTED".equals(inst.getReviewDecision())) {
+        if ("SUBMITTED".equals(inst.getStatus()) && !"REJECTED".equals(inst.getReviewDecision())) {
             throw ApiException.conflict("already_submitted", "This self-assessment has already been submitted and is in the review workflow");
-        }
-        List<AssessmentApproval> attestationReviews = approvals.findBySubjectTypeAndSubjectIdOrderByDecidedAtDesc("INSTANCE", id).stream()
-            .filter(a -> "MANAGEMENT_ATTESTATION".equals(a.getStage())).toList();
-        boolean acceptedAttestation = !attestationReviews.isEmpty() && "ACCEPTED".equals(attestationReviews.get(0).getDecision());
-        if (attestationRequired && !acceptedAttestation) {
-            inst.setStatus("NEEDS_ATTESTATION");
-            inst.setCompletionPct(completion(id));
-            instances.save(inst);
-            audit.logCurrentUser("assessment_responses_completed", "assessment_instance", id,
-                Map.of("stage", "NEEDS_ATTESTATION"));
-            return toDetail(inst);
         }
         if (campaign != null && campaign.getResponseDeadline() != null && campaign.getResponseDeadline().isBefore(LocalDate.now())) {
             throw ApiException.conflict("deadline_passed", "The response deadline has passed; contact the assessment administrator");
@@ -237,113 +217,11 @@ public class AssessmentInstanceService {
         AssessmentScoringService.Result result = scoring.evaluate(toResponseDtos(rows), scoringConfig(inst));
         inst.setScore(result.score());
         inst.setComplianceStatus(result.complianceStatus());
-        inst.setAttested(acceptedAttestation);
-        if (Boolean.TRUE.equals(inst.getAttested())) {
-            AssessmentAttestation latest = attestations.findByInstanceIdOrderByConfirmedAtDesc(id).get(0);
-            inst.setAttestedByName(latest.getAttestedByName());
-            inst.setAttestedAt(latest.getConfirmedAt());
-            inst.setAttestationStatement(latest.getStatement());
-        }
         instances.save(inst);
         audit.logCurrentUser("assessment_submitted", "assessment_instance", id,
-            Map.of("score", result.score(), "status", result.complianceStatus(), "attested", inst.getAttested()));
+            Map.of("score", result.score(), "status", result.complianceStatus()));
         notifyReviewers(inst);
         return toDetail(inst);
-    }
-
-    @Transactional
-    public AssessmentInstanceDto attest(Long id, AttestationRequest req, User u) {
-        AssessmentInstance inst = load(id);
-        requireAttestor(inst, u);
-        if (!List.of("PENDING", "IN_PROGRESS", "CHANGES_REQUESTED", "RETURNED_FOR_REWORK", "CLARIFICATION_REQUESTED", "NEEDS_ATTESTATION").contains(inst.getStatus())) {
-            throw ApiException.conflict("invalid_attestation_stage", "This assessment cannot be attested at its current stage");
-        }
-        if ("NEEDS_ATTESTATION".equals(inst.getStatus()) && !attestations.findByInstanceIdOrderByConfirmedAtDesc(id).isEmpty()) {
-            throw ApiException.conflict("attestation_under_review", "An attestation is already awaiting approval");
-        }
-        if (!"NEEDS_ATTESTATION".equals(inst.getStatus())) {
-            throw ApiException.conflict("attestation_stage_required", "The assessment must be submitted before it can be attested");
-        }
-        if (req == null || req.getStatement() == null || req.getStatement().isBlank()) {
-            throw ApiException.badRequest("attestation_statement_required", "The attestation statement is required");
-        }
-        recordAttestation(inst, u, req.getStatement(), req.getRoleDesignation());
-        inst.setAttested(false);
-        inst.setStatus("NEEDS_ATTESTATION");
-        instances.save(inst);
-        AssessmentAttestation saved = attestations.findByInstanceIdOrderByConfirmedAtDesc(id).get(0);
-        AssessmentApproval submittedAttestation = approval(id, "MANAGEMENT_ATTESTATION", inst.getTemplateVersion(), "SUBMITTED",
-            req.getRoleDesignation(), inst.getStatus(), inst.getStatus(), u);
-        submittedAttestation.setRelatedEntityId(saved.getAttestationId());
-        approvals.save(submittedAttestation);
-        audit.logCurrentUser("assessment_attested", "assessment_instance", id,
-            Map.of("version", inst.getTemplateVersion()));
-        notifyReviewers(inst);
-        return toDetail(inst);
-    }
-
-    @Transactional
-    public AssessmentInstanceDto reviewAttestation(Long id, InstanceDecisionRequest req, User reviewer) {
-        AssessmentInstance inst = load(id);
-        if (reviewer == null || !screenAccess.canWrite(reviewer, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
-            throw ApiException.forbidden("Assessment write access is required to review an attestation");
-        }
-        if (!"NEEDS_ATTESTATION".equals(inst.getStatus())) {
-            throw ApiException.conflict("not_pending_attestation", "This assessment is not waiting for a respondent attestation");
-        }
-        String decision = normalizedDecision(req == null ? null : req.getDecision());
-        if (!List.of("ACCEPTED", "RETURNED_FOR_REWORK", "REJECTED").contains(decision)) {
-            throw ApiException.badRequest("invalid_decision", "Decision must be ACCEPTED, RETURNED_FOR_REWORK or REJECTED");
-        }
-        if (!"ACCEPTED".equals(decision) && (req.getNotes() == null || req.getNotes().isBlank())) {
-            throw ApiException.badRequest("decision_notes_required", "A comment is required for this decision");
-        }
-        AssessmentApproval submittedAttestation = approvals.findBySubjectTypeAndSubjectIdOrderByDecidedAtDesc("INSTANCE", id).stream()
-            .filter(a -> "MANAGEMENT_ATTESTATION".equals(a.getStage()) && "SUBMITTED".equals(a.getDecision()))
-            .findFirst().orElseThrow(() -> ApiException.conflict("attestation_missing", "No attestation is awaiting review"));
-        String previous = inst.getStatus();
-        String next = "ACCEPTED".equals(decision) ? "IN_PROGRESS"
-            : "REJECTED".equals(decision) ? "REJECTED" : "IN_PROGRESS";
-        if ("ACCEPTED".equals(decision)) {
-            var latest = attestations.findById(submittedAttestation.getRelatedEntityId())
-                .orElseThrow(() -> ApiException.conflict("attestation_missing", "No attestation was recorded"));
-            inst.setAttested(true);
-            inst.setAttestedByName(latest.getAttestedByName());
-            inst.setAttestedAt(latest.getConfirmedAt());
-            inst.setAttestationStatement(latest.getStatement());
-        } else {
-            inst.setAttested(false);
-            inst.setAttestationStatement(req.getNotes().trim());
-            AssessmentApproval returnedAttestation = approval(id, "MANAGEMENT_ATTESTATION", inst.getTemplateVersion(), decision,
-                req.getNotes(), previous, next, reviewer);
-            returnedAttestation.setRelatedEntityId(submittedAttestation.getRelatedEntityId());
-            approvals.save(returnedAttestation);
-        }
-        inst.setStatus(next);
-        inst.setReviewedAt(Instant.now());
-        inst.setReviewedByUserId(reviewer.getUserId());
-        inst.setReviewedByName(reviewer.getFullName());
-        inst.setReviewDecision(decision);
-        inst.setReviewNotes(req.getNotes());
-        instances.save(inst);
-        approvals.save(approval(id, "MANAGEMENT_ATTESTATION", inst.getTemplateVersion(), decision,
-            req.getNotes(), previous, next, reviewer));
-        if ("ACCEPTED".equals(decision)) {
-            AssessmentApproval acceptedAttestation = approval(id, "MANAGEMENT_ATTESTATION", inst.getTemplateVersion(), "ACCEPTED",
-                req.getNotes(), previous, next, reviewer);
-            acceptedAttestation.setRelatedEntityId(submittedAttestation.getRelatedEntityId());
-            approvals.save(acceptedAttestation);
-        }
-        audit.logCurrentUser("assessment_attestation_" + decision.toLowerCase(), "assessment_instance", id,
-            Map.of("previousState", previous, "nextState", next));
-        return toDetail(inst);
-    }
-
-    private void recordAttestation(AssessmentInstance inst, User u, String statement, String role) {
-        attestations.save(AssessmentAttestation.builder()
-            .instanceId(inst.getInstanceId()).assessmentVersion(inst.getTemplateVersion())
-            .attestedByUserId(u == null ? null : u.getUserId()).attestedByName(u == null ? null : u.getFullName())
-            .roleDesignation(role).statement(statement.trim()).build());
     }
 
     @Transactional(readOnly = true)
@@ -386,7 +264,7 @@ public class AssessmentInstanceService {
         if (screenAccess.canView(user, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)
                 && "ORGANISATION".equalsIgnoreCase(user.getScope())) return result;
         List<AssessmentInstanceDto> content = result.getContent().stream()
-            .filter(i -> user.getUserId().equals(i.getRespondentUserId()) || user.getUserId().equals(i.getAttestorUserId()))
+            .filter(i -> user.getUserId().equals(i.getRespondentUserId()))
             .filter(i -> scopeService.inScope(user.getUserId(), i.getDepartmentId(), i.getTeamId())).toList();
         return new org.springframework.data.domain.PageImpl<>(content, result.getPageable(), content.size());
     }
@@ -396,9 +274,6 @@ public class AssessmentInstanceService {
         AssessmentInstance inst = load(id);
         if (reviewer == null || !screenAccess.canWrite(reviewer, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
             throw ApiException.forbidden("Assessment write access is required to review responses");
-        }
-        if ("NEEDS_ATTESTATION".equals(inst.getStatus())) {
-            return reviewAttestation(id, req, reviewer);
         }
         if (!List.of("SUBMITTED", "RESUBMITTED", "UNDER_REVIEW", "CLARIFICATION_REQUESTED").contains(inst.getStatus())) {
             throw ApiException.conflict("not_awaiting_review", "Assessment is not awaiting compliance review");
@@ -480,9 +355,6 @@ public class AssessmentInstanceService {
         }
         if (!"APPROVED".equals(decision) && (req.getNotes() == null || req.getNotes().isBlank())) {
             throw ApiException.badRequest("decision_notes_required", "Comments are required for this decision");
-        }
-        if ("APPROVED".equals(decision) && !Boolean.TRUE.equals(inst.getAttested())) {
-            throw ApiException.conflict("attestation_required", "The assessment must be formally attested before final approval");
         }
         if ("APPROVED".equals(decision) && "NON_COMPLIANT".equals(inst.getComplianceStatus())
                 && (req.getNotes() == null || req.getNotes().trim().length() < 10)) {
@@ -721,8 +593,7 @@ public class AssessmentInstanceService {
     private void requireReadable(AssessmentInstance instance, User user) {
         if (user == null) throw ApiException.forbidden("Assessment access is required");
         AssessmentCampaign campaign = campaigns.findById(instance.getCampaignId()).orElse(null);
-        boolean assigned = user.getUserId().equals(instance.getRespondentUserId())
-            || (instance.getAttestorUserId() != null && user.getUserId().equals(instance.getAttestorUserId()));
+        boolean assigned = user.getUserId().equals(instance.getRespondentUserId());
         if (campaign != null && user.getUserId().equals(campaign.getCreatedByUserId())) assigned = true;
         if (!assigned && !screenAccess.canView(user, com.atheris.compliance.tenant.backend.shared.rbac.Screen.ASSESSMENTS)) {
             throw ApiException.forbidden("Assessment access is required");
@@ -734,13 +605,6 @@ public class AssessmentInstanceService {
         requireReadable(instance, user);
         if (user == null || instance.getRespondentUserId() == null || !user.getUserId().equals(instance.getRespondentUserId())) {
             throw ApiException.forbidden("Only the assigned respondent can update this assessment");
-        }
-    }
-
-    private void requireAttestor(AssessmentInstance instance, User user) {
-        requireReadable(instance, user);
-        if (instance.getAttestorUserId() == null || user == null || !user.getUserId().equals(instance.getAttestorUserId())) {
-            throw ApiException.forbidden("Only the assigned manager or attestor can attest this assessment");
         }
     }
 
@@ -823,7 +687,6 @@ public class AssessmentInstanceService {
             .reference(inst.getReference())
             .respondentUserId(inst.getRespondentUserId())
             .respondentName(inst.getRespondentName())
-            .attestorUserId(inst.getAttestorUserId())
             .settingsSnapshot(inst.getSettingsSnapshot())
             .departmentId(inst.getDepartmentId())
             .departmentName(inst.getDepartmentName())
@@ -834,10 +697,6 @@ public class AssessmentInstanceService {
             .completionPct(inst.getCompletionPct())
             .submittedAt(inst.getSubmittedAt())
             .submittedByName(inst.getSubmittedByName())
-            .attested(inst.getAttested())
-            .attestedByName(inst.getAttestedByName())
-            .attestedAt(inst.getAttestedAt())
-            .attestationStatement(inst.getAttestationStatement())
             .reviewedAt(inst.getReviewedAt())
             .reviewedByUserId(inst.getReviewedByUserId())
             .reviewedByName(inst.getReviewedByName())

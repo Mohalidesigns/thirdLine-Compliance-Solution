@@ -47,8 +47,7 @@ public class AssessmentStatsService {
         Set<Long> finalisedIds = allInstances.stream().filter(i -> List.of("FINALISED", "CLOSED").contains(i.getStatus()))
             .map(AssessmentInstance::getInstanceId).collect(Collectors.toSet());
         long awaitingFinalApproval = allInstances.stream().filter(i -> "PENDING_FINAL_APPROVAL".equals(i.getStatus())).count();
-        long awaitingAttestationReview = allInstances.stream().filter(i -> "NEEDS_ATTESTATION".equals(i.getStatus())).count();
-        long overdue = allInstances.stream().filter(i -> List.of("PENDING", "IN_PROGRESS", "NEEDS_ATTESTATION", "SUBMITTED", "RESUBMITTED", "UNDER_REVIEW", "PENDING_FINAL_APPROVAL")
+        long overdue = allInstances.stream().filter(i -> List.of("PENDING", "IN_PROGRESS", "SUBMITTED", "RESUBMITTED", "UNDER_REVIEW", "PENDING_FINAL_APPROVAL")
             .contains(i.getStatus())).filter(i -> campaignById.get(i.getCampaignId()) != null)
             .filter(i -> campaignById.get(i.getCampaignId()).getResponseDeadline() != null
                 && campaignById.get(i.getCampaignId()).getResponseDeadline().isBefore(LocalDate.now())).count();
@@ -76,7 +75,6 @@ public class AssessmentStatsService {
             .respondentName(i.getRespondentName()).departmentName(i.getDepartmentName()).status(i.getStatus())
             .complianceStatus(i.getComplianceStatus()).score(i.getScore()).submittedAt(i.getSubmittedAt())
             .updatedAt(i.getUpdatedAt()).build()).toList();
-        long awaitingAttestation = allInstances.stream().filter(i -> "NEEDS_ATTESTATION".equals(i.getStatus())).count();
         return AssessmentStatsDto.builder()
             .questionCount(questions.count())
             .themeCount(themes.count())
@@ -85,15 +83,14 @@ public class AssessmentStatsService {
             .approvedTemplates(templates.countByAdoptedTrue())
             .adoptedTemplates(templates.countByAdoptedTrue())
             .availableTemplates(templates.countByAdoptedFalse())
-            .pendingApproval(adoptions.countByStatus("PENDING_CCO_APPROVAL") + campaigns.countByStatus("PENDING_CCO_APPROVAL"))
+            .pendingApproval(adoptions.countByStatus("PENDING_CCO_APPROVAL") + adoptions.countByStatus("CHANGES_REQUESTED")
+                + campaigns.countByStatus("PENDING_CCO_APPROVAL") + campaigns.countByStatus("CHANGES_REQUESTED"))
             .campaignCount(campaigns.count())
             .activeCampaigns(campaigns.countByStatus("LAUNCHED"))
             .instanceCount(instances.count())
             .pendingInstances(instances.countByStatus("PENDING") + instances.countByStatus("IN_PROGRESS"))
             .submittedInstances(instances.countByStatusIn(List.of("SUBMITTED", "RESUBMITTED")))
             .reviewQueue(instances.countByStatusIn(List.of("SUBMITTED", "RESUBMITTED", "UNDER_REVIEW", "CLARIFICATION_REQUESTED")))
-            .awaitingAttestation(awaitingAttestationReview)
-            .awaitingAttestationReview(awaitingAttestationReview)
             .awaitingFinalApproval(awaitingFinalApproval)
             .completedInstances(instances.countByStatusIn(List.of("FINALISED", "CLOSED")))
             .overdueInstances(overdue)

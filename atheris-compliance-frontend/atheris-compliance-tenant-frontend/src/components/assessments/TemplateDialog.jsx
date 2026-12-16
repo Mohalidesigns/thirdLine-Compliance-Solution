@@ -46,16 +46,12 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
     description: data.description || '',
     ownerName: data.ownerName || '',
   });
-  const [sections, setSections] = useState(() => {
-    const sel = {};
-    (data.questions || []).forEach((q) => { sel[q.questionId] = q.section || ''; });
-    return sel;
-  });
+  const [questionIds, setQuestionIds] = useState(() => (data.questions || []).map((q) => String(q.questionId)));
   const [picker, setPicker] = useState(false);
   const [error, setError] = useState('');
 
   const setM = (k, v) => setMeta((m) => ({ ...m, [k]: v }));
-  const orderedIds = Object.keys(sections);
+  const orderedIds = questionIds;
   const detailQuestions = data.questions || [];
 
   const questionText = (id) => {
@@ -63,25 +59,15 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
     return q ? q.text : `Question #${id}`;
   };
 
-  const applyPick = (ids) => {
-    setSections((prev) => {
-      const next = {};
-      ids.forEach((id) => { next[id] = prev[id] || ''; });
-      return next;
-    });
-  };
+  const applyPick = (ids) => setQuestionIds(ids.map(String));
 
-  const removeQuestion = (id) => setSections((prev) => {
-    const next = { ...prev };
-    delete next[id];
-    return next;
-  });
+  const removeQuestion = (id) => setQuestionIds((prev) => prev.filter((x) => String(x) !== String(id)));
 
   const save = useMutation({
     mutationFn: () => {
       const payload = {
         ...meta,
-        questions: orderedIds.map((id, idx) => ({ questionId: Number(id), section: sections[id] || null, ordinal: idx })),
+        questions: orderedIds.map((id, idx) => ({ questionId: Number(id), section: null, ordinal: idx })),
       };
       return editing
         ? api.assessments.updateTemplate(template.templateId, payload)
@@ -123,8 +109,6 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
           ) : orderedIds.map((id) => (
             <Box key={id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="body2" sx={{ flex: 1 }}>{questionText(id)}</Typography>
-              <TextField size="small" label="Section" value={sections[id] || ''}
-                onChange={(e) => setSections((prev) => ({ ...prev, [id]: e.target.value }))} sx={{ width: 180 }} />
               <Button size="small" color="error" onClick={() => removeQuestion(id)}>Remove</Button>
             </Box>
           ))}

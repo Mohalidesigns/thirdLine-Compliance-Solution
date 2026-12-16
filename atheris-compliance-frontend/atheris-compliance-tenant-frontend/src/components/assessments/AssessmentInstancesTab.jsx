@@ -15,7 +15,6 @@ const STATUSES = [
   { value: 'PENDING', label: 'Pending' },
   { value: 'IN_PROGRESS', label: 'In progress' },
   { value: 'SUBMITTED', label: 'Submitted' },
-  { value: 'NEEDS_ATTESTATION', label: 'Needs attestation' },
   { value: 'RETURNED_FOR_REWORK', label: 'Returned for rework' },
   { value: 'CLARIFICATION_REQUESTED', label: 'Clarification requested' },
   { value: 'RESUBMITTED', label: 'Resubmitted' },
@@ -62,7 +61,7 @@ export default function AssessmentInstancesTab() {
 
   const stats = useMemo(() => [
     { key: 'total', label: 'Instances', value: total, tone: 'blue', icon: <ClipboardDocumentCheckIcon size={16} /> },
-    { key: 'progress', label: 'In progress', value: rows.filter((r) => ['PENDING', 'IN_PROGRESS', 'NEEDS_ATTESTATION'].includes(r.status)).length, tone: 'amber', icon: <ClockIcon size={16} /> },
+    { key: 'progress', label: 'In progress', value: rows.filter((r) => ['PENDING', 'IN_PROGRESS'].includes(r.status)).length, tone: 'amber', icon: <ClockIcon size={16} /> },
     { key: 'submitted', label: 'Awaiting review', value: rows.filter((r) => ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW'].includes(r.status)).length, tone: 'green', icon: <CheckCircleIcon size={16} /> },
     { key: 'mine', label: 'Assigned to me', value: rows.filter((r) => r.respondentUserId === user?.userId).length, tone: 'purple', icon: <UserCircleIcon size={16} /> },
   ], [rows, total, user]);

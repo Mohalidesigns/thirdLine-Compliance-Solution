@@ -18,7 +18,6 @@ public class AssessmentInstanceDto {
     private String reference;
     private Integer respondentUserId;
     private String respondentName;
-    private Integer attestorUserId;
     private Map<String, Object> settingsSnapshot;
     private Integer departmentId;
     private String departmentName;
@@ -29,10 +28,6 @@ public class AssessmentInstanceDto {
     private BigDecimal completionPct;
     private Instant submittedAt;
     private String submittedByName;
-    private Boolean attested;
-    private String attestedByName;
-    private Instant attestedAt;
-    private String attestationStatement;
     private Instant reviewedAt;
     private Integer reviewedByUserId;
     private String reviewedByName;

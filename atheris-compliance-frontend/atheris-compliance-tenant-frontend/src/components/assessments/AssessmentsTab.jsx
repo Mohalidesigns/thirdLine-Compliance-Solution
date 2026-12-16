@@ -57,7 +57,7 @@ export default function AssessmentsTab() {
   const stats = useMemo(() => [
     { key: 'campaigns', label: history ? 'Historical assessments' : 'Assessment campaigns', value: history ? historicalCampaigns.length : visibleCampaigns.length, tone: 'blue' },
     { key: 'selfAssessments', label: history ? 'Completed self-assessments' : 'Respondent self-assessments', value: history ? historyRows.length : activeAssignments.length, tone: 'purple' },
-    { key: 'inProgress', label: 'In progress', value: activeAssignments.filter((r) => ['PENDING', 'IN_PROGRESS', 'NEEDS_ATTESTATION'].includes(r.status)).length, tone: 'amber' },
+    { key: 'inProgress', label: 'In progress', value: activeAssignments.filter((r) => ['PENDING', 'IN_PROGRESS'].includes(r.status)).length, tone: 'amber' },
     { key: 'review', label: 'Under review', value: activeAssignments.filter((r) => ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW'].includes(r.status)).length, tone: 'orange' },
   ], [visibleCampaigns.length, history, historyRows, activeAssignments]);
   const campaignColumns = [

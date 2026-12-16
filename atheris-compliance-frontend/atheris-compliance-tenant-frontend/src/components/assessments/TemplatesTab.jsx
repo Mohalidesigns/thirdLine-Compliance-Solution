@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Button, IconButton, Tooltip, Snackbar, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert } from '@mui/material';
+import { Box, Button, IconButton, Tooltip, Snackbar, Chip } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard, StateBadge,
   PlusIcon, PencilSquareIcon, TrashIcon,
@@ -62,11 +62,6 @@ export default function TemplatesTab({ writable }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Template deleted.'); },
     onError: (e) => setToast(e.message || 'Could not delete the template.'),
   });
-  const completeAdoption = useMutation({
-    mutationFn: (requestId) => api.assessments.completeAdoption(requestId),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); setToast('Approved template is now active.'); },
-    onError: (e) => setToast(e.message || 'Could not activate the approved template.'),
-  });
   const adoptionTemplateQuery = useQuery({
     queryKey: ['assessments', 'adoption-template', String(adopting?.templateId || '')],
     queryFn: ({ signal }) => api.assessments.template(adopting.templateId, { signal }),
@@ -85,9 +80,9 @@ export default function TemplatesTab({ writable }) {
     enabled: !!user?.userId,
   });
   const adoptionRows = adoptionQueue.data?.content || adoptionQueue.data || [];
-  const myAdoptions = adoptionRows.filter((a) => a.requestedByUserId === user?.userId);
-  const templatesWithActiveAdoption = new Set(adoptionRows.filter((a) => ['PENDING_CCO_APPROVAL', 'APPROVED', 'ADOPTED'].includes(a.status)
-    || a.adoptedTemplateId != null).map((a) => a.templateId));
+  const templatesWithActiveAdoption = new Set(adoptionRows
+    .filter((a) => ['PENDING_CCO_APPROVAL', 'APPROVED'].includes(a.status) || a.adoptedTemplateId != null)
+    .map((a) => a.templateId));
 
   const categories = categoriesQuery.data || [];
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c, label: c })), [categories]);
@@ -162,27 +157,20 @@ export default function TemplatesTab({ writable }) {
           onSize={(s) => setParam('tsize', String(s))}
           onRowClick={(r) => navigate(`/assessments/templates/${r.templateId}`)}
           emptyMessage="No templates match the filters."
-          actions={(r) => {
-            const pendingAdoption = myAdoptions.some((a) => a.templateId === r.templateId && a.status === 'PENDING_CCO_APPROVAL');
-            const latestForTemplate = myAdoptions.filter((a) => a.templateId === r.templateId
-              && ['PENDING_CCO_APPROVAL', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED'].includes(a.status)).slice(0, 1);
-            return (
+          actions={(r) => (
             <>
               {canManageTemplates && <Tooltip title="Edit"><IconButton size="small" onClick={() => setEdit(r)}><PencilSquareIcon size={16} /></IconButton></Tooltip>}
               {canManageTemplates && !r.adopted && (
                 <Tooltip title="Delete"><IconButton size="small" onClick={() => remove.mutate(r.templateId)}><TrashIcon size={16} /></IconButton></Tooltip>
               )}
-              {!r.adopted && !templatesWithActiveAdoption.has(r.templateId) &&
-                <Button size="small" disabled={pendingAdoption} onClick={() => { setAdopting(r); setAdoptionPurpose(''); setAdoptionError(''); }}>{pendingAdoption ? 'Awaiting CCO' : 'Adopt'}</Button>}
-              {!r.adopted && latestForTemplate.map((a) => <Box key={a.requestId} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  {a.status !== 'PENDING_CCO_APPROVAL' && <Chip size="small" label={a.status === 'APPROVED' ? 'CCO approved' : a.status === 'CHANGES_REQUESTED' ? 'Changes requested' : 'Rejected'} />}
-                  {a.status === 'APPROVED' && <Button size="small" disabled={completeAdoption.isPending} onClick={() => completeAdoption.mutate(a.requestId)}>Activate</Button>}
-                  {['CHANGES_REQUESTED', 'REJECTED'].includes(a.status) && <Button size="small" onClick={() => { setAdopting(r); setAdoptionPurpose(a.purpose || ''); setAdoptionError(''); }}>Resubmit</Button>}
-                </Box>)}
-              {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Awaiting CCO" />}
+              {!r.adopted && (
+                <Button size="small" disabled={templatesWithActiveAdoption.has(r.templateId)}
+                  onClick={() => { setAdopting(r); setAdoptionPurpose(''); setAdoptionError(''); }}>
+                  {templatesWithActiveAdoption.has(r.templateId) ? 'Awaiting CCO' : 'Adopt'}
+                </Button>
+              )}
             </>
-            );
-          }}
+          )}
         />
       </DataCard>
 

@@ -21,8 +21,6 @@ public class AssessmentStatsDto {
     private long pendingInstances;
     private long submittedInstances;
     private long reviewQueue;
-    private long awaitingAttestation;
-    private long awaitingAttestationReview;
     private long awaitingFinalApproval;
     private long completedInstances;
     private long overdueInstances;

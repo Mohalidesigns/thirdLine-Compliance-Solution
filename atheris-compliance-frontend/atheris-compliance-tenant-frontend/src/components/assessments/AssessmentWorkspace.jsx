@@ -30,8 +30,6 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
     }]));
   }, [inst]);
   const [answers, setAnswers] = useState(null);
-  const [attest, setAttest] = useState(false);
-  const [roleDesignation, setRoleDesignation] = useState('');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [reviewNotes, setReviewNotes] = useState('');
@@ -39,11 +37,10 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
 
   const editable = mode === 'respond' && writable && canWriteAssessments && (inst?.respondentUserId === user?.userId)
     && ['PENDING', 'IN_PROGRESS', 'CHANGES_REQUESTED', 'RETURNED_FOR_REWORK', 'CLARIFICATION_REQUESTED'].includes(inst?.status);
-  const canRecordAttestation = mode === 'respond' && writable && canWriteAssessments && inst?.attestorUserId === user?.userId && 'NEEDS_ATTESTATION' === inst?.status;
   const responseSubmitted = ['SUBMITTED', 'RESUBMITTED', 'UNDER_REVIEW', 'PENDING_FINAL_APPROVAL', 'FINALISED', 'CLOSED'].includes(inst?.status);
   const reviewing = mode === 'review';
   const finalReview = mode === 'final';
-  const reviewingResponses = reviewing && inst?.status !== 'NEEDS_ATTESTATION';
+  const reviewingResponses = reviewing;
 
   const currentAnswers = answers ?? initialAnswers;
   const setAnswer = (qid, patch) => setAnswers((prev) => {
@@ -63,15 +60,9 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
   });
 
   const submit = useMutation({
-    mutationFn: () => api.assessments.submitResponses(instanceId),
+    mutationFn: () => api.assessments.submitInstance(instanceId),
     onSuccess: () => onDone(),
     onError: (e) => setError(e.message || 'Could not submit.'),
-  });
-
-  const attestation = useMutation({
-    mutationFn: () => api.assessments.attestInstance(instanceId, { statement: ATTESTATION, roleDesignation }),
-    onSuccess: () => { setAttest(false); detailQuery.refetch(); qc.invalidateQueries({ queryKey: ['assessments'] }); },
-    onError: (e) => setError(e.message || 'Could not record attestation.'),
   });
 
   const review = useMutation({
@@ -81,12 +72,6 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
     }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); onDone(); },
     onError: (e) => setError(e.message || 'Could not record review decision.'),
-  });
-
-  const reviewAttestation = useMutation({
-    mutationFn: (decision) => api.assessments.reviewAttestation(instanceId, { decision, notes: reviewNotes }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['assessments'] }); onDone(); },
-    onError: (e) => setError(e.message || 'Could not record attestation decision.'),
   });
 
   const finalDecision = useMutation({
@@ -222,20 +207,6 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
                 </Box>
               );
             })}
-            {canRecordAttestation && (
-              <Box>
-                <Button variant="outlined" onClick={() => setAttest((v) => !v)}>{attest ? 'Hide attestation' : 'Provide formal attestation'}</Button>
-                {attest && <Stack spacing={1} sx={{ mt: 1 }}>
-                  <Typography variant="body2" color="text.secondary">{ATTESTATION}</Typography>
-                  <FormControlLabel control={<Checkbox checked={attest} onChange={(e) => setAttest(e.target.checked)} />}
-                    label="I confirm this attestation" />
-                  <TextField size="small" label="Role / designation" value={roleDesignation} onChange={(e) => setRoleDesignation(e.target.value)} />
-                      <Button size="small" disabled={!attest || !roleDesignation.trim() || attestation.isPending} onClick={() => attestation.mutate()}>
-                    Record attestation
-                  </Button>
-                </Stack>}
-              </Box>
-            )}
             {(reviewing || finalReview) && (
               <TextField label={reviewing ? 'Compliance review notes' : 'Final approval comments'} multiline minRows={3}
                 value={reviewNotes} onChange={(e) => setReviewNotes(e.target.value)} />
@@ -255,16 +226,9 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
             <Button variant="outlined" disabled={save.isPending} onClick={() => { setError(''); save.mutate(); }}>
               {save.isPending ? 'Saving…' : 'Save progress'}
             </Button>
-              <Button variant="contained" disabled={submit.isPending || (inst.status === 'NEEDS_ATTESTATION' && !inst.attested)} onClick={() => { setError(''); submit.mutate(); }}>
+              <Button variant="contained" disabled={submit.isPending} onClick={() => { setError(''); submit.mutate(); }}>
               {submit.isPending ? 'Submitting…' : 'Submit assessment'}
             </Button>
-          </>
-        )}
-        {reviewing && inst?.status === 'NEEDS_ATTESTATION' && canWriteAssessments && (
-          <>
-            <Button color="error" disabled={reviewAttestation.isPending} onClick={() => reviewAttestation.mutate('REJECTED')}>Reject attestation</Button>
-            <Button color="warning" disabled={reviewAttestation.isPending} onClick={() => reviewAttestation.mutate('RETURNED_FOR_REWORK')}>Request new attestation</Button>
-            <Button variant="contained" disabled={reviewAttestation.isPending} onClick={() => reviewAttestation.mutate('ACCEPTED')}>Accept attestation</Button>
           </>
         )}
         {reviewingResponses && canWriteAssessments && (
@@ -333,5 +297,3 @@ function LinkedControlContext({ controlId, obligationId }) {
     </Stack>
   );
 }
-
-const ATTESTATION = 'I confirm that the information and supporting evidence provided in this assessment are accurate and complete to the best of my knowledge, and that material omissions have been disclosed.';

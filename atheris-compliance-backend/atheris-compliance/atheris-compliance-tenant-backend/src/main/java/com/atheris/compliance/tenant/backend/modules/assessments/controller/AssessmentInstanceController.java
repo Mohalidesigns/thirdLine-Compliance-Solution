@@ -2,8 +2,6 @@ package com.atheris.compliance.tenant.backend.modules.assessments.controller;
 
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentInstanceDto;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.SaveResponsesRequest;
-import com.atheris.compliance.tenant.backend.modules.assessments.dto.SubmitInstanceRequest;
-import com.atheris.compliance.tenant.backend.modules.assessments.dto.AttestationRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.dto.InstanceDecisionRequest;
 import com.atheris.compliance.tenant.backend.modules.assessments.service.AssessmentInstanceService;
 import com.atheris.compliance.tenant.backend.modules.users.entity.User;
@@ -57,18 +55,8 @@ public class AssessmentInstanceController {
     @PutMapping("/{id}/submit")
     @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
     public ResponseEntity<AssessmentInstanceDto> submit(@PathVariable Long id,
-                                                        @RequestBody(required = false) SubmitInstanceRequest req,
                                                         @AuthenticationPrincipal User u) {
-        boolean attest = req != null && Boolean.TRUE.equals(req.getAttest());
-        String statement = req == null ? null : req.getAttestationStatement();
-        return ResponseEntity.ok(service.submit(id, u, attest, statement));
-    }
-
-    @PutMapping("/{id}/respondent-submit")
-    @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
-    public ResponseEntity<AssessmentInstanceDto> submitResponses(@PathVariable Long id,
-                                                                 @AuthenticationPrincipal User u) {
-        return ResponseEntity.ok(service.submit(id, u, false, null));
+        return ResponseEntity.ok(service.submit(id, u));
     }
 
     @GetMapping("/review-queue")
@@ -92,28 +80,12 @@ public class AssessmentInstanceController {
         return ResponseEntity.ok(service.completedHistory(q, campaignId, u, page, size));
     }
 
-    @PostMapping("/{id}/attest")
-    @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
-    public ResponseEntity<AssessmentInstanceDto> attest(@PathVariable Long id,
-                                                        @RequestBody AttestationRequest req,
-                                                        @AuthenticationPrincipal User u) {
-        return ResponseEntity.ok(service.attest(id, req, u));
-    }
-
     @PutMapping("/{id}/review")
     @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
     public ResponseEntity<AssessmentInstanceDto> review(@PathVariable Long id,
                                                         @RequestBody InstanceDecisionRequest req,
                                                         @AuthenticationPrincipal User u) {
         return ResponseEntity.ok(service.decideReview(id, req, u));
-    }
-
-    @PutMapping("/{id}/attestation-review")
-    @PreAuthorize(AppRole.WRITE_ASSESSMENTS)
-    public ResponseEntity<AssessmentInstanceDto> reviewAttestation(@PathVariable Long id,
-                                                                   @RequestBody InstanceDecisionRequest req,
-                                                                   @AuthenticationPrincipal User u) {
-        return ResponseEntity.ok(service.reviewAttestation(id, req, u));
     }
 
     @PutMapping("/{id}/final-decision")

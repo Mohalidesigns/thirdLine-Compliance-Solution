@@ -170,19 +170,28 @@ public class EscalationEngine {
         String subject = candidate.subjectType();
         boolean finding = EscalationConstants.SUBJECT_FINDING.equals(subject);
         boolean control = EscalationConstants.SUBJECT_CONTROL.equals(subject);
+        boolean assessment = EscalationConstants.SUBJECT_ASSESSMENT.equals(subject);
         if (EscalationConstants.TRIGGER_OVERDUE.equals(trigger)) {
             return finding ? EscalationConstants.KEY_FINDING_OVERDUE
-                : control ? EscalationConstants.KEY_CONTROL_OVERDUE : EscalationConstants.KEY_RETURN_OVERDUE;
+                : control ? EscalationConstants.KEY_CONTROL_OVERDUE
+                : assessment ? EscalationConstants.KEY_ASSESSMENT_OVERDUE
+                : EscalationConstants.KEY_RETURN_OVERDUE;
         }
         if (EscalationConstants.TRIGGER_APPROACHING.equals(trigger)) {
             return finding ? EscalationConstants.KEY_FINDING_APPROACHING
-                : control ? EscalationConstants.KEY_CONTROL_APPROACHING : EscalationConstants.KEY_RETURN_APPROACHING;
+                : control ? EscalationConstants.KEY_CONTROL_APPROACHING
+                : assessment ? EscalationConstants.KEY_ASSESSMENT_APPROACHING
+                : EscalationConstants.KEY_RETURN_APPROACHING;
         }
         if (EscalationConstants.TRIGGER_DUE_TODAY.equals(trigger)) {
-            return control ? EscalationConstants.KEY_CONTROL_DUE_TODAY : EscalationConstants.KEY_RETURN_DUE_TODAY;
+            return control ? EscalationConstants.KEY_CONTROL_DUE_TODAY
+                : assessment ? EscalationConstants.KEY_ASSESSMENT_DUE_TODAY
+                : EscalationConstants.KEY_RETURN_DUE_TODAY;
         }
         return finding ? EscalationConstants.KEY_FINDING_REMINDER
-            : control ? EscalationConstants.KEY_CONTROL_REMINDER : EscalationConstants.KEY_RETURN_REMINDER;
+            : control ? EscalationConstants.KEY_CONTROL_REMINDER
+            : assessment ? EscalationConstants.KEY_ASSESSMENT_REMINDER
+            : EscalationConstants.KEY_RETURN_REMINDER;
     }
 
     private Map<String, String> baseVars(EscalationCandidate candidate, String trigger, int level) {

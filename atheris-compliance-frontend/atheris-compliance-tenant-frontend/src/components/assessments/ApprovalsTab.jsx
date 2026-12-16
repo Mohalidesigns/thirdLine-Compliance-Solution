@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert, Typography, Snackbar, Stack } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Box, Button, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert, Typography, Snackbar, Stack, Table, TableHead, TableRow, TableCell, TableBody, TableContainer, Paper } from '@mui/material';
 import { SectionTable, DataCard, StateBadge, CheckCircleIcon, XMarkIcon } from 'shared';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { canWrite } from '../../utils/rbac';
 
 const isCco = (user) => user?.role === 'CCO' || user?.role === 'TENANT_ADMIN';
 
+const statusMeta = (status) => {
+  if (status === 'CHANGES_REQUESTED') return { value: 'CHANGES_REQUESTED', label: 'Changes requested', tone: 'red' };
+  return { value: 'PENDING_CCO_APPROVAL', label: 'Awaiting CCO', tone: 'orange' };
+};
+
 export default function ApprovalsTab() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const reviewer = isCco(user);
   const [entity, setEntity] = useState(null);
@@ -38,11 +40,11 @@ export default function ApprovalsTab() {
   const rows = [
     ...adoptions.map((a) => ({
       kind: 'adoption', id: a.requestId, type: 'Template adoption', subject: a.templateName,
-      requester: a.requestedByName, cycle: a.cycle, created: a.createdAt, raw: a,
+      requester: a.requestedByName, status: a.status, created: a.createdAt, raw: a,
     })),
     ...campaigns.map((c) => ({
       kind: 'campaign', id: c.campaignId, type: 'Campaign scheduling', subject: c.name,
-      requester: c.decidedByName || '—', cycle: null, created: c.createdAt, raw: c,
+      requester: c.decidedByName || '—', status: 'PENDING_CCO_APPROVAL', created: c.createdAt, raw: c,
     })),
   ];
 
@@ -62,7 +64,7 @@ export default function ApprovalsTab() {
     { id: 'subject', label: 'Subject', truncate: true, minWidth: 240 },
     { id: 'requester', label: 'Requester' },
     { id: 'created', label: 'Submitted', render: (r) => r.created ? new Date(r.created).toLocaleDateString() : '—' },
-    { id: 'status', label: 'Status', render: () => <StateBadge value="PENDING_CCO_APPROVAL" label="Awaiting CCO" tone="orange" /> },
+    { id: 'status', label: 'Status', render: (r) => <StateBadge {...statusMeta(r.status)} /> },
   ];
 
   const busy = decideAdoption.isPending || decideCampaign.isPending;
@@ -80,9 +82,9 @@ export default function ApprovalsTab() {
           rowKey={(r) => `${r.kind}-${r.id}`}
           onRowClick={(r) => { setEntity(r); setMode(r.kind); }}
           emptyMessage="Nothing is awaiting approval."
-          actions={reviewer ? (r) => (
-            <Button size="small" onClick={() => { setEntity(r); setMode(r.kind); }}>Review</Button>
-          ) : undefined}
+          actions={(r) => (
+            <Button size="small" onClick={() => { setEntity(r); setMode(r.kind); }}>{reviewer ? 'Review' : 'View'}</Button>
+          )}
         />
       </DataCard>
 
@@ -98,10 +100,6 @@ export default function ApprovalsTab() {
             if (mode === 'adoption') decideAdoption.mutate({ id: entity.id, decision, notes });
             else decideCampaign.mutate({ id: entity.id, decision, notes });
           }}
-          onViewTemplate={() => {
-            const tid = entity.raw?.sourceTemplateId || entity.raw?.templateId;
-            if (tid) navigate(`/assessments/templates/${tid}`);
-          }}
         />
       )}
 
@@ -110,34 +108,58 @@ export default function ApprovalsTab() {
   );
 }
 
-function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onViewTemplate, templateDetail }) {
+function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, templateDetail }) {
   const [notes, setNotes] = useState('');
   const raw = entity.raw || {};
+  const decided = entity.status === 'CHANGES_REQUESTED';
+  const questions = templateDetail?.questions || [];
+
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle>{mode === 'adoption' ? 'Template adoption request' : 'Campaign approval request'}</DialogTitle>
       <DialogContent dividers>
         {!reviewer && <Alert severity="info" sx={{ mb: 2 }}>Only the CCO or Tenant Admin can approve or reject.</Alert>}
+        {decided && <Alert severity="warning" sx={{ mb: 2 }}>Changes were requested. Update the template and re-submit for approval.</Alert>}
         <Stack spacing={1}>
-          <Typography variant="subtitle2">{entity.subject}</Typography>
+          <Typography variant="subtitle1">{entity.subject}</Typography>
           {mode === 'adoption' ? (
             <>
-              <Typography variant="body2" color="text.secondary">From template: {raw.templateName || '—'}</Typography>
-              <Typography variant="body2" color="text.secondary">Category: {raw.templateCategory || '—'}</Typography>
-              <Typography variant="body2" color="text.secondary">Framework: {raw.templateFramework || '—'}</Typography>
-              <Typography variant="body2" color="text.secondary">Questions: {raw.questionCount ?? '—'}</Typography>
-              <Typography variant="body2" color="text.secondary">Version: {raw.templateVersion}</Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+                <Typography variant="body2" color="text.secondary">Category: {raw.templateCategory || '—'}</Typography>
+                <Typography variant="body2" color="text.secondary">Framework: {raw.templateFramework || '—'}</Typography>
+                <Typography variant="body2" color="text.secondary">Version: {raw.templateVersion}</Typography>
+                <Typography variant="body2" color="text.secondary">Questions: {questions.length || raw.questionCount || 0}</Typography>
+              </Box>
               <Typography variant="body2" color="text.secondary">Requested by: {raw.requestedByName || '—'}</Typography>
               <Typography variant="body2" color="text.secondary">Purpose: {raw.purpose || '—'}</Typography>
-              <Typography variant="subtitle2" sx={{ mt: 1 }}>Submitted configuration</Typography>
-              {(templateDetail?.questions || []).map((q) => <Typography key={q.questionId} variant="body2">
-                {raw.configuration?.questionIds?.includes(q.questionId) ? '✓' : '–'} {q.section || 'General'} · {q.text}
-              </Typography>)}
-              {raw.decisionNotes && <Alert severity="info">Previous CCO feedback: {raw.decisionNotes}</Alert>}
               {raw.templateDescription && <Typography variant="body2" color="text.secondary">{raw.templateDescription}</Typography>}
-              <Box>
-                <Button size="small" variant="outlined" onClick={onViewTemplate}>View full template</Button>
-              </Box>
+              {raw.decisionNotes && decided && <Alert severity="info">Previous CCO feedback: {raw.decisionNotes}</Alert>}
+
+              <Typography variant="subtitle2" sx={{ mt: 1 }}>Template questions</Typography>
+              {questions.length === 0 ? (
+                <Typography variant="body2" color="text.secondary">No questions in this template.</Typography>
+              ) : (
+                <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 320 }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Question</TableCell>
+                        <TableCell>Theme</TableCell>
+                        <TableCell>Type</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {questions.map((q) => (
+                        <TableRow key={q.questionId} hover>
+                          <TableCell>{q.text}</TableCell>
+                          <TableCell>{q.themeName || '—'}</TableCell>
+                          <TableCell>{q.responseType || '—'}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
             </>
           ) : (
             <>
@@ -146,23 +168,29 @@ function DecisionDialog({ entity, mode, reviewer, busy, onClose, onDecide, onVie
               <Typography variant="body2" color="text.secondary">Starts: {raw.plannedStartDate || '—'} · Deadline: {raw.responseDeadline || '—'}</Typography>
             </>
           )}
-          <TextField label="Decision notes" multiline minRows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          {!decided && (
+            <TextField label="Decision notes" multiline minRows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Close</Button>
-        <Button color="error" startIcon={<XMarkIcon size={16} />} disabled={!reviewer || busy}
-          onClick={() => onDecide('REJECTED', notes)}>
-          Reject
-        </Button>
-        <Button variant="outlined" disabled={!reviewer || busy}
-          onClick={() => onDecide('CHANGES_REQUESTED', notes)}>
-          Request changes
-        </Button>
-        <Button variant="contained" startIcon={<CheckCircleIcon size={16} />} disabled={!reviewer || busy}
-          onClick={() => onDecide('APPROVED', notes)}>
-          Approve
-        </Button>
+        {!decided && (
+          <>
+            <Button color="error" startIcon={<XMarkIcon size={16} />} disabled={!reviewer || busy}
+              onClick={() => onDecide('REJECTED', notes)}>
+              Reject
+            </Button>
+            <Button variant="outlined" disabled={!reviewer || busy}
+              onClick={() => onDecide('CHANGES_REQUESTED', notes)}>
+              Request changes
+            </Button>
+            <Button variant="contained" startIcon={<CheckCircleIcon size={16} />} disabled={!reviewer || busy}
+              onClick={() => onDecide('APPROVED', notes)}>
+              Approve
+            </Button>
+          </>
+        )}
       </DialogActions>
     </Dialog>
   );

@@ -12,6 +12,7 @@ const SUBJECT_TYPES = [
   { value: 'RETURN', label: 'Returns' },
   { value: 'CONTROL', label: 'Controls' },
   { value: 'FINDING', label: 'Findings' },
+  { value: 'ASSESSMENT', label: 'Assessments' },
 ];
 const UNITS = [
   { value: 'DAYS', label: 'Days' },

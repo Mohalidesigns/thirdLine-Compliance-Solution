@@ -54,7 +54,7 @@ export default function AssessmentsPage() {
     <Box>
       <PageHeader
         title="Assessments"
-        subtitle="Question bank, assessment templates, campaigns and attestation"
+        subtitle="Question bank, assessment templates, campaigns and reviews"
       />
       <SectionTabs tabs={tabs} value={tab} onChange={setTab} sx={{ mb: 3 }} />
       {tab === 'questions' && <QuestionBankTab writable={writable} />}
@@ -81,7 +81,6 @@ function DashboardTab({ stats, loading }) {
     { key: 'activeCampaigns', label: 'Active campaigns', value: stats.activeCampaigns ?? 0, tone: 'blue' },
     { key: 'inProgress', label: 'In progress', value: stats.pendingInstances ?? 0, tone: 'amber' },
     { key: 'reviews', label: 'Awaiting review', value: stats.reviewQueue ?? 0, tone: 'orange', onSelect: () => navigate('/assessments?tab=reviews') },
-    { key: 'attestation', label: 'Awaiting attestation', value: stats.awaitingAttestationReview ?? 0, tone: 'purple', onSelect: () => navigate('/assessments?tab=reviews') },
     { key: 'overdue', label: 'Overdue', value: stats.overdueInstances ?? 0, tone: 'red' },
     { key: 'completed', label: 'Finalised', value: stats.completedInstances ?? 0, tone: 'green' },
     { key: 'gaps', label: 'Compliance gaps', value: stats.complianceGaps ?? 0, tone: 'red', onSelect: () => navigate('/assessments?tab=reports') },

@@ -11,8 +11,10 @@ import java.util.List;
 @Repository
 public interface AssessmentAdoptionRequestRepository extends JpaRepository<AssessmentAdoptionRequest, Long> {
     List<AssessmentAdoptionRequest> findByStatusOrderByCreatedAtDesc(String status);
+    List<AssessmentAdoptionRequest> findByStatusInOrderByCreatedAtDesc(List<String> statuses);
     Page<AssessmentAdoptionRequest> findByStatusInOrderByCreatedAtDesc(List<String> statuses, Pageable p);
     List<AssessmentAdoptionRequest> findByTemplateIdOrderByCreatedAtDesc(Long templateId);
     List<AssessmentAdoptionRequest> findByTemplateIdAndStatusOrderByCreatedAtDesc(Long templateId, String status);
+    List<AssessmentAdoptionRequest> findByTemplateIdAndStatusInOrderByCreatedAtDesc(Long templateId, List<String> statuses);
     long countByStatus(String status);
 }

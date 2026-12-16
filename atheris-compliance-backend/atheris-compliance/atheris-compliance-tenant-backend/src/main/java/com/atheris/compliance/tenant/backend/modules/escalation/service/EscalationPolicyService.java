@@ -411,8 +411,9 @@ public class EscalationPolicyService {
         String subjectType = req.getSubjectType() == null ? "" : req.getSubjectType().trim().toUpperCase(Locale.ROOT);
         if (!EscalationConstants.SUBJECT_RETURN.equals(subjectType)
             && !EscalationConstants.SUBJECT_CONTROL.equals(subjectType)
-            && !EscalationConstants.SUBJECT_FINDING.equals(subjectType))
-            throw ApiException.badRequest("invalid_subject_type", "subjectType must be RETURN, CONTROL or FINDING");
+            && !EscalationConstants.SUBJECT_FINDING.equals(subjectType)
+            && !EscalationConstants.SUBJECT_ASSESSMENT.equals(subjectType))
+            throw ApiException.badRequest("invalid_subject_type", "subjectType must be RETURN, CONTROL, FINDING or ASSESSMENT");
         if (req.getReminderStartValue() != null && req.getReminderStartValue() < 0)
             throw ApiException.badRequest("invalid_reminder_start", "Remind before cannot be negative");
         if (req.getReminderRepeatValue() != null && req.getReminderRepeatValue() < 0)

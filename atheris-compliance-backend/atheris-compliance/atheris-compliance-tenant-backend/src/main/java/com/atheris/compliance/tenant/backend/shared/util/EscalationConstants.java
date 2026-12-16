@@ -7,6 +7,7 @@ public final class EscalationConstants {
     public static final String SUBJECT_RETURN = "RETURN";
     public static final String SUBJECT_CONTROL = "CONTROL";
     public static final String SUBJECT_FINDING = "FINDING";
+    public static final String SUBJECT_ASSESSMENT = "ASSESSMENT";
 
     public static final String TARGET_ASSIGNEE = "ASSIGNEE";
     public static final String TARGET_MANAGER = "MANAGER";
@@ -57,4 +58,9 @@ public final class EscalationConstants {
     public static final String KEY_RETURN_CHANGES_REQUESTED = "return.filing.changes_requested";
 
     public static final String KEY_TASK_ASSIGNED = "task.assigned";
+
+    public static final String KEY_ASSESSMENT_APPROACHING = "assessment.due.approaching";
+    public static final String KEY_ASSESSMENT_DUE_TODAY = "assessment.due.today";
+    public static final String KEY_ASSESSMENT_REMINDER = "assessment.due.reminder";
+    public static final String KEY_ASSESSMENT_OVERDUE = "assessment.due.overdue";
 }

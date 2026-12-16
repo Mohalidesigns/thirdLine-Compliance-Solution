@@ -73,6 +73,9 @@ public class EscalationDefaultSeeder implements ApplicationRunner {
                 3, 1, true, true, findingLevels());
             seed(EscalationConstants.SUBJECT_FINDING, "HIGH", "High Finding Escalation",
                 5, 2, true, true, findingLevels());
+            seed(EscalationConstants.SUBJECT_ASSESSMENT, null, "Standard Assessment Escalation",
+                10, 2, true, true, assessmentLevels());
+            seedLevels(EscalationConstants.SUBJECT_ASSESSMENT, null, managedStandard(1, 3, 7), assessmentLevels());
             repinUntouchedFilings();
         } catch (Throwable e) {
             log.error("[EscalationSeeder] failed: {}", e.getMessage(), e);
@@ -121,6 +124,10 @@ public class EscalationDefaultSeeder implements ApplicationRunner {
 
     private static List<EscalationLevelRequest> findingLevels() {
         return headLevels(0, 3, 7);
+    }
+
+    private static List<EscalationLevelRequest> assessmentLevels() {
+        return headLevels(1, 3, 7);
     }
 
     private static List<EscalationLevelRequest> controlLevels() {

@@ -226,12 +226,12 @@ public class AssessmentTemplateService {
     }
 
     private Set<Long> openPendingTemplateIds() {
-        return adoptionRequests.findByStatusOrderByCreatedAtDesc("PENDING_CCO_APPROVAL").stream()
+        return adoptionRequests.findByStatusInOrderByCreatedAtDesc(List.of("PENDING_CCO_APPROVAL", "CHANGES_REQUESTED")).stream()
             .map(a -> a.getTemplateId()).collect(java.util.stream.Collectors.toSet());
     }
 
     private boolean hasOpenPending(Long templateId) {
-        return !adoptionRequests.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL").isEmpty();
+        return !adoptionRequests.findByTemplateIdAndStatusInOrderByCreatedAtDesc(templateId, List.of("PENDING_CCO_APPROVAL", "CHANGES_REQUESTED")).isEmpty();
     }
 
     private List<TemplateQuestionDto> questionsOf(AssessmentTemplate t) {

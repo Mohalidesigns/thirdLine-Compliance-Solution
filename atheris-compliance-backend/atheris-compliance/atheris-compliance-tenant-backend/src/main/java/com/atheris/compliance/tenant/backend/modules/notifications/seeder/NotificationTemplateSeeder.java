@@ -65,6 +65,12 @@ public class NotificationTemplateSeeder implements ApplicationRunner {
         + "Due date: {{dueDate}}\n"
         + "Period: {{period}}\n";
 
+    private static final String ASSESSMENT_DETAILS = "Assessment: {{assessmentName}}\n"
+        + "Template: {{templateName}}\n"
+        + "Department: {{department}}\n"
+        + "Respondent: {{responsiblePerson}}\n"
+        + "Due date: {{dueDate}}";
+
     @Override
     public void run(ApplicationArguments args) {
         try {
@@ -210,6 +216,22 @@ public class NotificationTemplateSeeder implements ApplicationRunner {
             templates.upgradeSubject(EscalationConstants.KEY_FINDING_RAISED,
                 "Action required: Finding raised against control {{controlName}}",
                 "Action required: finding #{{findingId}} remediation");
+            templates.ensure(EscalationConstants.KEY_ASSESSMENT_APPROACHING,
+                "Upcoming assessment: {{assessmentName}}",
+                "Hi {{recipientName}},\n\nThe assessment \"{{assessmentName}}\" is due on {{dueDate}} "
+                    + "({{daysLeft}} day(s) left) — please complete and submit your responses.\n\n" + ASSESSMENT_DETAILS, true);
+            templates.ensure(EscalationConstants.KEY_ASSESSMENT_DUE_TODAY,
+                "Due today: assessment {{assessmentName}}",
+                "Hi {{recipientName}},\n\nThe assessment \"{{assessmentName}}\" is due today ({{dueDate}}) "
+                    + "— please submit it now to avoid escalation.\n\n" + ASSESSMENT_DETAILS, true);
+            templates.ensure(EscalationConstants.KEY_ASSESSMENT_REMINDER,
+                "Reminder: assessment {{assessmentName}} due {{dueDate}}",
+                "Hi {{recipientName}},\n\nThis is a reminder that the assessment \"{{assessmentName}}\" is still due on "
+                    + "{{dueDate}} ({{daysLeft}} day(s) left) — please submit to avoid escalation.\n\n" + ASSESSMENT_DETAILS, true);
+            templates.ensure(EscalationConstants.KEY_ASSESSMENT_OVERDUE,
+                "[L{{level}}] Overdue assessment: {{assessmentName}}",
+                "The assessment \"{{assessmentName}}\" was due on {{dueDate}} and is {{daysLate}} day(s) overdue.\n\n"
+                    + ASSESSMENT_DETAILS + "\n\nEscalated to level {{level}}.", true);
             log.info("[TemplateSeeder] notification templates ensured");
         } catch (Throwable e) {
             log.error("[TemplateSeeder] failed: {}", e.getMessage(), e);

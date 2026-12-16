@@ -16,17 +16,14 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
     templateId: campaign.templateId ? String(campaign.templateId) : '',
     respondentIds: campaign.respondents?.userIds?.map(String) || [],
     reviewerUserId: campaign.settings?.reviewerUserId ? String(campaign.settings.reviewerUserId) : '',
-    attestorUserId: campaign.respondents?.attestorUserId ? String(campaign.respondents.attestorUserId) : '',
     departmentId: campaign.scope?.departmentId ? String(campaign.scope.departmentId) : '',
     teamId: campaign.scope?.teamId ? String(campaign.scope.teamId) : '',
     notApplicableAllowed: campaign.settings?.notApplicableAllowed ?? true,
-    attestationRequired: campaign.settings?.attestationRequired ?? true,
     partialCompletionAllowed: campaign.settings?.partialCompletionAllowed ?? false,
     evidenceRequired: campaign.settings?.evidenceRequired ?? true,
     plannedStartDate: campaign.plannedStartDate || '',
     responseDeadline: campaign.responseDeadline || '',
     reviewDeadline: campaign.reviewDeadline || '',
-    attestationDeadline: campaign.attestationDeadline || '',
   });
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const [error, setError] = useState('');
@@ -53,7 +50,6 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
   const selectedDepartment = departments.find((n) => String(n.department.departmentId) === form.departmentId);
   const teams = selectedDepartment?.teams || [];
   const users = usersQuery.data || [];
-  const selectedAttestor = users.find((person) => String(person.userId) === form.attestorUserId);
   const selectedUsers = users.filter((person) => form.respondentIds.includes(String(person.userId)));
   const mismatchedRespondents = selectedUsers.filter((person) => {
     if (!form.departmentId && !form.teamId) return false;
@@ -65,13 +61,13 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
   const save = useMutation({
     mutationFn: () => {
       const payload = { ...form, templateId: form.templateId ? Number(form.templateId) : null,
-        respondents: { ...(campaign.respondents || {}), userIds: form.respondentIds.map(Number), attestorUserId: form.attestorUserId ? Number(form.attestorUserId) : null },
+        respondents: { ...(campaign.respondents || {}), userIds: form.respondentIds.map(Number) },
         scope: { ...(campaign.scope || {}), departmentId: form.departmentId ? Number(form.departmentId) : null, teamId: form.teamId ? Number(form.teamId) : null },
         settings: { ...(campaign.settings || {}), reviewerUserId: form.reviewerUserId ? Number(form.reviewerUserId) : null,
-          notApplicableAllowed: form.notApplicableAllowed, attestationRequired: form.attestationRequired,
+          notApplicableAllowed: form.notApplicableAllowed,
           partialCompletionAllowed: form.partialCompletionAllowed, evidenceRequired: form.evidenceRequired } };
-       ['respondentIds', 'attestorUserId', 'reviewerUserId', 'departmentId', 'teamId', 'notApplicableAllowed', 'attestationRequired', 'partialCompletionAllowed', 'evidenceRequired'].forEach((k) => delete payload[k]);
-      ['plannedStartDate', 'responseDeadline', 'reviewDeadline', 'attestationDeadline'].forEach((k) => {
+       ['respondentIds', 'reviewerUserId', 'departmentId', 'teamId', 'notApplicableAllowed', 'partialCompletionAllowed', 'evidenceRequired'].forEach((k) => delete payload[k]);
+      ['plannedStartDate', 'responseDeadline', 'reviewDeadline'].forEach((k) => {
         if (!payload[k]) payload[k] = null;
       });
       return editing ? api.assessments.updateCampaign(campaign.campaignId, payload)
@@ -110,11 +106,6 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
             <MenuItem value="">All units in department</MenuItem>
             {teams.map((n) => <MenuItem key={n.team.teamId} value={String(n.team.teamId)}>{n.team.name}</MenuItem>)}
           </TextField>}
-          <TextField select label="Management attestor" required={form.attestationRequired} value={form.attestorUserId}
-            onChange={(e) => set('attestorUserId', e.target.value)}>
-            <MenuItem value="">Select an attestor</MenuItem>
-            {users.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>{person.fullName} · {person.jobTitle || person.roleName || person.role}</MenuItem>)}
-          </TextField>
           <TextField select label="Compliance reviewer" value={form.reviewerUserId} onChange={(e) => set('reviewerUserId', e.target.value)}>
             <MenuItem value="">CCO review queue</MenuItem>
             {users.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>{person.fullName} · {person.jobTitle || person.roleName || person.role}</MenuItem>)}
@@ -130,11 +121,9 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
             <TextField label="Planned start" type="date" sx={{ flex: '1 1 200px' }} InputLabelProps={{ shrink: true }} value={form.plannedStartDate} onChange={(e) => set('plannedStartDate', e.target.value)} />
             <TextField label="Response deadline" type="date" sx={{ flex: '1 1 200px' }} InputLabelProps={{ shrink: true }} value={form.responseDeadline} onChange={(e) => set('responseDeadline', e.target.value)} />
             <TextField label="Review deadline" type="date" sx={{ flex: '1 1 200px' }} InputLabelProps={{ shrink: true }} value={form.reviewDeadline} onChange={(e) => set('reviewDeadline', e.target.value)} />
-            <TextField label="Attestation deadline" type="date" sx={{ flex: '1 1 200px' }} InputLabelProps={{ shrink: true }} value={form.attestationDeadline} onChange={(e) => set('attestationDeadline', e.target.value)} />
           </Box>
           <Stack spacing={0.5}>
-            <ListItemText primary="Assessment rules" secondary={`Scope: ${selectedDepartment?.department.name || 'Whole organisation'}${form.teamId ? ` · ${teams.find((n) => String(n.team.teamId) === form.teamId)?.team.name || ''}` : ''}. Attestor: ${selectedAttestor?.fullName || (form.attestationRequired ? 'required' : 'none')}.`} />
-            <FormControlLabel control={<Checkbox checked={form.attestationRequired} onChange={(e) => set('attestationRequired', e.target.checked)} />} label="Require separate management attestation" />
+            <ListItemText primary="Assessment rules" secondary={`Scope: ${selectedDepartment?.department.name || 'Whole organisation'}${form.teamId ? ` · ${teams.find((n) => String(n.team.teamId) === form.teamId)?.team.name || ''}` : ''}.`} />
             <FormControlLabel control={<Checkbox checked={form.notApplicableAllowed} onChange={(e) => set('notApplicableAllowed', e.target.checked)} />} label="Allow Not Applicable responses" />
             <FormControlLabel control={<Checkbox checked={form.partialCompletionAllowed} onChange={(e) => set('partialCompletionAllowed', e.target.checked)} />} label="Allow partial submission" />
             <FormControlLabel control={<Checkbox checked={form.evidenceRequired} onChange={(e) => set('evidenceRequired', e.target.checked)} />} label="Require evidence where questions specify it" />
@@ -144,7 +133,7 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={!form.name.trim() || !form.templateId || !form.respondentIds.length
-          || (form.attestationRequired && !form.attestorUserId) || mismatchedRespondents.length > 0 || save.isPending} onClick={() => save.mutate()}>
+          || mismatchedRespondents.length > 0 || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? 'Saving…' : 'Save'}
         </Button>
       </DialogActions>

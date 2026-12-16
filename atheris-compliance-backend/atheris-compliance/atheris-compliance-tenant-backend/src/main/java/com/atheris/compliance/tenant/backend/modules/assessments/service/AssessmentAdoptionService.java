@@ -47,7 +47,8 @@ public class AssessmentAdoptionService {
 
     @Transactional(readOnly = true)
     public List<AdoptionRequestDto> queue() {
-        return repo.findByStatusOrderByCreatedAtDesc("PENDING_CCO_APPROVAL").stream().map(this::toDto).toList();
+        return repo.findByStatusInOrderByCreatedAtDesc(List.of("PENDING_CCO_APPROVAL", "CHANGES_REQUESTED")).stream()
+            .map(this::toDto).toList();
     }
 
     @Transactional(readOnly = true)
@@ -118,7 +119,7 @@ public class AssessmentAdoptionService {
     public void upsertPendingApproval(Long templateId, Map<String, Object> scoring) {
         AssessmentTemplate t = templates.findById(templateId)
             .orElseThrow(() -> ApiException.notFound("Template not found: " + templateId));
-        AssessmentAdoptionRequest existing = repo.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL")
+        AssessmentAdoptionRequest existing = repo.findByTemplateIdOrderByCreatedAtDesc(templateId)
             .stream().findFirst().orElse(null);
         List<com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQuestionRequest> currentQuestions =
             templateQuestions.findByTemplateIdOrderByOrdinalAsc(templateId).stream()
@@ -132,6 +133,15 @@ public class AssessmentAdoptionService {
             existing.setSubmittedAdoptedTemplateId(templateId);
             existing.setSubmittedQuestions(currentQuestions);
             existing.setSubmittedScoring(scoring);
+            if (!"PENDING_CCO_APPROVAL".equals(existing.getStatus())) {
+                existing.setStatus("PENDING_CCO_APPROVAL");
+                existing.setDecision(null);
+                existing.setDecisionNotes(null);
+                existing.setDecidedByUserId(null);
+                existing.setDecidedByName(null);
+                existing.setDecidedAt(null);
+                existing.setCycle((existing.getCycle() == null ? 1 : existing.getCycle()) + 1);
+            }
             repo.save(existing);
             audit.logCurrentUser("assessment_adoption_refreshed", "assessment_adoption", existing.getRequestId(),
                 Map.of("templateVersion", t.getVersion()));
@@ -178,7 +188,12 @@ public class AssessmentAdoptionService {
         repo.save(r);
         recordApproval("TEMPLATE_ADOPTION", r.getRequestId(), "CCO_ADOPTION", r.getTemplateVersion(), d, notes,
             previous, d, u);
-        audit.logCurrentUser("assessment_adoption_" + d.toLowerCase(), "assessment_adoption", id, Map.of("decision", d));
+        if ("APPROVED".equals(d)) {
+            activate(r, u);
+            audit.logCurrentUser("assessment_adoption_approved", "assessment_adoption", id, Map.of("decision", d, "activated", true));
+        } else {
+            audit.logCurrentUser("assessment_adoption_" + d.toLowerCase(), "assessment_adoption", id, Map.of("decision", d));
+        }
         return toDto(r);
     }
 
@@ -189,8 +204,13 @@ public class AssessmentAdoptionService {
         if (!"APPROVED".equals(r.getStatus())) {
             throw ApiException.conflict("not_approved", "Only an approved adoption request can be completed");
         }
+        activate(r, u);
+        return toDto(r);
+    }
+
+    private void activate(AssessmentAdoptionRequest r, User u) {
         if (r.getAdoptedTemplateId() != null) {
-            return toDto(r);
+            return;
         }
         AssessmentTemplate t = templates.findById(r.getTemplateId())
             .orElseThrow(() -> ApiException.notFound("Template not found: " + r.getTemplateId()));
@@ -204,11 +224,10 @@ public class AssessmentAdoptionService {
         r.setSubmittedAdoptedTemplateId(t.getTemplateId());
         r.setAdoptedTemplateId(t.getTemplateId());
         repo.save(r);
-        recordApproval("TEMPLATE_ADOPTION", id, "ADOPTION_COMPLETED", t.getVersion(), "ADOPTED",
+        recordApproval("TEMPLATE_ADOPTION", r.getRequestId(), "ADOPTION_COMPLETED", t.getVersion(), "ADOPTED",
             null, "APPROVED", "ADOPTED", u);
-        audit.logCurrentUser("assessment_adoption_completed", "assessment_adoption", id,
+        audit.logCurrentUser("assessment_adoption_completed", "assessment_adoption", r.getRequestId(),
             Map.of("adoptedTemplateId", t.getTemplateId(), "version", t.getVersion()));
-        return toDto(r);
     }
 
     private void notifyCco(AssessmentAdoptionRequest r, AssessmentTemplate t) {

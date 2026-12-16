@@ -306,7 +306,6 @@ public class AssessmentCampaignService {
                 .departmentId(departmentId)
                 .departmentName(departmentName)
                 .teamId(teamId)
-                .attestorUserId(attestorId(c.getRespondents()))
                 .scoringSnapshot(c.getScoring())
                 .settingsSnapshot(c.getSettings())
                 .status("PENDING")
@@ -358,7 +357,7 @@ public class AssessmentCampaignService {
     }
 
     private boolean hasPendingApproval(Long templateId) {
-        return !adoptionRequests.findByTemplateIdAndStatusOrderByCreatedAtDesc(templateId, "PENDING_CCO_APPROVAL").isEmpty();
+        return !adoptionRequests.findByTemplateIdAndStatusInOrderByCreatedAtDesc(templateId, java.util.List.of("PENDING_CCO_APPROVAL", "CHANGES_REQUESTED")).isEmpty();
     }
 
     private boolean materialChange(AssessmentCampaign c, AssessmentCampaignRequest req) {
@@ -405,19 +404,6 @@ public class AssessmentCampaignService {
                 }
             }
         }
-        Integer attestor = attestorId(campaign.getRespondents());
-        boolean attestationRequired = !Boolean.FALSE.equals(setting(campaign.getSettings(), "attestationRequired"));
-        if (attestationRequired && attestor == null && !respondentIds.isEmpty()) {
-            throw ApiException.badRequest("attestor_required", "Assign a manager or authorised attestor for this campaign");
-        }
-        if (attestor != null) {
-            User attestorUser = users.findById(attestor).filter(u -> Boolean.TRUE.equals(u.getIsActive()))
-                .orElseThrow(() -> ApiException.badRequest("invalid_attestor", "The assigned attestor must be an active organisation user"));
-            if (AppRole.ANALYST.equals(attestorUser.getRole()) || AppRole.RETURN_CONTRIBUTOR.equals(attestorUser.getRole())
-                    || AppRole.CONTROL_CONTRIBUTOR.equals(attestorUser.getRole())) {
-                throw ApiException.badRequest("invalid_attestor", "Select a manager, CCO or authorised responsible person as attestor");
-            }
-        }
     }
 
     private Department selectedDepartment(Map<String, Object> scope) {
@@ -428,12 +414,6 @@ public class AssessmentCampaignService {
 
     private Integer selectedTeamId(Map<String, Object> scope) {
         return integer(scope == null ? null : scope.get("teamId"));
-    }
-
-    private static Integer attestorId(Map<String, Object> respondents) {
-        if (respondents == null) return null;
-        Object value = respondents.get("attestorUserId");
-        return integer(value);
     }
 
     private static Object setting(Map<String, Object> settings, String key) {

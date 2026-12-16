@@ -1023,10 +1023,7 @@ export const api = {
     saveInstanceResponses: (id, responses) => request(`/assessment-instances/${id}/responses`, {
       method: 'PUT', body: JSON.stringify({ responses }),
     }),
-    submitInstance: (id, data) => request(`/assessment-instances/${id}/submit`, {
-      method: 'PUT', body: JSON.stringify(data || {}),
-    }),
-    submitResponses: (id) => request(`/assessment-instances/${id}/respondent-submit`, { method: 'PUT' }),
+    submitInstance: (id) => request(`/assessment-instances/${id}/submit`, { method: 'PUT' }),
     reviewQueue: (params = {}, opts = {}) => {
       const qs = new URLSearchParams();
       Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
@@ -1039,9 +1036,7 @@ export const api = {
       const s = qs.toString();
       return request(`/assessment-instances/history${s ? '?' + s : ''}`, { signal: opts.signal });
     },
-    attestInstance: (id, data) => request(`/assessment-instances/${id}/attest`, { method: 'POST', body: JSON.stringify(data) }),
     reviewInstance: (id, data) => request(`/assessment-instances/${id}/review`, { method: 'PUT', body: JSON.stringify(data) }),
-    reviewAttestation: (id, data) => request(`/assessment-instances/${id}/attestation-review`, { method: 'PUT', body: JSON.stringify(data) }),
     decideInstance: (id, data) => request(`/assessment-instances/${id}/final-decision`, { method: 'PUT', body: JSON.stringify(data) }),
     convertAssessmentGap: (responseId) => request(`/assessment-instances/responses/${responseId}/convert-gap`, { method: 'POST' }),
     reports: (params = {}, opts = {}) => {
