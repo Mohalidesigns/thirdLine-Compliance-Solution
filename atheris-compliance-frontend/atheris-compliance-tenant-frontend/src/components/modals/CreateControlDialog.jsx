@@ -180,6 +180,41 @@ export default function CreateControlDialog({ open, onClose, onSaved, onSnackbar
           </Field>
 
           <Divider sx={{ my: 2 }} />
+          <Typography variant="overline" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600, letterSpacing: '0.05em', lineHeight: 2 }}>Reminders</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+            Defaults follow the test frequency. Change the lead here to give this control its own reminder rule.
+          </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+            <Field label="Remind before" sx={{ mb: 0 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 1 }}>
+                <TextField fullWidth size="small" type="number" value={form.reminderStartValue}
+                  slotProps={{ htmlInput: { min: 0 } }}
+                  onChange={e => { setRemindersTouched(true); set('reminderStartValue', e.target.value); }} />
+                <TextField select fullWidth size="small" value={form.reminderStartUnit}
+                  onChange={e => { setRemindersTouched(true); set('reminderStartUnit', e.target.value); }}>
+                  <MenuItem value="DAYS">Days</MenuItem><MenuItem value="HOURS">Hours</MenuItem>
+                </TextField>
+              </Box>
+              {String(form.reminderStartValue).trim() !== '' && Number(form.reminderStartValue) === 0 && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                  No advance reminder is sent.
+                </Typography>
+              )}
+            </Field>
+            <Field label="Remind after every" sx={{ mb: 0 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 1 }}>
+                <TextField fullWidth size="small" type="number" value={form.reminderRepeatValue}
+                  slotProps={{ htmlInput: { min: 0 } }}
+                  onChange={e => { setRemindersTouched(true); set('reminderRepeatValue', e.target.value); }} />
+                <TextField select fullWidth size="small" value={form.reminderRepeatUnit}
+                  onChange={e => { setRemindersTouched(true); set('reminderRepeatUnit', e.target.value); }}>
+                  <MenuItem value="DAYS">Days</MenuItem><MenuItem value="HOURS">Hours</MenuItem>
+                </TextField>
+              </Box>
+            </Field>
+          </Box>
+
+          <Divider sx={{ my: 2 }} />
           <Typography variant="overline" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600, letterSpacing: '0.05em', lineHeight: 2 }}>Ownership & schedule</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <Field label="Control owner" sx={{ mb: 0 }}>
@@ -210,41 +245,12 @@ export default function CreateControlDialog({ open, onClose, onSaved, onSnackbar
           <Accordion disableGutters elevation={0}
             sx={{ mt: 2, border: '1px solid', borderColor: 'divider', borderRadius: 1, '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ChevronDownIcon size={18} />}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>Reminders &amp; escalation</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>Escalation</Typography>
             </AccordionSummary>
             <AccordionDetails>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-                Defaults follow the test frequency. Change the lead here to give this control its own reminder rule.
+                The ladder that runs after the due date.
               </Typography>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                <Field label="Remind before" sx={{ mb: 0 }}>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 1 }}>
-                    <TextField fullWidth size="small" type="number" value={form.reminderStartValue}
-                      slotProps={{ htmlInput: { min: 0 } }}
-                      onChange={e => { setRemindersTouched(true); set('reminderStartValue', e.target.value); }} />
-                    <TextField select fullWidth size="small" value={form.reminderStartUnit}
-                      onChange={e => { setRemindersTouched(true); set('reminderStartUnit', e.target.value); }}>
-                      <MenuItem value="DAYS">Days</MenuItem><MenuItem value="HOURS">Hours</MenuItem>
-                    </TextField>
-                  </Box>
-                  {String(form.reminderStartValue).trim() !== '' && Number(form.reminderStartValue) === 0 && (
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                      No advance reminder is sent.
-                    </Typography>
-                  )}
-                </Field>
-                <Field label="Remind after every" sx={{ mb: 0 }}>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 1 }}>
-                    <TextField fullWidth size="small" type="number" value={form.reminderRepeatValue}
-                      slotProps={{ htmlInput: { min: 0 } }}
-                      onChange={e => { setRemindersTouched(true); set('reminderRepeatValue', e.target.value); }} />
-                    <TextField select fullWidth size="small" value={form.reminderRepeatUnit}
-                      onChange={e => { setRemindersTouched(true); set('reminderRepeatUnit', e.target.value); }}>
-                      <MenuItem value="DAYS">Days</MenuItem><MenuItem value="HOURS">Hours</MenuItem>
-                    </TextField>
-                  </Box>
-                </Field>
-              </Box>
               {levels.map((n) => (
                 <Box key={n} sx={{ mt: 1.5 }}>
                   <Typography variant="caption" sx={{ fontWeight: 600 }}>Level {n}</Typography>

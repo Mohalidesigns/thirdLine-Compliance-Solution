@@ -351,30 +351,11 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
                 The deadline is anchored to the event — configure the trigger on the return.
               </Alert>
             )}
-          </>
-        )}
-
-        {canEditSchedule && tab === ESCALATION_TAB && (
-          <>
-            <TextField select fullWidth size="small" label="Escalation policy" value={policyChoice}
-              onChange={e => setPolicyChoice(e.target.value)} sx={{ mb: 2 }}>
-              <MenuItem value={CUSTOM}>Custom for this return (edit reminders &amp; ladder)</MenuItem>
-              {templates.map(t => (
-                <MenuItem key={t.policyId} value={String(t.policyId)}>
-                  {t.name}{t.frequencyScope ? ` (${t.frequencyScope.toLowerCase()})` : ''}
-                </MenuItem>
-              ))}
-            </TextField>
-            {policyChoice !== CUSTOM ? (
-              <Typography variant="body2" color="text.secondary">
-                This return follows a shared template — edit it in Settings → Notifications, or choose
-                “Custom for this return” to give this return its own reminders and ladder.
-              </Typography>
-            ) : !escalation ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={22} /></Box>
-            ) : (
+            {policyChoice === CUSTOM && escalation && (
               <>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                <Divider sx={{ my: 2 }} />
+                <Typography variant="overline" color="text.secondary">Reminders</Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
                   <Box>
                     <Typography variant="caption" sx={{ display: 'block', mb: 0.5, fontWeight: 600, color: 'text.secondary' }}>
                       Remind before
@@ -404,7 +385,31 @@ export default function ReturnEditDialog({ open, item, canEditSchedule, onClose,
                     </Box>
                   </Box>
                 </Box>
-                <Divider sx={{ my: 2 }} />
+              </>
+            )}
+          </>
+        )}
+
+        {canEditSchedule && tab === ESCALATION_TAB && (
+          <>
+            <TextField select fullWidth size="small" label="Escalation policy" value={policyChoice}
+              onChange={e => setPolicyChoice(e.target.value)} sx={{ mb: 2 }}>
+              <MenuItem value={CUSTOM}>Custom for this return (edit the ladder)</MenuItem>
+              {templates.map(t => (
+                <MenuItem key={t.policyId} value={String(t.policyId)}>
+                  {t.name}{t.frequencyScope ? ` (${t.frequencyScope.toLowerCase()})` : ''}
+                </MenuItem>
+              ))}
+            </TextField>
+            {policyChoice !== CUSTOM ? (
+              <Typography variant="body2" color="text.secondary">
+                This return follows a shared template — edit it in Settings → Notifications, or choose
+                “Custom for this return” to give this return its own ladder.
+              </Typography>
+            ) : !escalation ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}><CircularProgress size={22} /></Box>
+            ) : (
+              <>
                 <Typography variant="overline" color="text.secondary">Ladder (after the due date)</Typography>
                 {escalation.levels.slice(0, levelCount).map((level, index) => (
                   <Box key={index} sx={{ mb: 1.5 }}>

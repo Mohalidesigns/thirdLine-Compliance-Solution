@@ -925,6 +925,41 @@ public class ReturnService {
         }
     }
 
+    @Transactional(readOnly = true)
+    public FilingLinkSentResponse previewFilingLink(Long returnId, Integer userId) {
+        RegulatoryReturn ret = returns.findById(returnId)
+            .orElseThrow(() -> ApiException.notFound("Return not found: " + returnId));
+        if (ret.getStatus() != RegulatoryReturnStatus.ACTIVE)
+            throw ApiException.conflict("return_inactive", "This return is inactive.");
+        ReturnFilingInstance inst = currentInstance(instances.findByReturnId(returnId));
+        if (inst == null)
+            throw ApiException.conflict("no_open_period", "This return has no open filing period to link to.");
+        List<PersonDirectoryService.Entry> recipients = filingRecipients(ret, userId);
+        if (recipients.isEmpty())
+            throw ApiException.conflict("no_recipient",
+                "No responsible person with a known email — add one before sending the link.");
+        List<String> cc = ownerCc(ret, recipients.stream().map(PersonDirectoryService.Entry::email).toList());
+        ReturnUploadLinkService.FilingMail mail =
+            uploadLinkService.previewFilingRequest(ret, inst, recipients.get(0).name());
+        return FilingLinkSentResponse.builder()
+            .recipients(recipients.stream().map(PersonDirectoryService.Entry::email).toList())
+            .cc(cc)
+            .subject(mail.subject())
+            .body(mail.body())
+            .build();
+    }
+
+    private List<PersonDirectoryService.Entry> filingRecipients(RegulatoryReturn ret, Integer userId) {
+        List<String> names = ret.getResponsiblePersons() == null || ret.getResponsiblePersons().isEmpty()
+            ? (ret.getResponsiblePerson() == null ? List.of() : List.of(ret.getResponsiblePerson()))
+            : ret.getResponsiblePersons();
+        List<PersonDirectoryService.Entry> people = personDirectory.resolve(names);
+        String actorEmail = userId == null ? null : users.findById(userId).map(User::getEmail).orElse(null);
+        return people.stream()
+            .filter(p -> actorEmail == null || !actorEmail.equalsIgnoreCase(p.email()))
+            .toList();
+    }
+
     private void notifyNewFilingTask(Long returnId, Long instanceId, Integer actorUserId) {
         if (returnId == null || instanceId == null) return;
         try {
@@ -950,14 +985,7 @@ public class ReturnService {
     }
 
     private FilingLinkSentResponse sendFilingRequest(RegulatoryReturn ret, ReturnFilingInstance inst, Integer userId) {
-        List<String> names = ret.getResponsiblePersons() == null || ret.getResponsiblePersons().isEmpty()
-            ? (ret.getResponsiblePerson() == null ? List.of() : List.of(ret.getResponsiblePerson()))
-            : ret.getResponsiblePersons();
-        List<PersonDirectoryService.Entry> people = personDirectory.resolve(names);
-        String actorEmail = userId == null ? null : users.findById(userId).map(User::getEmail).orElse(null);
-        List<PersonDirectoryService.Entry> recipients = people.stream()
-            .filter(p -> actorEmail == null || !actorEmail.equalsIgnoreCase(p.email()))
-            .toList();
+        List<PersonDirectoryService.Entry> recipients = filingRecipients(ret, userId);
         if (recipients.isEmpty()) {
             log.info("No responsible person to email on return {} (actor-only or no email) — filing link not sent",
                 ret.getReturnId());

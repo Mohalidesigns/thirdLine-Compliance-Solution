@@ -69,7 +69,8 @@ public class DashboardV2Service {
     }
 
     private List<ObligationClassification> applicableActive() {
-        java.util.Set<Long> activeIds = obligationRepo.findAll().stream().filter(Obligation::isActive)
+        java.util.Set<Long> activeIds = obligationRepo.findAll().stream()
+            .filter(o -> o.isActive() && !"deleted".equals(o.getStatus()))
             .map(Obligation::getObligationId).collect(Collectors.toSet());
         return obligations.findAll().stream()
             .filter(c -> "applicable".equals(c.getApplicability()))

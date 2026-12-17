@@ -50,6 +50,7 @@ public class ObligationService {
     private final ClassificationHistoryRepository history;
     private final ObligationRepository obligationRepo;
     private final ControlRepository controlRepo;
+    private final com.atheris.compliance.tenant.backend.modules.controls.service.ControlService controlService;
     private final RequirementService requirementService;
     private final RegulatoryReturnRepository returnRepo;
     private final EvidenceFileRepository evidenceRepo;
@@ -173,11 +174,14 @@ public class ObligationService {
     }
 
     @Transactional
-    public void setActive(Long obligationId, boolean active, Integer userId) {
+    public void setActive(Long obligationId, boolean active, List<Integer> activateControlIds, Integer userId) {
         Obligation o = obligationRepo.findById(obligationId)
             .orElseThrow(() -> ApiException.notFound("Obligation not found: " + obligationId));
         o.setActive(active);
         obligationRepo.save(o);
+        if (active && activateControlIds != null && !activateControlIds.isEmpty()) {
+            controlService.activateByIds(activateControlIds, userId);
+        }
         evictRegisterCache();
         audit.log(userId, active ? "obligation_activated" : "obligation_deactivated", "obligation", obligationId, Map.of());
     }
@@ -193,10 +197,44 @@ public class ObligationService {
             obligationRepo.save(o);
             changed++;
         }
+        if (active && req.getActivateControlIds() != null && !req.getActivateControlIds().isEmpty()) {
+            controlService.activateByIds(req.getActivateControlIds(), userId);
+        }
         evictRegisterCache();
         audit.log(userId, active ? "obligations_bulk_activated" : "obligations_bulk_deactivated", "obligation", null,
             Map.of("count", String.valueOf(changed)));
         return changed;
+    }
+
+    @Transactional(readOnly = true)
+    public List<LinkedControlOption> linkedControls(List<Long> obligationIds) {
+        if (obligationIds == null || obligationIds.isEmpty()) return List.of();
+        Map<Long, Set<Integer>> controlIdsByObligation = new HashMap<>();
+        Set<Integer> allControlIds = new HashSet<>();
+        for (ObligationClassification c : classifications.findByObligationIdIn(obligationIds)) {
+            Set<Integer> ids = c.getLinkedControlIds() == null ? Set.of() : new HashSet<>(c.getLinkedControlIds());
+            controlIdsByObligation.put(c.getObligationId(), ids);
+            allControlIds.addAll(ids);
+        }
+        if (allControlIds.isEmpty()) return List.of();
+        Map<Integer, Control> byId = new HashMap<>();
+        for (Control c : controlRepo.findAllById(allControlIds)) byId.put(c.getControlId(), c);
+        List<LinkedControlOption> out = new ArrayList<>();
+        for (Map.Entry<Long, Set<Integer>> e : controlIdsByObligation.entrySet()) {
+            Long obligationId = e.getKey();
+            for (Integer controlId : e.getValue()) {
+                Control c = byId.get(controlId);
+                if (c == null) continue;
+                out.add(LinkedControlOption.builder()
+                    .controlId(c.getControlId())
+                    .controlNumber(c.getControlNumber())
+                    .name(c.getName())
+                    .status(c.getStatus())
+                    .obligationId(obligationId)
+                    .build());
+            }
+        }
+        return out;
     }
 
     /** Every non-deleted obligation as a register row (same regulator/act resolution the register shows). */
@@ -246,7 +284,7 @@ public class ObligationService {
     public Map<Long, String> universeRiskByInstrument(Collection<Long> instrumentIds) {
         if (instrumentIds == null || instrumentIds.isEmpty()) return Map.of();
         List<Obligation> active = obligationRepo.findByInstrumentIdIn(instrumentIds).stream()
-            .filter(Obligation::isActive)
+            .filter(o -> o.isActive() && !"deleted".equals(o.getStatus()))
             .toList();
         if (active.isEmpty()) return Map.of();
         Map<Long, Long> obligationToInstrument = new HashMap<>();
@@ -766,6 +804,11 @@ public class ObligationService {
         requirementService.applyObligationControls(obligationId, List.of());
         ob.setStatus("deleted");
         obligationRepo.save(ob);
+        classifications.findByObligationId(obligationId).ifPresent(c -> {
+            c.setApplicability("not_applicable");
+            classifications.save(c);
+        });
+        evictRegisterCache();
         audit.log(userId, "obligation_deleted", "obligation", obligationId, Map.of());
     }
 

@@ -356,7 +356,8 @@ export default function ObligationsRegisterPage() {
           registerFn={(p) => api.obligations.register(p)}
           idKey="obligationId"
           bulkFn={api.obligations.bulkActivation}
-          invalidateKeys={[['obligations'], ['dashboard']]}
+          allowControlCascade
+          invalidateKeys={[['obligations'], ['controls'], ['tasks'], ['dashboard']]}
           onDone={(n, act) => {
             setSelectedIds([]);
             setSnackbar(`${act ? 'Activated' : 'Deactivated'} ${n} obligation${n === 1 ? '' : 's'}.`);

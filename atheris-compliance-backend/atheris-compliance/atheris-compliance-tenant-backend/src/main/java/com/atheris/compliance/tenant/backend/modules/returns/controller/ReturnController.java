@@ -258,6 +258,14 @@ public class ReturnController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/{returnId}/filing-link-preview")
+    @PreAuthorize(AppRole.WRITE_RETURNS)
+    public ResponseEntity<FilingLinkSentResponse> previewFilingLink(
+            @PathVariable Long returnId,
+            @AuthenticationPrincipal User u) {
+        return ResponseEntity.ok(service.previewFilingLink(returnId, u.getUserId()));
+    }
+
     @PostMapping("/{returnId}/send-filing-link")
     @PreAuthorize(AppRole.WRITE_RETURNS)
     public ResponseEntity<FilingLinkSentResponse> sendFilingLink(

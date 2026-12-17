@@ -13,6 +13,7 @@ import { api } from '../services/api';
 import ViewTaskButton from '../components/tasks/ViewTaskButton';
 import { useAuth } from '../contexts/AuthContext';
 import ReturnEditDialog from '../components/returns/ReturnEditDialog';
+import SendFilingLinkDialog from '../components/returns/SendFilingLinkDialog';
 import EventTriggerSetupDialog from '../components/modals/EventTriggerSetupDialog';
 import RecordReturnEventDialog from '../components/modals/RecordReturnEventDialog';
 import ReturnDetailsCard from '../components/returns/ReturnDetailsCard';
@@ -278,7 +279,7 @@ export default function ReturnsDetailPage() {
         onSaved={(instance) => { setRecordEventOpen(false); setSnackbar('Event filing created.'); refresh(); if (instance?.instanceId) openFiling(instance.instanceId); }} />
       <SendUploadLinkDialog open={sendLinkOpen} item={item}
         onClose={() => setSendLinkOpen(false)} onSnackbar={setSnackbar} />
-      {filingLinkOpen && <SendFilingLinkDialog open item={item} onClose={() => setFilingLinkOpen(false)}
+      {filingLinkOpen && <SendFilingLinkDialog open returnId={Number(returnId)} onClose={() => setFilingLinkOpen(false)}
         onSnackbar={setSnackbar} />}
       {editOpen && <ReturnEditDialog open item={item} canEditSchedule={canEditSchedule}
         onClose={() => setEditOpen(false)}
@@ -289,70 +290,6 @@ export default function ReturnsDetailPage() {
         <MuiAlert severity="success" variant="filled" onClose={() => setSnackbar('')}>{snackbar}</MuiAlert>
       </Snackbar>
     </Box>
-  );
-}
-
-/* ───────── Send the filing link to the responsible person ───────── */
-function SendFilingLinkDialog({ open, item, onClose, onSnackbar }) {
-  const [copied, setCopied] = useState(false);
-  const qc = useQueryClient();
-  const send = useMutation({
-    mutationFn: () => api.returns.sendFilingLink(item.returnId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['returns'] });
-      onSnackbar?.('Filing link sent.');
-    },
-  });
-  const { reset } = send;
-
-  useEffect(() => { if (open) { setCopied(false); reset(); } }, [open, reset]);
-
-  if (!item) return null;
-
-  const link = send.data?.path ? `${window.location.origin}${send.data.path}` : '';
-  const recipients = send.data?.recipients || [];
-  const cc = send.data?.cc || [];
-
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); setCopied(true); }
-    catch { onSnackbar?.('Copy failed — select the link manually.'); }
-  };
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Send the filing link</DialogTitle>
-      <DialogContent>
-        {send.isError && <Alert severity="error" sx={{ mb: 2 }}>{send.error.message}</Alert>}
-        {link && (
-          <>
-            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, bgcolor: 'action.hover' }}>
-              <Typography variant="caption" color="text.secondary">To</Typography>
-              <Typography variant="body2" sx={{ mb: 1 }}>{recipients.join(', ')}</Typography>
-              {cc.length > 0 && (
-                <>
-                  <Typography variant="caption" color="text.secondary">Cc</Typography>
-                  <Typography variant="body2" sx={{ mb: 1 }}>{cc.join(', ')}</Typography>
-                </>
-              )}
-              <Typography variant="caption" color="text.secondary">Subject</Typography>
-              <Typography variant="body2" sx={{ mb: 1 }}>{send.data.subject}</Typography>
-              <Typography variant="caption" color="text.secondary">Message</Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{send.data.body}</Typography>
-            </Box>
-            <TextField fullWidth size="small" label="Link" value={link} onFocus={(e) => e.target.select()}
-              slotProps={{ input: { readOnly: true } }} sx={{ mt: 2 }} />
-          </>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Close</Button>
-        {link
-          ? <Button variant="contained" onClick={copy}>{copied ? 'Copied' : 'Copy link'}</Button>
-          : <Button variant="contained" onClick={() => send.mutate()} disabled={send.isPending}>
-              {send.isPending ? 'Sending…' : 'Send link'}
-            </Button>}
-      </DialogActions>
-    </Dialog>
   );
 }
 

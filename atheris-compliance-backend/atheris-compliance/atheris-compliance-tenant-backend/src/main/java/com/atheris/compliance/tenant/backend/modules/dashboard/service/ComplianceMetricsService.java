@@ -107,7 +107,7 @@ public class ComplianceMetricsService {
             .filter(c -> "applicable".equals(c.getApplicability()))
             .filter(c -> {
                 Obligation o = c.getObligationId() == null ? null : obligationById.get(c.getObligationId());
-                return o != null && o.isActive();
+                return o != null && o.isActive() && !"deleted".equals(o.getStatus());
             })
             .toList();
 

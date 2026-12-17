@@ -17,6 +17,7 @@ import MapReturnModal from '../components/modals/MapReturnModal';
 import EvidenceUploadModal from '../components/modals/EvidenceUploadModal';
 import OwnerModal from '../components/modals/OwnerModal';
 import AddRequirementDialog from '../components/modals/AddRequirementDialog';
+import ActivateControlsDialog from '../components/modals/ActivateControlsDialog';
 import RequirementsList from '../components/requirements/RequirementsList';
 import RequirementDrawer from '../components/requirements/RequirementDrawer';
 import { Field, FieldGrid, Section, RiskChip } from '../components/detailKit';
@@ -77,6 +78,7 @@ export default function ObligationDetailPage() {
   const [search, setSearch] = useState('');
   const [activeModal, setActiveModal] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [activatePrompt, setActivatePrompt] = useState(false);
   const [snack, setSnack] = useState(null);
   const size = 10;
 
@@ -106,14 +108,25 @@ export default function ObligationDetailPage() {
   };
 
   const toggleActive = useMutation({
-    mutationFn: () => api.obligations.setActive(obligationId, !selected?.active),
-    onSuccess: () => {
+    mutationFn: (activateControlIds = []) => api.obligations.setActive(obligationId, !selected?.active, activateControlIds),
+    onSuccess: (_r, activateControlIds) => {
       queryClient.invalidateQueries({ queryKey: ['obligations'] });
+      queryClient.invalidateQueries({ queryKey: ['controls'] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      notify('success', selected?.active ? 'Obligation deactivated.' : 'Obligation activated.');
+      const extra = activateControlIds?.length ? ` ${activateControlIds.length} linked control(s) activated.` : '';
+      notify('success', (selected?.active ? 'Obligation deactivated.' : 'Obligation activated.') + extra);
     },
     onError: (e) => notify('error', e.message || 'Failed to change status.'),
   });
+
+  const inactiveLinked = useMemo(
+    () => (selected?.linkedControls || []).filter((c) => c.status === 'Inactive'), [selected]);
+
+  const onToggleActive = () => {
+    if (!selected?.active && inactiveLinked.length > 0) { setActivatePrompt(true); return; }
+    toggleActive.mutate([]);
+  };
 
   const controls = useMemo(() => selected?.linkedControls || [], [selected]);
   const returns = useMemo(() => selected?.linkedReturns || [], [selected]);
@@ -240,7 +253,7 @@ export default function ObligationDetailPage() {
           <Box sx={{ display: 'flex', gap: 1 }}>
             <ViewTaskButton subjectType="OBLIGATION" subjectId={obligationId} category="OBLIGATIONS" />
             <Button size="small" variant="outlined" color={selected.active ? 'inherit' : 'success'}
-              onClick={() => toggleActive.mutate()} disabled={toggleActive.isPending}>
+              onClick={onToggleActive} disabled={toggleActive.isPending}>
               {selected.active ? 'Deactivate' : 'Activate'}
             </Button>
             <Button size="small" variant="outlined" startIcon={<PencilSquareIcon size={16} />}
@@ -350,6 +363,18 @@ export default function ObligationDetailPage() {
       <EvidenceUploadModal open={activeModal === 'evidence'} onClose={() => setActiveModal(null)}
         obligationId={obligationId} evidence={evidence}
         onSaved={onSaved('Evidence uploaded')} onError={notify} />
+
+      <ActivateControlsDialog
+        open={activatePrompt}
+        obligationIds={selected?.obligationId ? [selected.obligationId] : []}
+        confirmLabel="Activate obligation"
+        busy={toggleActive.isPending}
+        onClose={() => setActivatePrompt(false)}
+        onConfirm={(controlIds) => {
+          setActivatePrompt(false);
+          toggleActive.mutate(controlIds);
+        }}
+      />
 
       <Snackbar open={!!snack} autoHideDuration={4000} onClose={() => setSnack(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>

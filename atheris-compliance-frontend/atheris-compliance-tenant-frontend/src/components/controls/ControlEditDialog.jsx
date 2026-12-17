@@ -226,17 +226,9 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
               onChange={(e) => set('firstDueDate', e.target.value)} sx={{ mt: 2 }}
               slotProps={{ inputLabel: { shrink: true } }}
               helperText="Optional. Sets when the first test is due; later tests follow the frequency. Leave blank to schedule from today." />
-          </>
-        )}
-
-        {tab === TABS.ESCALATION && (
-          <>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {escalation?.isDefault === false && escalation?.policyName
-                ? `This control uses its own policy: ${escalation.policyName}.`
-                : 'Defaults follow the test frequency. Change anything here to give this control its own rule.'}
-            </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="overline" color="text.secondary">Reminders</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
               <Box>
                 <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary' }}>Remind before</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 1 }}>
@@ -262,7 +254,17 @@ export default function ControlEditDialog({ open, control, onClose, onSaved, onS
                 </Box>
               </Box>
             </Box>
+          </>
+        )}
 
+        {tab === TABS.ESCALATION && (
+          <>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {escalation?.isDefault === false && escalation?.policyName
+                ? `This control uses its own policy: ${escalation.policyName}.`
+                : 'Defaults follow the test frequency. Change anything here to give this control its own rule.'}
+            </Typography>
+            <Typography variant="overline" color="text.secondary">Ladder (after the due date)</Typography>
             {(form.escLevels || []).slice(0, levelCount).map((level, index) => (
               <Box key={index} sx={{ mt: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

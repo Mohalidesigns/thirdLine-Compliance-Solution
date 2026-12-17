@@ -452,9 +452,18 @@ export const api = {
     detail: (id) => request(`/obligations/${id}/detail`),
     history: (id) => request(`/obligations/${id}/history`),
     riskTypes: (opts = {}) => request('/obligations/risk-types', { signal: opts.signal }),
-    setActive: (obligationId, active) => request(`/obligations/${obligationId}/active?active=${active}`, { method: 'PUT' }),
-    bulkActivation: (active, ids) => request('/obligations/bulk-activation', {
-      method: 'POST', body: JSON.stringify({ active, ids }),
+    linkedControls: (obligationIds, opts = {}) => {
+      const qs = new URLSearchParams();
+      (obligationIds || []).forEach((id) => qs.append('obligationIds', id));
+      return request(`/obligations/linked-controls?${qs.toString()}`, { signal: opts.signal });
+    },
+    setActive: (obligationId, active, activateControlIds = []) => {
+      const qs = new URLSearchParams({ active: String(active) });
+      (activateControlIds || []).forEach((id) => qs.append('activateControlIds', id));
+      return request(`/obligations/${obligationId}/active?${qs.toString()}`, { method: 'PUT' });
+    },
+    bulkActivation: (active, ids, activateControlIds = []) => request('/obligations/bulk-activation', {
+      method: 'POST', body: JSON.stringify({ active, ids, activateControlIds }),
     }),
   },
   requirements: {
@@ -619,6 +628,8 @@ export const api = {
     frequencyRepairApply: () => request('/returns/frequency-repair', { method: 'POST' }),
     // Email the responsible person the current period's filing link (same link the reminders use).
     sendFilingLink: (returnId) => request(`/returns/${returnId}/send-filing-link`, { method: 'POST' }),
+    // Preview the filing-link email (recipients/subject/body) without sending it.
+    filingLinkPreview: (returnId, opts = {}) => request(`/returns/${returnId}/filing-link-preview`, { signal: opts.signal }),
     // Create (and email) a public, account-less event-filing upload link for an event-driven return.
     createUploadLink: (returnId, body = {}) => request(`/returns/${returnId}/upload-link`, {
       method: 'POST', body: JSON.stringify(body),

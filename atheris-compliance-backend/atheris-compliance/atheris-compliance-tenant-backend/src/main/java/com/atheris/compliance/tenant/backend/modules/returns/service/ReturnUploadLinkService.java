@@ -143,6 +143,16 @@ public class ReturnUploadLinkService {
         return new FilingMail(subject, email.compose(body, url));
     }
 
+    public FilingMail previewFilingRequest(RegulatoryReturn ret, ReturnFilingInstance inst, String name) {
+        Map<String, String> vars = details.messageVars(ret, inst, name);
+        NotificationTemplateService.RenderedEmail rendered =
+            templates.render(EscalationConstants.KEY_RETURN_FILING_REQUEST, vars);
+        String subject = rendered.subject() != null ? rendered.subject()
+            : "Action required: filing data for " + ret.getReturnName();
+        String body = rendered.body() != null ? rendered.body() : fallbackFilingBody(ret, name);
+        return new FilingMail(subject, email.compose(body, ""));
+    }
+
     private static String fallbackFilingBody(RegulatoryReturn ret, String name) {
         StringBuilder body = new StringBuilder();
         if (name != null && !name.isBlank()) body.append("Hi ").append(name).append(",\n\n");

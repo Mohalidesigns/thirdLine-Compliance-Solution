@@ -507,6 +507,24 @@ public class ControlService {
         return changed;
     }
 
+    @Transactional
+    public int activateByIds(Collection<Integer> controlIds, Integer userId) {
+        if (controlIds == null || controlIds.isEmpty()) return 0;
+        int changed = 0;
+        for (Control c : repo.findAllById(controlIds)) {
+            if (!"Inactive".equalsIgnoreCase(c.getStatus())) continue;
+            c.setStatus("Active");
+            repo.save(c);
+            applyActivation(c, userId);
+            changed++;
+        }
+        if (changed > 0) {
+            audit.log(userId, "controls_activated_via_obligation", "control", null,
+                Map.of("count", String.valueOf(changed)));
+        }
+        return changed;
+    }
+
     @Transactional(readOnly = true)
     public ControlEscalationResponse resolveEscalation(Integer id) {
         Control c = repo.findById(id)

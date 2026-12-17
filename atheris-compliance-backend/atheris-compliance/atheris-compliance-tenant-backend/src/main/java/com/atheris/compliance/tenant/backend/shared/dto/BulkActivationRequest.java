@@ -7,4 +7,5 @@ import java.util.List;
 public class BulkActivationRequest {
     private boolean active;
     private List<Long> ids;
+    private List<Integer> activateControlIds;
 }

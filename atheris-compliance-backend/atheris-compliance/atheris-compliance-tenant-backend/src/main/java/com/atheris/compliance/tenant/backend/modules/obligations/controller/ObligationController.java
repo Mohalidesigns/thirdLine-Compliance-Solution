@@ -73,13 +73,19 @@ public class ObligationController {
         return ResponseEntity.ok(service.updateObligation(obligationId, req, u.getUserId()));
     }
 
+    @GetMapping("/linked-controls")
+    public ResponseEntity<List<LinkedControlOption>> linkedControls(@RequestParam List<Long> obligationIds) {
+        return ResponseEntity.ok(service.linkedControls(obligationIds));
+    }
+
     @PutMapping("/{id}/active")
     @PreAuthorize(AppRole.WRITE_OBLIGATIONS)
     public ResponseEntity<Void> setActive(
             @PathVariable Long id,
             @RequestParam boolean active,
+            @RequestParam(required = false) List<Integer> activateControlIds,
             @AuthenticationPrincipal User u) {
-        service.setActive(id, active, u.getUserId());
+        service.setActive(id, active, activateControlIds, u.getUserId());
         return ResponseEntity.ok().build();
     }
 

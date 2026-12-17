@@ -2,17 +2,21 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
+  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent,
   DialogTitle, Snackbar, Stack, TextField, Typography,
 } from '@mui/material';
-import { PageHeader, DataCard, StatusBadge } from 'shared';
+import { PageHeader, DataCard, LinkIcon } from 'shared';
 import { api } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 import RecordTestDialog from '../components/modals/RecordTestDialog';
 import LinkControlsPicker from '../components/modals/LinkControlsPicker';
 import OwnerPicker from '../components/org/OwnerPicker';
+import SendFilingLinkDialog from '../components/returns/SendFilingLinkDialog';
 import WorkflowSteps from '../components/tasks/WorkflowSteps';
 import AuditLog from '../components/tasks/AuditLog';
 import { taskTypeLabel } from '../utils/taskLabels';
+
+const EDIT_ROLES = ['ANALYST', 'CCO', 'TENANT_ADMIN'];
 
 const AUDIT_TYPES = {
   CONTROL: ['control', 'control_test'],
@@ -39,6 +43,7 @@ export default function TaskCockpitPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [params] = useSearchParams();
+  const { user } = useAuth();
   const subjectType = (params.get('subjectType') || '').toUpperCase();
   const subjectId = params.get('subjectId') ? Number(params.get('subjectId')) : null;
   const actionParam = params.get('action');
@@ -47,6 +52,7 @@ export default function TaskCockpitPage() {
   const valid = VALID_SUBJECTS.includes(subjectType) && subjectId != null;
 
   const [modal, setModal] = useState(null);
+  const [sendLinkOpen, setSendLinkOpen] = useState(false);
   const [snack, setSnack] = useState('');
   const [autoOpened, setAutoOpened] = useState(false);
 
@@ -110,6 +116,8 @@ export default function TaskCockpitPage() {
         return { label: 'Open the filing', link: true };
       case 'RETURN_RESUBMIT':
         return { label: 'Resubmit filing', link: true };
+      case 'RETURN_SUBMIT':
+        return { label: 'Record submission', link: true };
       case 'FINDING_UNASSIGNED':
       case 'FINDING_GAP_UNRESOLVED':
         return { label: t.type === 'FINDING_UNASSIGNED' ? 'Assign owner' : 'Link control', run: () => setModal(t.type === 'FINDING_UNASSIGNED' ? 'assign' : 'link') };
@@ -126,6 +134,9 @@ export default function TaskCockpitPage() {
     }
   };
   const action = actionFor(primary);
+  const canSendFilingLink = primary?.category === 'RETURNS'
+    && primary?.sourceRef?.returnId != null
+    && EDIT_ROLES.includes(user?.role);
 
   return (
     <Box>
@@ -137,23 +148,20 @@ export default function TaskCockpitPage() {
         actions={linkPath ? (
           <Button variant="outlined" onClick={() => navigate(linkPath)}>Open full detail →</Button>
         ) : null}
-      >
-        <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-          {primary?.category && <Chip size="small" variant="outlined" label={primary.category} />}
-          {primary?.priority && <StatusBadge dot label={primary.priority} tone={primary.priority === 'OVERDUE' ? 'red' : primary.priority === 'HIGH' ? 'orange' : 'gray'} />}
-          {primary?.stage && <Chip size="small" variant="outlined" label={primary.stage} />}
-          {primary?.regulator && <Chip size="small" variant="outlined" label={primary.regulator} />}
-          {primary?.responsiblePerson && <Chip size="small" variant="outlined" label={primary.responsiblePerson} />}
-        </Stack>
-      </PageHeader>
+      />
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' } }}>
         <DataCard title="The task">
-          {action && (
+          {(action || canSendFilingLink) && (
             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-              {action.link
+              {action && (action.link
                 ? <Button variant="contained" onClick={() => navigate(linkPath)}>{action.label}</Button>
-                : <Button variant="contained" disabled={action.busy} onClick={action.run}>{action.label}</Button>}
+                : <Button variant="contained" disabled={action.busy} onClick={action.run}>{action.label}</Button>)}
+              {canSendFilingLink && (
+                <Button variant="outlined" startIcon={<LinkIcon size={16} />} onClick={() => setSendLinkOpen(true)}>
+                  Send link
+                </Button>
+              )}
             </Stack>
           )}
           {!action && (
@@ -167,7 +175,7 @@ export default function TaskCockpitPage() {
               ['Responsible', primary?.responsiblePerson],
               ['Department', primary?.department],
               ['Area of focus', primary?.areaOfFocus],
-              ['Escalation', primary?.escalationLevel != null ? `Level ${primary.escalationLevel}` : null],
+              ['Escalation', primary?.escalationLevel > 0 ? `Level ${primary.escalationLevel}` : null],
               ['Regulator', primary?.regulator],
               ['Type', primary ? taskTypeLabel(primary) : null],
             ].filter(([, v]) => v != null && v !== '').map(([label, value]) => (
@@ -209,6 +217,11 @@ export default function TaskCockpitPage() {
       {modal === 'link' && (
         <LinkControlsPicker open initialIds={[]} onClose={() => setModal(null)}
           onSave={(ids) => linkControls(primary, ids, done, setSnack, setModal)} />
+      )}
+
+      {sendLinkOpen && (
+        <SendFilingLinkDialog open returnId={primary?.sourceRef?.returnId}
+          onClose={() => setSendLinkOpen(false)} onSnackbar={setSnack} />
       )}
 
       <Snackbar open={!!snack} autoHideDuration={3200} onClose={() => setSnack('')}>
