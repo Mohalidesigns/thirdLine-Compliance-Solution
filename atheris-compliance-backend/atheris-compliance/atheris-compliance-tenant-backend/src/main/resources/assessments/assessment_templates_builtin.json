@@ -26,7 +26,7 @@
    "questionBank": 102,
    "mappingRows": 291,
    "templateSlots": 291,
-   "actsWithLinkedObligations": 19
+   "actsWithLinkedObligations": 18
   }
  },
  "acts": [
@@ -4777,36 +4777,9 @@
    "category": "AML and financial crime",
    "appliesTo": "All organisations",
    "versionNote": "",
-   "linkedObligationSources": [
-    "CORRUPT PRACTICES AND OTHER RELATED OFFENCES ACT (ICPC), 2003"
-   ],
-   "linkedObligationCount": 4,
-   "obligations": [
-    {
-     "source": "CORRUPT PRACTICES AND OTHER RELATED OFFENCES ACT (ICPC), 2003",
-     "sectionRef": "13(1)",
-     "title": "Corrupt offers to public officers",
-     "category": "abac"
-    },
-    {
-     "source": "CORRUPT PRACTICES AND OTHER RELATED OFFENCES ACT (ICPC), 2003",
-     "sectionRef": "20",
-     "title": "Gratification by and through agents",
-     "category": "abac"
-    },
-    {
-     "source": "CORRUPT PRACTICES AND OTHER RELATED OFFENCES ACT (ICPC), 2003",
-     "sectionRef": "21",
-     "title": "Bribery of public officers",
-     "category": "abac"
-    },
-    {
-     "source": "CORRUPT PRACTICES AND OTHER RELATED OFFENCES ACT (ICPC), 2003",
-     "sectionRef": "25(1)",
-     "title": "Bribery for giving assistance  et.c in regards to contracts",
-     "category": "abac"
-    }
-   ]
+   "linkedObligationSources": [],
+   "linkedObligationCount": 0,
+   "obligations": []
   },
   {
    "code": "CAMA",
