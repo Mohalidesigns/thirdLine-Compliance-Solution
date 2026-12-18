@@ -123,6 +123,8 @@ public class AssessmentTemplateService {
             .name(name)
             .category(req.getCategory())
             .framework(req.getFramework())
+            .appliesTo(req.getAppliesTo())
+            .versionNote(req.getVersionNote())
             .description(req.getDescription())
             .ownerUserId(req.getOwnerUserId())
             .ownerName(req.getOwnerName())
@@ -144,6 +146,8 @@ public class AssessmentTemplateService {
         if (req.getCode() != null) t.setCode(trim(req.getCode()));
         if (req.getCategory() != null) t.setCategory(req.getCategory());
         if (req.getFramework() != null) t.setFramework(req.getFramework());
+        if (req.getAppliesTo() != null) t.setAppliesTo(req.getAppliesTo());
+        if (req.getVersionNote() != null) t.setVersionNote(req.getVersionNote());
         if (req.getDescription() != null) t.setDescription(req.getDescription());
         if (req.getOwnerUserId() != null) t.setOwnerUserId(req.getOwnerUserId());
         if (req.getOwnerName() != null) t.setOwnerName(req.getOwnerName());
@@ -271,6 +275,8 @@ public class AssessmentTemplateService {
             .name(t.getName())
             .category(t.getCategory())
             .framework(t.getFramework())
+            .appliesTo(t.getAppliesTo())
+            .versionNote(t.getVersionNote())
             .description(t.getDescription())
             .version(t.getVersion())
             .approvedVersion(t.getApprovedVersion())

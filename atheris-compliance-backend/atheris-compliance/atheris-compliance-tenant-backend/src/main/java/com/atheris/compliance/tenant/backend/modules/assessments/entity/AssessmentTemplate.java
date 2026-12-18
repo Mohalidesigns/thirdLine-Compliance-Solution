@@ -24,6 +24,12 @@ public class AssessmentTemplate {
     private String framework;
 
     @Column(columnDefinition = "text")
+    private String appliesTo;
+
+    @Column(columnDefinition = "text")
+    private String versionNote;
+
+    @Column(columnDefinition = "text")
     private String description;
 
     @Builder.Default

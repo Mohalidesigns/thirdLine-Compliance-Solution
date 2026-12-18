@@ -24,6 +24,7 @@
    "acts": 28,
    "templates": 28,
    "questionBank": 102,
+   "domains": 18,
    "mappingRows": 291,
    "templateSlots": 291,
    "actsWithLinkedObligations": 18
@@ -5257,6 +5258,80 @@
    "obligations": []
   }
  ],
+ "domains": [
+  {
+   "themeId": 1,
+   "name": "Governance and Oversight"
+  },
+  {
+   "themeId": 2,
+   "name": "Risk Management"
+  },
+  {
+   "themeId": 3,
+   "name": "Asset Management"
+  },
+  {
+   "themeId": 4,
+   "name": "Access Control and Authentication"
+  },
+  {
+   "themeId": 5,
+   "name": "Network and System Security"
+  },
+  {
+   "themeId": 6,
+   "name": "Vulnerability and Security Testing"
+  },
+  {
+   "themeId": 7,
+   "name": "Secure Development and Change"
+  },
+  {
+   "themeId": 8,
+   "name": "Logging, Monitoring and Incident Response"
+  },
+  {
+   "themeId": 9,
+   "name": "Data Protection and Privacy"
+  },
+  {
+   "themeId": 10,
+   "name": "Third Parties and Outsourcing"
+  },
+  {
+   "themeId": 11,
+   "name": "People and Awareness"
+  },
+  {
+   "themeId": 12,
+   "name": "Physical Security"
+  },
+  {
+   "themeId": 13,
+   "name": "Business Continuity and Resilience"
+  },
+  {
+   "themeId": 14,
+   "name": "Customer Protection and Conduct"
+  },
+  {
+   "themeId": 15,
+   "name": "AML / CFT and Financial Crime"
+  },
+  {
+   "themeId": 16,
+   "name": "Corporate, Regulatory and Labour"
+  },
+  {
+   "themeId": 17,
+   "name": "ISMS Governance (ISO 27001 Specific)"
+  },
+  {
+   "themeId": 18,
+   "name": "PCI DSS Specific"
+  }
+ ],
  "questionBank": [
   {
    "questionId": "GOV-01",
@@ -8715,7 +8790,7 @@
   {
    "templateId": "TPL-01",
    "actCode": "CBN-CSF",
-   "templateName": "CBN Risk-Based Cybersecurity Framework for DMBs and PSBs, 2024 Assessment",
+   "templateName": "CBN Risk-Based Cybersecurity Framework for DMBs and PSBs, 2024",
    "questionCount": 54,
    "criticalCount": 2,
    "domainCount": 13,
@@ -8724,7 +8799,7 @@
   {
    "templateId": "TPL-02",
    "actCode": "CBN-OFI",
-   "templateName": "CBN Risk-Based Cybersecurity Framework for Other Financial Institutions, 2022 Assessment",
+   "templateName": "CBN Risk-Based Cybersecurity Framework for Other Financial Institutions, 2022",
    "questionCount": 3,
    "criticalCount": 1,
    "domainCount": 2,
@@ -8733,7 +8808,7 @@
   {
    "templateId": "TPL-03",
    "actCode": "NDPA",
-   "templateName": "Nigeria Data Protection Act 2023 Assessment",
+   "templateName": "Nigeria Data Protection Act 2023",
    "questionCount": 25,
    "criticalCount": 1,
    "domainCount": 11,
@@ -8742,7 +8817,7 @@
   {
    "templateId": "TPL-04",
    "actCode": "GAID",
-   "templateName": "NDPA General Application and Implementation Directive, 2025 Assessment",
+   "templateName": "NDPA General Application and Implementation Directive, 2025",
    "questionCount": 8,
    "criticalCount": 1,
    "domainCount": 2,
@@ -8751,7 +8826,7 @@
   {
    "templateId": "TPL-05",
    "actCode": "CYBER-ACT",
-   "templateName": "Cybercrimes (Prohibition, Prevention, etc.) Act 2015, as amended 2024 Assessment",
+   "templateName": "Cybercrimes (Prohibition, Prevention, etc.) Act 2015, as amended 2024",
    "questionCount": 1,
    "criticalCount": 1,
    "domainCount": 1,
@@ -8760,7 +8835,7 @@
   {
    "templateId": "TPL-06",
    "actCode": "EVID",
-   "templateName": "Evidence Act 2011 Assessment",
+   "templateName": "Evidence Act 2011",
    "questionCount": 3,
    "criticalCount": 0,
    "domainCount": 3,
@@ -8769,7 +8844,7 @@
   {
    "templateId": "TPL-07",
    "actCode": "FOI",
-   "templateName": "Freedom of Information Act 2011 Assessment",
+   "templateName": "Freedom of Information Act 2011",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8778,7 +8853,7 @@
   {
    "templateId": "TPL-08",
    "actCode": "BOFIA",
-   "templateName": "Banks and Other Financial Institutions Act (BOFIA) 2020 Assessment",
+   "templateName": "Banks and Other Financial Institutions Act (BOFIA) 2020",
    "questionCount": 3,
    "criticalCount": 0,
    "domainCount": 2,
@@ -8787,7 +8862,7 @@
   {
    "templateId": "TPL-09",
    "actCode": "CBN-ACT",
-   "templateName": "Central Bank of Nigeria Act 2007 Assessment",
+   "templateName": "Central Bank of Nigeria Act 2007",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8796,7 +8871,7 @@
   {
    "templateId": "TPL-10",
    "actCode": "CRA",
-   "templateName": "Credit Reporting Act 2017 Assessment",
+   "templateName": "Credit Reporting Act 2017",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8805,7 +8880,7 @@
   {
    "templateId": "TPL-11",
    "actCode": "CBN-CP",
-   "templateName": "Revised CBN Consumer Protection Regulations Assessment",
+   "templateName": "Revised CBN Consumer Protection Regulations",
    "questionCount": 6,
    "criticalCount": 0,
    "domainCount": 3,
@@ -8814,7 +8889,7 @@
   {
    "templateId": "TPL-12",
    "actCode": "CBN-EPC",
-   "templateName": "CBN Guidelines on Electronic Payment Channels Assessment",
+   "templateName": "CBN Guidelines on Electronic Payment Channels",
    "questionCount": 5,
    "criticalCount": 1,
    "domainCount": 4,
@@ -8823,7 +8898,7 @@
   {
    "templateId": "TPL-13",
    "actCode": "CBN-CG",
-   "templateName": "CBN Corporate Governance Guidelines for banks Assessment",
+   "templateName": "CBN Corporate Governance Guidelines for banks",
    "questionCount": 11,
    "criticalCount": 0,
    "domainCount": 6,
@@ -8832,7 +8907,7 @@
   {
    "templateId": "TPL-14",
    "actCode": "MLPPA",
-   "templateName": "Money Laundering (Prevention and Prohibition) Act 2022 Assessment",
+   "templateName": "Money Laundering (Prevention and Prohibition) Act 2022",
    "questionCount": 10,
    "criticalCount": 1,
    "domainCount": 2,
@@ -8841,7 +8916,7 @@
   {
    "templateId": "TPL-15",
    "actCode": "CBN-AML",
-   "templateName": "CBN AML/CFT/CPF Regulations, 2022 Assessment",
+   "templateName": "CBN AML/CFT/CPF Regulations, 2022",
    "questionCount": 10,
    "criticalCount": 1,
    "domainCount": 1,
@@ -8850,7 +8925,7 @@
   {
    "templateId": "TPL-16",
    "actCode": "CBN-AAML",
-   "templateName": "CBN Baseline Standards for Automated AML/CFT/CPF Solutions Assessment",
+   "templateName": "CBN Baseline Standards for Automated AML/CFT/CPF Solutions",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8859,7 +8934,7 @@
   {
    "templateId": "TPL-17",
    "actCode": "CBN-TFS",
-   "templateName": "CBN Guidelines on Targeted Financial Sanctions (Terrorism and Terrorism Financing), 2022 Assessment",
+   "templateName": "CBN Guidelines on Targeted Financial Sanctions (Terrorism and Terrorism Financing), 2022",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8868,7 +8943,7 @@
   {
    "templateId": "TPL-18",
    "actCode": "CBN-KYC",
-   "templateName": "CBN KYC / Customer Due Diligence requirements Assessment",
+   "templateName": "CBN KYC / Customer Due Diligence requirements",
    "questionCount": 2,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8877,7 +8952,7 @@
   {
    "templateId": "TPL-19",
    "actCode": "TPPA",
-   "templateName": "Terrorism (Prevention and Prohibition) Act 2022 Assessment",
+   "templateName": "Terrorism (Prevention and Prohibition) Act 2022",
    "questionCount": 3,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8886,7 +8961,7 @@
   {
    "templateId": "TPL-20",
    "actCode": "NFIU",
-   "templateName": "Nigerian Financial Intelligence Unit Act 2018 Assessment",
+   "templateName": "Nigerian Financial Intelligence Unit Act 2018",
    "questionCount": 1,
    "criticalCount": 1,
    "domainCount": 1,
@@ -8895,7 +8970,7 @@
   {
    "templateId": "TPL-21",
    "actCode": "CPA",
-   "templateName": "Corrupt Practices and Other Related Offences Act 2000 Assessment",
+   "templateName": "Corrupt Practices and Other Related Offences Act 2000",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8904,7 +8979,7 @@
   {
    "templateId": "TPL-22",
    "actCode": "CAMA",
-   "templateName": "Companies and Allied Matters Act (CAMA) 2020 Assessment",
+   "templateName": "Companies and Allied Matters Act (CAMA) 2020",
    "questionCount": 5,
    "criticalCount": 0,
    "domainCount": 3,
@@ -8913,7 +8988,7 @@
   {
    "templateId": "TPL-23",
    "actCode": "FCCPA",
-   "templateName": "Federal Competition and Consumer Protection Act 2018 Assessment",
+   "templateName": "Federal Competition and Consumer Protection Act 2018",
    "questionCount": 2,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8922,7 +8997,7 @@
   {
    "templateId": "TPL-24",
    "actCode": "PRA",
-   "templateName": "Pension Reform Act 2014 Assessment",
+   "templateName": "Pension Reform Act 2014",
    "questionCount": 1,
    "criticalCount": 0,
    "domainCount": 1,
@@ -8931,7 +9006,7 @@
   {
    "templateId": "TPL-25",
    "actCode": "PCI",
-   "templateName": "PCI DSS v4.0.1 Assessment",
+   "templateName": "PCI DSS v4.0.1",
    "questionCount": 55,
    "criticalCount": 2,
    "domainCount": 15,
@@ -8940,7 +9015,7 @@
   {
    "templateId": "TPL-26",
    "actCode": "ISO27001",
-   "templateName": "ISO/IEC 27001:2022 Information Security Management Assessment",
+   "templateName": "ISO/IEC 27001:2022 Information Security Management",
    "questionCount": 65,
    "criticalCount": 1,
    "domainCount": 14,
@@ -8949,7 +9024,7 @@
   {
    "templateId": "TPL-27",
    "actCode": "ISO27701",
-   "templateName": "ISO/IEC 27701 Privacy Information Management Assessment",
+   "templateName": "ISO/IEC 27701 Privacy Information Management",
    "questionCount": 7,
    "criticalCount": 1,
    "domainCount": 3,
@@ -8958,7 +9033,7 @@
   {
    "templateId": "TPL-28",
    "actCode": "ISO22301",
-   "templateName": "ISO 22301 Business Continuity Management Assessment",
+   "templateName": "ISO 22301 Business Continuity Management",
    "questionCount": 5,
    "criticalCount": 0,
    "domainCount": 2,

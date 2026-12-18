@@ -61,7 +61,7 @@ export default function TemplateDetailPage() {
       <DetailHeader
         band
         title={t.name}
-        subtitle={`${t.category || 'Uncategorised'} · ${t.framework || 'No framework'}`}
+        subtitle={`${t.category || 'Uncategorised'}`}
         onBack={() => navigate('/assessments?tab=templates')}
         status={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active') : 'Available'}
         statusTone={t.adopted ? (t.pendingApproval ? 'orange' : 'green') : 'blue'}
@@ -86,7 +86,6 @@ export default function TemplateDetailPage() {
         <Box sx={{ p: 2 }}>
           <FieldGrid>
             <Field label="Category" value={t.category} />
-            <Field label="Framework" value={t.framework} />
             <Field label="Version" value={t.version} />
             <Field label="Approval" value={t.adopted
               ? (t.pendingApproval ? `Pending re-approval (last approved v${t.approvedVersion ?? '—'})` : `Approved v${t.approvedVersion ?? t.version}`)

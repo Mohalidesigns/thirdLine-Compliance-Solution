@@ -35,6 +35,8 @@ const ActsPage = lazy(() => import('./pages/ActsPage'));
 const ActDetailPage = lazy(() => import('./pages/ActDetailPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
+const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
+const TemplateDetailPage = lazy(() => import('./pages/TemplateDetailPage'));
 const TaskCockpitPage = lazy(() => import('./pages/TaskCockpitPage'));
 const TaskReviewRedirect = lazy(() => import('./pages/TaskReviewRedirect'));
 const ControlTestReviewPage = lazy(() => import('./pages/ControlTestReviewPage'));
@@ -93,6 +95,8 @@ export default function AppRoutes() {
           <Route path="reports" element={<RequireScreen screen="REPORTS"><ReportsPage /></RequireScreen>} />
           <Route path="review" element={<RequireScreen screen="REVIEW_INBOX"><ReviewInboxPage /></RequireScreen>} />
           <Route path="review/:reviewId" element={<RequireScreen screen="REVIEW_INBOX"><ReviewEditPage /></RequireScreen>} />
+          <Route path="assessments" element={<RequireScreen screen="ASSESSMENTS"><AssessmentsPage /></RequireScreen>} />
+          <Route path="assessments/templates/:id" element={<RequireScreen screen="ASSESSMENTS"><TemplateDetailPage /></RequireScreen>} />
           <Route path="universe" element={<RequireScreen screen="UNIVERSE"><UniversePage /></RequireScreen>} />
           <Route path="instruments" element={<RequireScreen screen="INSTRUMENTS"><InstrumentsPage /></RequireScreen>} />
           <Route path="obligations" element={<RequireScreen screen="OBLIGATIONS"><ObligationsRegisterPage /></RequireScreen>} />

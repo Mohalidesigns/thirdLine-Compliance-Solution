@@ -11,6 +11,8 @@ public class AssessmentQuestionRequest {
     private Integer themeId;
     private String responseType;
     private List<String> options;
+    private String criticality;
+    private String evidenceToAttach;
     private Boolean isMandatory;
     private Boolean evidenceRequired;
     private Boolean commentRequired;

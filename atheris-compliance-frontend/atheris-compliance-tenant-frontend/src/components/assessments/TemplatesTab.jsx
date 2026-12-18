@@ -111,7 +111,6 @@ export default function TemplatesTab({ writable }) {
       ),
     },
     { id: 'category', label: 'Category', render: (r) => r.category || '—' },
-    { id: 'framework', label: 'Framework', render: (r) => r.framework || '—' },
     { id: 'questionCount', label: 'Questions', render: (r) => r.questionCount ?? 0 },
     { id: 'status', label: 'Status', render: (r) => (r.adopted && !r.pendingApproval
       ? <StateBadge value="ACTIVE" label="Active" tone="green" />

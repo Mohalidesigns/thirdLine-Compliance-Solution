@@ -88,8 +88,6 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
               onChange={(e) => setM('name', e.target.value)} />
             <TextField label="Category" sx={{ width: 200 }} value={meta.category}
               onChange={(e) => setM('category', e.target.value)} />
-            <TextField label="Framework" sx={{ width: 200 }} value={meta.framework}
-              onChange={(e) => setM('framework', e.target.value)} />
           </Box>
           <TextField label="Description" multiline minRows={2} value={meta.description}
             onChange={(e) => setM('description', e.target.value)} />

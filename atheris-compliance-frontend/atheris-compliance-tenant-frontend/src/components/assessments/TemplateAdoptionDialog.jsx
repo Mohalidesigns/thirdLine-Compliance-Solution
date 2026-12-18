@@ -31,7 +31,7 @@ export default function TemplateAdoptionDialog({ template, loading, purpose, set
         {(error || adoptionError) && <Alert severity="error" sx={{ mb: 2 }}>{error || adoptionError}</Alert>}
         {loading || !template ? <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box> : (
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <Box><Typography variant="h6">{template.name}</Typography><Typography variant="body2" color="text.secondary">{template.framework} · v{template.version} · {template.questions?.length || 0} source questions</Typography></Box>
+            <Box><Typography variant="h6">{template.name}</Typography><Typography variant="body2" color="text.secondary">v{template.version} · {template.questions?.length || 0} source questions</Typography></Box>
             <TextField label="Adoption purpose" required multiline minRows={2} value={purpose} onChange={(e) => { setPurpose(e.target.value); setAdoptionError(''); }} />
             <TextField size="small" label="Filter questions" value={query} onChange={(e) => setQuery(e.target.value)} />
             <Typography variant="body2">Select questions and review the sections. {selectedIds.size} selected.</Typography>

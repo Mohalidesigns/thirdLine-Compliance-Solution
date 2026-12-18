@@ -13,6 +13,8 @@ public class AssessmentTemplateDto {
     private String name;
     private String category;
     private String framework;
+    private String appliesTo;
+    private String versionNote;
     private String description;
     private Integer version;
     private Integer approvedVersion;

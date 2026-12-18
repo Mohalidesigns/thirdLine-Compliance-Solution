@@ -23,7 +23,7 @@ export const SCREEN_META = [
 
 export const SCREEN_KEYS = SCREEN_META.map((s) => s.key);
 
-export const HIDDEN_SCREENS = ['ASSESSMENTS'];
+export const HIDDEN_SCREENS = [];
 
 export const ACCESS_LEVELS = ['NONE', 'READ', 'WRITE'];
 

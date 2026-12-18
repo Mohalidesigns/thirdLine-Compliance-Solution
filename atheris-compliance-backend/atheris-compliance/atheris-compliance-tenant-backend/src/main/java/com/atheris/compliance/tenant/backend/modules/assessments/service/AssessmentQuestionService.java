@@ -75,8 +75,10 @@ public class AssessmentQuestionService {
             .code(code)
             .text(text)
             .themeId(resolveTheme(req.getThemeId()))
-            .responseType(req.getResponseType() == null || req.getResponseType().isBlank() ? "YES_NO" : req.getResponseType())
+            .responseType(req.getResponseType() == null || req.getResponseType().isBlank() ? "YES_NO_PARTIAL" : req.getResponseType())
             .options(req.getOptions())
+            .criticality(req.getCriticality() == null || req.getCriticality().isBlank() ? "Standard" : req.getCriticality())
+            .evidenceToAttach(trim(req.getEvidenceToAttach()))
             .isMandatory(req.getIsMandatory() == null || req.getIsMandatory())
             .evidenceRequired(req.getEvidenceRequired() != null && req.getEvidenceRequired())
             .commentRequired(req.getCommentRequired() != null && req.getCommentRequired())
@@ -118,6 +120,14 @@ public class AssessmentQuestionService {
         }
         if (req.getOptions() != null && !req.getOptions().equals(q.getOptions())) {
             q.setOptions(req.getOptions());
+            q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+        }
+        if (req.getCriticality() != null && !req.getCriticality().isBlank() && !req.getCriticality().equals(q.getCriticality())) {
+            q.setCriticality(req.getCriticality());
+            q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
+        }
+        if (req.getEvidenceToAttach() != null && !java.util.Objects.equals(trim(req.getEvidenceToAttach()), q.getEvidenceToAttach())) {
+            q.setEvidenceToAttach(trim(req.getEvidenceToAttach()));
             q.setVersion((q.getVersion() == null ? 1 : q.getVersion()) + 1);
         }
         if (req.getIsMandatory() != null) q.setIsMandatory(req.getIsMandatory());
@@ -178,6 +188,8 @@ public class AssessmentQuestionService {
             .themeName(q.getThemeId() == null ? null : themeNames.get(q.getThemeId()))
             .responseType(q.getResponseType())
             .options(q.getOptions())
+            .criticality(q.getCriticality())
+            .evidenceToAttach(q.getEvidenceToAttach())
             .isMandatory(q.getIsMandatory())
             .evidenceRequired(q.getEvidenceRequired())
             .commentRequired(q.getCommentRequired())

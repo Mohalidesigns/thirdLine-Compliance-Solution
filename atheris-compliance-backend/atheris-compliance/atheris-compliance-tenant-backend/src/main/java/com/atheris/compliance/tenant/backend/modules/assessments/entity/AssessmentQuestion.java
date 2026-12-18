@@ -23,11 +23,17 @@ public class AssessmentQuestion {
     private Integer themeId;
 
     @Builder.Default
-    private String responseType = "YES_NO";
+    private String responseType = "YES_NO_PARTIAL";
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private List<String> options;
+
+    @Builder.Default
+    private String criticality = "Standard";
+
+    @Column(columnDefinition = "text")
+    private String evidenceToAttach;
 
     @Builder.Default
     private Boolean isMandatory = true;
