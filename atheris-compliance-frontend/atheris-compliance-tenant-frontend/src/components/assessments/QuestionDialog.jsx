@@ -26,7 +26,9 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
   const [form, setForm] = useState({
     text: question.text || '',
     themeId: question.themeId ? String(question.themeId) : '',
-    responseType: question.responseType || 'YES_NO',
+    responseType: question.responseType || 'YES_NO_PARTIAL',
+    criticality: question.criticality || 'Standard',
+    evidenceToAttach: question.evidenceToAttach || '',
     isMandatory: question.isMandatory ?? true,
     evidenceRequired: question.evidenceRequired ?? false,
     commentRequired: question.commentRequired ?? false,
@@ -110,9 +112,18 @@ export default function QuestionDialog({ question, themes, writable, onClose, on
                 onChange={(e) => set('responseType', e.target.value)}>
                 {RESPONSE_TYPES.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
               </TextField>
+              <TextField select label="Criticality" size="small" sx={{ minWidth: 160 }} value={form.criticality}
+                onChange={(e) => set('criticality', e.target.value)}>
+                <MenuItem value="Critical">Critical</MenuItem>
+                <MenuItem value="Standard">Standard</MenuItem>
+                <MenuItem value="Info">Info</MenuItem>
+              </TextField>
               <TextField label="Weight" size="small" type="number" sx={{ width: 120 }} value={form.weight}
                 onChange={(e) => set('weight', e.target.value)} />
             </Box>
+            <TextField label="Evidence to attach" size="small" fullWidth value={form.evidenceToAttach}
+              placeholder="For example: signed policy, board minutes"
+              onChange={(e) => set('evidenceToAttach', e.target.value)} />
             {CHOICE_TYPES.includes(form.responseType) && (
               <Box>
                 <TextField label="Add option" size="small" value={newOption}

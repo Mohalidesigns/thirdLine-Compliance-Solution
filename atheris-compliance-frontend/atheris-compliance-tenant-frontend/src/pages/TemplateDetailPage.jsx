@@ -7,7 +7,6 @@ import {
 } from 'shared';
 import { api } from '../services/api';
 import { Field, FieldGrid } from '../components/detailKit';
-import { responseTypeLabel } from '../components/assessments/QuestionBankTab';
 import TemplateDialog from '../components/assessments/TemplateDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { canWrite } from '../utils/rbac';
@@ -35,13 +34,14 @@ export default function TemplateDetailPage() {
   const columns = [
     { id: 'text', label: 'Question', minWidth: 300, render: (r) => r.text },
     { id: 'section', label: 'Section', render: (r) => r.section || '—' },
-    { id: 'type', label: 'Type', render: (r) => responseTypeLabel(r.responseType) },
-    { id: 'mandatory', label: 'Requirement', render: (r) => (
-      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-        {r.isMandatory && <Chip size="small" label="Mandatory" />}
-        {r.evidenceRequired && <Chip size="small" color="warning" label="Evidence" />}
-      </Box>
+    { id: 'criticality', label: 'Criticality', render: (r) => (
+      r.criticality === 'Critical'
+        ? <Chip size="small" color="error" label="Critical" />
+        : r.criticality === 'Info'
+          ? <Chip size="small" label="Info" />
+          : <Chip size="small" variant="outlined" label="Standard" />
     ) },
+    { id: 'evidence', label: 'Evidence to attach', minWidth: 200, render: (r) => r.evidenceToAttach || '—' },
   ];
 
   if (query.isPending) {
@@ -94,6 +94,18 @@ export default function TemplateDetailPage() {
             <Field label="Owner" value={t.ownerName} />
             <Field label="Status" value={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active (adopted)') : 'Available'} />
           </FieldGrid>
+          {t.appliesTo && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="caption" color="text.secondary">Applies to</Typography>
+              <Typography variant="body2">{t.appliesTo}</Typography>
+            </Box>
+          )}
+          {t.versionNote && (
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="caption" color="text.secondary">Version / status note</Typography>
+              <Typography variant="body2">{t.versionNote}</Typography>
+            </Box>
+          )}
           {t.description && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="caption" color="text.secondary">Description</Typography>

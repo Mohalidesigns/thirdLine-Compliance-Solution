@@ -25,8 +25,8 @@
    "templates": 28,
    "questionBank": 102,
    "domains": 18,
-   "mappingRows": 291,
-   "templateSlots": 291,
+   "mappingRows": 342,
+   "templateSlots": 342,
    "actsWithLinkedObligations": 18
   }
  },
@@ -5344,9 +5344,10 @@
     "CBN-CSF",
     "ISO27001",
     "PCI",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "GOV-02",
@@ -5357,9 +5358,9 @@
    "note": "",
    "mappedActCodes": [
     "CBN-CSF",
-    "CBN-OFI",
     "ISO27001",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
    "mappedActCount": 4
   },
@@ -5373,9 +5374,10 @@
    "mappedActCodes": [
     "CBN-CSF",
     "CBN-CG",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "GOV-04",
@@ -5388,9 +5390,10 @@
     "ISO27001",
     "PCI",
     "CBN-CSF",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "GOV-05",
@@ -5416,9 +5419,9 @@
    "note": "",
    "mappedActCodes": [
     "CBN-CSF",
-    "CBN-OFI",
     "PCI",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
    "mappedActCount": 4
   },
@@ -5432,9 +5435,10 @@
    "mappedActCodes": [
     "ISO27001",
     "PCI",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "RSK-01",
@@ -5447,9 +5451,10 @@
     "CBN-CSF",
     "ISO27001",
     "CBN-CG",
-    "PCI"
+    "PCI",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "RSK-02",
@@ -5462,9 +5467,10 @@
     "CBN-CSF",
     "ISO27001",
     "PCI",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "RSK-03",
@@ -5476,9 +5482,10 @@
    "mappedActCodes": [
     "CBN-CSF",
     "ISO27001",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "RSK-04",
@@ -5489,9 +5496,10 @@
    "note": "",
    "mappedActCodes": [
     "ISO27001",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
-   "mappedActCount": 2
+   "mappedActCount": 3
   },
   {
    "questionId": "RSK-05",
@@ -5503,9 +5511,10 @@
    "mappedActCodes": [
     "CBN-CSF",
     "CBN-CP",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "AST-01",
@@ -5517,9 +5526,10 @@
    "mappedActCodes": [
     "CBN-CSF",
     "ISO27001",
-    "PCI"
+    "PCI",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "AST-02",
@@ -5532,9 +5542,10 @@
     "ISO27001",
     "PCI",
     "NDPA",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "AST-03",
@@ -5560,9 +5571,10 @@
    "mappedActCodes": [
     "ISO27001",
     "PCI",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "ACC-01",
@@ -5575,9 +5587,10 @@
     "PCI",
     "ISO27001",
     "CBN-CSF",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "ACC-02",
@@ -5589,9 +5602,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "ACC-03",
@@ -5604,9 +5618,10 @@
     "PCI",
     "CBN-CSF",
     "ISO27001",
-    "CBN-EPC"
+    "CBN-EPC",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "ACC-04",
@@ -5618,9 +5633,10 @@
    "mappedActCodes": [
     "CBN-CSF",
     "PCI",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "ACC-05",
@@ -5632,9 +5648,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "ACC-06",
@@ -5646,9 +5663,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "NET-01",
@@ -5660,9 +5678,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "NET-02",
@@ -5688,9 +5707,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "NET-04",
@@ -5702,9 +5722,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "NET-05",
@@ -5717,9 +5738,10 @@
     "PCI",
     "NDPA",
     "ISO27001",
-    "CBN-EPC"
+    "CBN-EPC",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "NET-06",
@@ -5732,9 +5754,10 @@
     "PCI",
     "NDPA",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "NET-07",
@@ -5745,9 +5768,10 @@
    "note": "",
    "mappedActCodes": [
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 2
+   "mappedActCount": 3
   },
   {
    "questionId": "VUL-01",
@@ -5759,9 +5783,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "VUL-02",
@@ -5773,9 +5798,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "VUL-03",
@@ -5787,9 +5813,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "VUL-04",
@@ -5801,9 +5828,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "DEV-01",
@@ -5815,9 +5843,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "DEV-02",
@@ -5829,9 +5858,10 @@
    "mappedActCodes": [
     "ISO27001",
     "PCI",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "DEV-03",
@@ -5843,9 +5873,10 @@
    "mappedActCodes": [
     "PCI",
     "NDPA",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "MON-01",
@@ -5858,9 +5889,10 @@
     "PCI",
     "ISO27001",
     "CBN-CSF",
-    "EVID"
+    "EVID",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "MON-02",
@@ -5872,9 +5904,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "MON-03",
@@ -5887,9 +5920,10 @@
     "CBN-CSF",
     "PCI",
     "ISO27001",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "MON-04",
@@ -5901,9 +5935,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "MON-05",
@@ -5914,8 +5949,8 @@
    "note": "Confirm exact timelines in the current text.",
    "mappedActCodes": [
     "CBN-CSF",
-    "CBN-OFI",
-    "CYBER-ACT"
+    "CYBER-ACT",
+    "CBN-OFI"
    ],
    "mappedActCount": 3
   },
@@ -5943,9 +5978,10 @@
    "mappedActCodes": [
     "ISO27001",
     "CBN-CSF",
-    "PCI"
+    "PCI",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "MON-08",
@@ -5956,9 +5992,10 @@
    "note": "",
    "mappedActCodes": [
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 2
+   "mappedActCount": 3
   },
   {
    "questionId": "PRV-01",
@@ -6095,9 +6132,10 @@
     "CBN-CSF",
     "PCI",
     "ISO27001",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "TPR-02",
@@ -6110,9 +6148,10 @@
     "CBN-CSF",
     "ISO27001",
     "PCI",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "TPR-03",
@@ -6125,9 +6164,10 @@
     "NDPA",
     "CBN-CSF",
     "PCI",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "TPR-04",
@@ -6139,9 +6179,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "TPR-05",
@@ -6153,9 +6194,10 @@
    "mappedActCodes": [
     "PCI",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "TPR-06",
@@ -6167,9 +6209,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "PPL-01",
@@ -6196,9 +6239,10 @@
     "PCI",
     "ISO27001",
     "CBN-CSF",
-    "NDPA"
+    "NDPA",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "PPL-03",
@@ -6210,9 +6254,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "PPL-04",
@@ -6251,9 +6296,10 @@
    "mappedActCodes": [
     "PCI",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "PHY-02",
@@ -6265,9 +6311,10 @@
    "mappedActCodes": [
     "ISO27001",
     "ISO22301",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "PHY-03",
@@ -6293,9 +6340,10 @@
     "ISO22301",
     "ISO27001",
     "CBN-CSF",
-    "CBN-CG"
+    "CBN-CG",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "BCP-02",
@@ -6307,9 +6355,10 @@
    "mappedActCodes": [
     "ISO22301",
     "CBN-CSF",
-    "ISO27001"
+    "ISO27001",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "BCP-03",
@@ -6322,9 +6371,10 @@
     "ISO27001",
     "PCI",
     "CBN-CSF",
-    "ISO22301"
+    "ISO22301",
+    "CBN-OFI"
    ],
-   "mappedActCount": 4
+   "mappedActCount": 5
   },
   {
    "questionId": "BCP-04",
@@ -6336,9 +6386,10 @@
    "mappedActCodes": [
     "ISO22301",
     "ISO27001",
-    "CBN-CSF"
+    "CBN-CSF",
+    "CBN-OFI"
    ],
-   "mappedActCount": 3
+   "mappedActCount": 4
   },
   {
    "questionId": "CUS-01",
@@ -6785,13 +6836,6 @@
   },
   {
    "questionId": "GOV-02",
-   "actCode": "CBN-OFI",
-   "domain": "Governance and Oversight",
-   "seqInTemplate": 1,
-   "criticality": "Standard"
-  },
-  {
-   "questionId": "GOV-02",
    "actCode": "ISO27001",
    "domain": "Governance and Oversight",
    "seqInTemplate": 2,
@@ -6886,13 +6930,6 @@
    "actCode": "CBN-CSF",
    "domain": "Governance and Oversight",
    "seqInTemplate": 5,
-   "criticality": "Standard"
-  },
-  {
-   "questionId": "GOV-06",
-   "actCode": "CBN-OFI",
-   "domain": "Governance and Oversight",
-   "seqInTemplate": 2,
    "criticality": "Standard"
   },
   {
@@ -7677,13 +7714,6 @@
    "actCode": "CBN-CSF",
    "domain": "Logging, Monitoring and Incident Response",
    "seqInTemplate": 35,
-   "criticality": "Critical"
-  },
-  {
-   "questionId": "MON-05",
-   "actCode": "CBN-OFI",
-   "domain": "Logging, Monitoring and Incident Response",
-   "seqInTemplate": 3,
    "criticality": "Critical"
   },
   {
@@ -8784,6 +8814,384 @@
    "domain": "PCI DSS Specific",
    "seqInTemplate": 55,
    "criticality": "Critical"
+  },
+  {
+   "questionId": "GOV-01",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 1,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "GOV-02",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 2,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "GOV-03",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 3,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "GOV-04",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 4,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "GOV-06",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 5,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "GOV-07",
+   "actCode": "CBN-OFI",
+   "domain": "Governance and Oversight",
+   "seqInTemplate": 6,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "RSK-01",
+   "actCode": "CBN-OFI",
+   "domain": "Risk Management",
+   "seqInTemplate": 7,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "RSK-02",
+   "actCode": "CBN-OFI",
+   "domain": "Risk Management",
+   "seqInTemplate": 8,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "RSK-03",
+   "actCode": "CBN-OFI",
+   "domain": "Risk Management",
+   "seqInTemplate": 9,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "RSK-04",
+   "actCode": "CBN-OFI",
+   "domain": "Risk Management",
+   "seqInTemplate": 10,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "RSK-05",
+   "actCode": "CBN-OFI",
+   "domain": "Risk Management",
+   "seqInTemplate": 11,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "AST-01",
+   "actCode": "CBN-OFI",
+   "domain": "Asset Management",
+   "seqInTemplate": 12,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "AST-02",
+   "actCode": "CBN-OFI",
+   "domain": "Asset Management",
+   "seqInTemplate": 13,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "AST-04",
+   "actCode": "CBN-OFI",
+   "domain": "Asset Management",
+   "seqInTemplate": 14,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "ACC-01",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 15,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "ACC-02",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 16,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "ACC-03",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 17,
+   "criticality": "Critical"
+  },
+  {
+   "questionId": "ACC-04",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 18,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "ACC-05",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 19,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "ACC-06",
+   "actCode": "CBN-OFI",
+   "domain": "Access Control and Authentication",
+   "seqInTemplate": 20,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-01",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 21,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-03",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 22,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-04",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 23,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-05",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 24,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-06",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 25,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "NET-07",
+   "actCode": "CBN-OFI",
+   "domain": "Network and System Security",
+   "seqInTemplate": 26,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "VUL-01",
+   "actCode": "CBN-OFI",
+   "domain": "Vulnerability and Security Testing",
+   "seqInTemplate": 27,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "VUL-02",
+   "actCode": "CBN-OFI",
+   "domain": "Vulnerability and Security Testing",
+   "seqInTemplate": 28,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "VUL-03",
+   "actCode": "CBN-OFI",
+   "domain": "Vulnerability and Security Testing",
+   "seqInTemplate": 29,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "VUL-04",
+   "actCode": "CBN-OFI",
+   "domain": "Vulnerability and Security Testing",
+   "seqInTemplate": 30,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "DEV-01",
+   "actCode": "CBN-OFI",
+   "domain": "Secure Development and Change",
+   "seqInTemplate": 31,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "DEV-02",
+   "actCode": "CBN-OFI",
+   "domain": "Secure Development and Change",
+   "seqInTemplate": 32,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "DEV-03",
+   "actCode": "CBN-OFI",
+   "domain": "Secure Development and Change",
+   "seqInTemplate": 33,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-01",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 34,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-02",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 35,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-03",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 36,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-04",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 37,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-05",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 38,
+   "criticality": "Critical"
+  },
+  {
+   "questionId": "MON-07",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 39,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "MON-08",
+   "actCode": "CBN-OFI",
+   "domain": "Logging, Monitoring and Incident Response",
+   "seqInTemplate": 40,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-01",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 41,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-02",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 42,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-03",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 43,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-04",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 44,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-05",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 45,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "TPR-06",
+   "actCode": "CBN-OFI",
+   "domain": "Third Parties and Outsourcing",
+   "seqInTemplate": 46,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "PPL-02",
+   "actCode": "CBN-OFI",
+   "domain": "People and Awareness",
+   "seqInTemplate": 47,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "PPL-03",
+   "actCode": "CBN-OFI",
+   "domain": "People and Awareness",
+   "seqInTemplate": 48,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "PHY-01",
+   "actCode": "CBN-OFI",
+   "domain": "Physical Security",
+   "seqInTemplate": 49,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "PHY-02",
+   "actCode": "CBN-OFI",
+   "domain": "Physical Security",
+   "seqInTemplate": 50,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "BCP-01",
+   "actCode": "CBN-OFI",
+   "domain": "Business Continuity and Resilience",
+   "seqInTemplate": 51,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "BCP-02",
+   "actCode": "CBN-OFI",
+   "domain": "Business Continuity and Resilience",
+   "seqInTemplate": 52,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "BCP-03",
+   "actCode": "CBN-OFI",
+   "domain": "Business Continuity and Resilience",
+   "seqInTemplate": 53,
+   "criticality": "Standard"
+  },
+  {
+   "questionId": "BCP-04",
+   "actCode": "CBN-OFI",
+   "domain": "Business Continuity and Resilience",
+   "seqInTemplate": 54,
+   "criticality": "Standard"
   }
  ],
  "templates": [
@@ -8800,9 +9208,9 @@
    "templateId": "TPL-02",
    "actCode": "CBN-OFI",
    "templateName": "CBN Risk-Based Cybersecurity Framework for Other Financial Institutions, 2022",
-   "questionCount": 3,
-   "criticalCount": 1,
-   "domainCount": 2,
+   "questionCount": 54,
+   "criticalCount": 2,
+   "domainCount": 12,
    "status": "Ready for review"
   },
   {

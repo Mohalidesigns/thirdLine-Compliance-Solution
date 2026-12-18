@@ -257,6 +257,8 @@ public class AssessmentTemplateService {
                 .themeId(q.getThemeId())
                 .themeName(q.getThemeId() == null ? null : themeNames.get(q.getThemeId()))
                 .responseType(q.getResponseType())
+                .criticality(q.getCriticality())
+                .evidenceToAttach(q.getEvidenceToAttach())
                 .section(link.getSection())
                 .ordinal(link.getOrdinal())
                 .weight(link.getWeightOverride() != null ? link.getWeightOverride() : q.getWeight())

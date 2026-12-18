@@ -86,6 +86,13 @@ export default function QuestionBankTab({ writable }) {
       render: (r) => <Box component="span" sx={{ color: 'inherit' }}>{r.text}</Box>,
     },
     { id: 'themeName', label: 'Theme', render: (r) => r.themeName || '—' },
+    { id: 'criticality', label: 'Criticality', render: (r) => (
+      r.criticality === 'Critical'
+        ? <Chip size="small" color="error" label="Critical" />
+        : r.criticality === 'Info'
+          ? <Chip size="small" label="Info" />
+          : <Chip size="small" variant="outlined" label="Standard" />
+    ) },
     { id: 'flags', label: 'Requirements', render: (r) => (
       <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
         {r.isMandatory && <Chip size="small" label="Mandatory" />}

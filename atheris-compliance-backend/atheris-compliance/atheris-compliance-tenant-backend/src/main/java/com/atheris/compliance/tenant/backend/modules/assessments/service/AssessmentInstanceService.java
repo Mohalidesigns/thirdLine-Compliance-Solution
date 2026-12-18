@@ -617,6 +617,8 @@ public class AssessmentInstanceService {
                 .obligationId(question == null ? null : question.getLinkedObligationId())
                 .controlId(question == null ? null : question.getLinkedControlId())
                 .responseType(r.getResponseTypeSnapshot() != null ? r.getResponseTypeSnapshot() : question == null ? "YES_NO" : question.getResponseType())
+                .criticality(question == null ? null : question.getCriticality())
+                .evidenceToAttach(question == null ? null : question.getEvidenceToAttach())
                 .isMandatory(question == null ? true : question.getIsMandatory())
                 .responseValue(r.getResponseValue()).notApplicable(r.getNotApplicable()).build();
         }).toList();
@@ -646,6 +648,8 @@ public class AssessmentInstanceService {
                 .controlId(r.getLinkedControlIdSnapshot() == null && q != null ? q.getLinkedControlId() : r.getLinkedControlIdSnapshot())
                 .questionText(r.getQuestionTextSnapshot() == null && q != null ? q.getText() : r.getQuestionTextSnapshot())
                 .responseType(r.getResponseTypeSnapshot() == null && q != null ? q.getResponseType() : r.getResponseTypeSnapshot() == null ? "YES_NO" : r.getResponseTypeSnapshot())
+                .criticality(q == null ? null : q.getCriticality())
+                .evidenceToAttach(q == null ? null : q.getEvidenceToAttach())
                 .options(r.getOptionsSnapshot() == null && q != null ? q.getOptions() : r.getOptionsSnapshot())
                 .section(r.getSection())
                 .ordinal(r.getOrdinal())

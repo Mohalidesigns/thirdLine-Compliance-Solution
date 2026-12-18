@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Button, IconButton, Tooltip, Snackbar, Chip } from '@mui/material';
+import { Box, Button, IconButton, Tooltip, Snackbar, Chip, Typography } from '@mui/material';
 import {
   SectionTable, KpiCards, FilterBar, FilterField, DataCard, StateBadge,
   PlusIcon, PencilSquareIcon, TrashIcon,
@@ -104,9 +104,16 @@ export default function TemplatesTab({ writable }) {
       id: 'name', label: 'Template', minWidth: 260, truncate: true,
       render: (r) => (
         <Box>
-          <Box component="span">{r.name}</Box>
-          {r.adopted && !r.pendingApproval && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
-          {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Pending approval" sx={{ ml: 1 }} />}
+          <Box>
+            <Box component="span">{r.name}</Box>
+            {r.adopted && !r.pendingApproval && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
+            {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Pending approval" sx={{ ml: 1 }} />}
+          </Box>
+          {(r.code || r.appliesTo) && (
+            <Typography variant="caption" color="text.secondary" display="block">
+              {r.code}{r.code && r.appliesTo ? ' · ' : ''}{r.appliesTo}
+            </Typography>
+          )}
         </Box>
       ),
     },

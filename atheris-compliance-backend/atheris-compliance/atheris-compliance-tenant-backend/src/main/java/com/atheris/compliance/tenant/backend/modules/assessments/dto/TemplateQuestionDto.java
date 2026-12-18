@@ -10,6 +10,8 @@ public class TemplateQuestionDto {
     private Integer themeId;
     private String themeName;
     private String responseType;
+    private String criticality;
+    private String evidenceToAttach;
     private String section;
     private Integer ordinal;
     private Integer weight;

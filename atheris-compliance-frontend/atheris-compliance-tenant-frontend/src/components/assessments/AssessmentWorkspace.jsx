@@ -145,12 +145,18 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
               const a = currentAnswers[r.questionId] || {};
               return (
                 <Box key={r.questionId}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
                     {r.section && <Chip size="small" label={r.section} variant="outlined" />}
+                    {r.criticality === 'Critical' && <Chip size="small" color="error" label="Critical" />}
                     {r.isMandatory && <Chip size="small" color="default" label="Mandatory" />}
                     {(r.evidenceRequired || inst.settingsSnapshot?.evidenceRequired) && <Chip size="small" color="warning" label="Evidence" />}
                   </Box>
                   <Typography variant="body2" sx={{ mb: 0.75 }}>{r.questionText}</Typography>
+                  {r.evidenceToAttach && (
+                    <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
+                      Evidence to attach: {r.evidenceToAttach}
+                    </Typography>
+                  )}
                   {(reviewingResponses || finalReview) ? (
                     <Stack spacing={1}>
                       {r.reviewerComment && <Alert severity="warning">Reviewer requested: {r.reviewerComment}</Alert>}

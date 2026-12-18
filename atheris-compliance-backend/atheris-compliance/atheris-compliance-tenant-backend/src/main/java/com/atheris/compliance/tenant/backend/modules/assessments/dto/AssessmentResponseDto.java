@@ -15,6 +15,8 @@ public class AssessmentResponseDto {
     private String themeName;
     private String responseType;
     private java.util.List<String> options;
+    private String criticality;
+    private String evidenceToAttach;
     private String section;
     private Integer ordinal;
     private Boolean isMandatory;
