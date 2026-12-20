@@ -34,6 +34,8 @@ public class Obligation {
     @Column(columnDefinition = "text") private String controlOwner;
     /** Tenant regulator for standalone obligations (no platform instrument), e.g. bulk-imported rows. */
     private Long tenantRegulatorId;
+    @Column(name = "source_id")
+    private Long sourceRefId;
     private Instant createdAt;
     private Instant updatedAt;
     @PrePersist void onCreate() { createdAt = updatedAt = Instant.now(); }

@@ -33,6 +33,8 @@ const ObligationDetailPage = lazy(() => import('./pages/ObligationDetailPage'));
 const RequirementDetailPage = lazy(() => import('./pages/RequirementDetailPage'));
 const ActsPage = lazy(() => import('./pages/ActsPage'));
 const ActDetailPage = lazy(() => import('./pages/ActDetailPage'));
+const ComplianceSourcesPage = lazy(() => import('./pages/ComplianceSourcesPage'));
+const ComplianceSourceDetailPage = lazy(() => import('./pages/ComplianceSourceDetailPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const TasksPage = lazy(() => import('./pages/TasksPage'));
 const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
@@ -104,6 +106,8 @@ export default function AppRoutes() {
           <Route path="requirements/:id" element={<RequireScreen screen="OBLIGATIONS"><RequirementDetailPage /></RequireScreen>} />
           <Route path="acts" element={<RequireScreen screen="ACTS"><ActsPage /></RequireScreen>} />
           <Route path="acts/:id" element={<RequireScreen screen="ACTS"><ActDetailPage /></RequireScreen>} />
+          <Route path="sources" element={<RequireScreen screen="SOURCES"><ComplianceSourcesPage /></RequireScreen>} />
+          <Route path="sources/:id" element={<RequireScreen screen="SOURCES"><ComplianceSourceDetailPage /></RequireScreen>} />
           <Route path="regulators" element={<RequireScreen screen="REGULATORS"><RegulatorsPage /></RequireScreen>} />
           <Route path="regulators/:id" element={<RequireScreen screen="REGULATORS"><RegulatorDetailPage /></RequireScreen>} />
           <Route path="uploads" element={<UploadPage />} />

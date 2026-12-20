@@ -7,6 +7,7 @@ import com.atheris.compliance.tenant.backend.modules.onboarding.entity.TenantPro
 import com.atheris.compliance.tenant.backend.modules.onboarding.repository.TenantProfileRepository;
 import com.atheris.compliance.tenant.backend.modules.returns.service.ReturnService;
 import com.atheris.compliance.tenant.backend.modules.review.repository.PendingReviewRepository;
+import com.atheris.compliance.tenant.backend.modules.sources.service.ComplianceSourceSeeder;
 import com.atheris.compliance.tenant.backend.shared.tenant.TenantIdentityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ public class SeedService {
     private final TenantProfileRepository profiles;
     private final TenantIdentityService tenantIdentity;
     private final ReturnService returnService;
+    private final ComplianceSourceSeeder complianceSourceSeeder;
 
     @Async
     public void seedAsync() {
@@ -45,6 +47,13 @@ public class SeedService {
             log.info("[SeedService] filing periods materialised");
         } catch (Exception e) {
             log.error("[SeedService] ensureInstances failed: {}", e.getMessage(), e);
+        }
+
+        try {
+            int seeded = complianceSourceSeeder.seedAll();
+            log.info("[SeedService] compliance sources seeded: {}", seeded);
+        } catch (Exception e) {
+            log.error("[SeedService] compliance source seed failed: {}", e.getMessage(), e);
         }
 
         try {

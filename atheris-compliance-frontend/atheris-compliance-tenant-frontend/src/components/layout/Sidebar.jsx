@@ -8,6 +8,7 @@ import {
   FingerPrintIcon,
   QueueListIcon,
   ClipboardDocumentCheckIcon,
+  ClipboardDocumentListIcon,
 } from 'shared';
 import verityLogoDark from '../../Verity/Verity-white.svg';
 import verityMark from '../../Verity/Verity-app-icon.svg';
@@ -58,6 +59,7 @@ export default function Sidebar(props) {
     ] },
     { key: 'compendium', items: [
       { text: 'Acts', path: '/acts', icon: <BookOpenIcon />, screen: 'ACTS' },
+      { text: 'Regulations', path: '/sources', icon: <ClipboardDocumentListIcon />, screen: 'SOURCES' },
       { text: 'Obligations', path: '/obligations', icon: <ScaleIcon />, screen: 'OBLIGATIONS' },
       { text: 'Instruments', path: '/instruments', icon: <DocumentTextIcon />, screen: 'INSTRUMENTS' },
       { text: 'Regulators', path: '/regulators', icon: <BuildingLibraryIcon />, screen: 'REGULATORS' },

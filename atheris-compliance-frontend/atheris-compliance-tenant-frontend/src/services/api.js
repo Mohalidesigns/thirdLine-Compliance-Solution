@@ -489,6 +489,19 @@ export const api = {
     stats: (opts = {}) => request('/acts/stats', { signal: opts.signal }),
     detail: (id, opts = {}) => request(`/acts/${id}`, { signal: opts.signal }),
   },
+  sources: {
+    list: (params = {}, opts = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      const s = qs.toString();
+      return request(`/compliance-sources${s ? '?' + s : ''}`, { signal: opts.signal });
+    },
+    stats: (opts = {}) => request('/compliance-sources/stats', { signal: opts.signal }),
+    detail: (id, opts = {}) => request(`/compliance-sources/${id}`, { signal: opts.signal }),
+    create: (data) => request('/compliance-sources', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id, data) => request(`/compliance-sources/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    remove: (id) => request(`/compliance-sources/${id}`, { method: 'DELETE' }),
+  },
   findings: {
     register: (params = {}) => {
       const qs = new URLSearchParams();

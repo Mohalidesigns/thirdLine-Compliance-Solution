@@ -9,6 +9,7 @@ export const SCREEN_META = [
   { key: 'CONTROLS', label: 'Controls', group: 'Compendium', route: '/controls' },
   { key: 'RETURNS', label: 'Returns', group: 'Compendium', route: '/returns' },
   { key: 'ACTS', label: 'Acts', group: 'Compendium', route: '/acts' },
+  { key: 'SOURCES', label: 'Regulations', group: 'Compendium', route: '/sources' },
   { key: 'INSTRUMENTS', label: 'Instruments', group: 'Compendium', route: '/instruments' },
   { key: 'REGULATORS', label: 'Regulators', group: 'Compendium', route: '/regulators' },
   { key: 'SANCTIONS', label: 'Regulatory Sanctions', group: 'Compendium', route: '/sanctions' },

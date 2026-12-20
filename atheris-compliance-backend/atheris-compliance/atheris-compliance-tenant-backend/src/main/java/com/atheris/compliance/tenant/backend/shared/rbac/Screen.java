@@ -11,6 +11,7 @@ public enum Screen {
     CONTROLS("Controls", "/controls", "Compendium"),
     RETURNS("Returns", "/returns", "Compendium"),
     ACTS("Acts", "/acts", "Compendium"),
+    SOURCES("Regulations", "/sources", "Compendium"),
     INSTRUMENTS("Instruments", "/instruments", "Compendium"),
     REGULATORS("Regulators", "/regulators", "Compendium"),
     SANCTIONS("Regulatory Sanctions", "/sanctions", "Compendium"),

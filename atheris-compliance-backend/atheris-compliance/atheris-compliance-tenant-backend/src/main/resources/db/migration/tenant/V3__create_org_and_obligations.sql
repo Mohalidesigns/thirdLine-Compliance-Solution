@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS obligations (
     inherent_risk_rating    VARCHAR(50),
     control_owner           TEXT,
     tenant_regulator_id     BIGINT,
+    source_id               BIGINT,
     active                  BOOLEAN NOT NULL DEFAULT TRUE,
     created_at              TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at              TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -81,6 +82,7 @@ CREATE TABLE IF NOT EXISTS obligations (
 
 CREATE INDEX idx_obligations_instrument ON obligations(instrument_id);
 CREATE INDEX idx_obligations_tenant_regulator ON obligations(tenant_regulator_id);
+CREATE INDEX idx_obligations_source ON obligations(source_id);
 CREATE INDEX idx_obligations_active ON obligations(active);
 
 CREATE TABLE IF NOT EXISTS obligation_classifications (

@@ -14,6 +14,8 @@ public interface ObligationRepository extends JpaRepository<Obligation, Long> {
     List<Obligation> findByInstrumentId(Long instrumentId);
     List<Obligation> findByInstrumentIdIn(Collection<Long> instrumentIds);
     List<Obligation> findBySource(String source);
+    List<Obligation> findBySourceRefId(Long sourceRefId);
+    List<Obligation> findByRegulationId(Long regulationId);
     List<Obligation> findByTenantRegulatorIdIsNull();
     long countByInstrumentId(Long instrumentId);
     long countByTenantRegulatorId(Long tenantRegulatorId);
