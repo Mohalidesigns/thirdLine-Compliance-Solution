@@ -3,11 +3,31 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Checkbox,
   Table, TableHead, TableBody, TableRow, TableCell, TableContainer,
-  Paper, TextField, Box, Typography, CircularProgress, InputAdornment, Chip,
+  Paper, TextField, Box, Typography, CircularProgress, InputAdornment, Chip, Tooltip,
 } from '@mui/material';
 import { MagnifyingGlassIcon, PlusIcon } from 'shared';
 import { api } from '../../services/api';
 import CreateObligationDialog from './CreateObligationDialog';
+
+const ellipsis = (maxWidth) => ({
+  maxWidth, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+});
+
+function ObligationTextCell({ r }) {
+  const plain = r.plainEnglishStatement || r.description || r.title || r.name || '';
+  return (
+    <Tooltip placement="top-start" title={
+      <Box sx={{ whiteSpace: 'pre-wrap', maxWidth: 560 }}>
+        <strong>{r.title || r.name}</strong>
+        {r.sectionReference ? `\n${r.sectionReference}` : ''}
+        {r.description ? `\n\n${r.description}` : ''}
+        {r.plainEnglishStatement ? `\n\n${r.plainEnglishStatement}` : ''}
+      </Box>
+    }>
+      <Typography variant="body2" sx={ellipsis(520)}>{plain}</Typography>
+    </Tooltip>
+  );
+}
 
 export default function LinkObligationsPicker({ open, onClose, initialIds = [], onSave }) {
   const qc = useQueryClient();
@@ -36,9 +56,13 @@ export default function LinkObligationsPicker({ open, onClose, initialIds = [], 
     if (!search) return true;
     const q = search.toLowerCase();
     return (r.name || '').toLowerCase().includes(q)
+      || (r.title || '').toLowerCase().includes(q)
+      || (r.description || '').toLowerCase().includes(q)
+      || (r.plainEnglishStatement || '').toLowerCase().includes(q)
       || (r.areaOfFocus || '').toLowerCase().includes(q)
       || String(r.obligationNumber || '').toLowerCase().includes(q)
       || (r.sectionReference || '').toLowerCase().includes(q)
+      || (r.actName || '').toLowerCase().includes(q)
       || (r.regulatorName || '').toLowerCase().includes(q)
       || (r.regulatorAbbreviation || '').toLowerCase().includes(q)
       || (r.sourceTitle || '').toLowerCase().includes(q);
@@ -67,7 +91,7 @@ export default function LinkObligationsPicker({ open, onClose, initialIds = [], 
               const r = rows.find(x => x.obligationId === id);
               return (
                 <Chip key={id} size="small" color="primary" variant="outlined"
-                  label={r ? r.name : `#${id}`}
+                  label={r ? ((r.obligationNumber ? `#${r.obligationNumber} ` : '') + (r.title || r.name || '').slice(0, 40)) : `#${id}`}
                   onDelete={() => setSelected(prev => prev.filter(x => x !== id))} />
               );
             })}
@@ -78,12 +102,13 @@ export default function LinkObligationsPicker({ open, onClose, initialIds = [], 
         ) : rows.length === 0 ? (
           <Typography color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>No obligations available.</Typography>
         ) : (
-          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 320 }}>
+          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 340 }}>
             <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
-                  <TableCell>Obligation</TableCell>
-                  <TableCell>Regulator</TableCell>
+                  <TableCell>Obligation text</TableCell>
+                  <TableCell>Section</TableCell>
+                  <TableCell>Act / Regulator</TableCell>
                   <TableCell padding="checkbox" sx={{ textAlign: 'right' }}>Select</TableCell>
                 </TableRow>
               </TableHead>
@@ -91,11 +116,13 @@ export default function LinkObligationsPicker({ open, onClose, initialIds = [], 
                 {filtered.map(r => (
                   <TableRow key={r.obligationId} hover selected={selected.includes(r.obligationId)}
                     onClick={() => toggle(r.obligationId)} sx={{ cursor: 'pointer' }}>
+                    <TableCell><ObligationTextCell r={r} /></TableCell>
                     <TableCell>
-                      <Typography variant="body2">{r.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">{r.areaOfFocus || r.sourceTitle || ''}</Typography>
+                      <Typography variant="body2">
+                        {[r.obligationNumber ? `#${r.obligationNumber}` : null, r.sectionReference].filter(Boolean).join(' · ') || '—'}
+                      </Typography>
                     </TableCell>
-                    <TableCell>{r.regulatorAbbreviation || r.regulatorName || '-'}</TableCell>
+                    <TableCell>{r.actName || r.regulatorAbbreviation || r.regulatorName || '—'}</TableCell>
                     <TableCell padding="checkbox" sx={{ textAlign: 'right' }}>
                       <Checkbox size="small" checked={selected.includes(r.obligationId)} onChange={() => {}} />
                     </TableCell>

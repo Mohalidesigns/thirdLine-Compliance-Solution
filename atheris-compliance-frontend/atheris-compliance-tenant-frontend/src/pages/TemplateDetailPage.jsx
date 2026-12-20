@@ -91,7 +91,6 @@ export default function TemplateDetailPage() {
               ? (t.pendingApproval ? `Pending re-approval (last approved v${t.approvedVersion ?? '—'})` : `Approved v${t.approvedVersion ?? t.version}`)
               : 'Not adopted'} />
             <Field label="Questions" value={rows.length} />
-            <Field label="Owner" value={t.ownerName} />
             <Field label="Status" value={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active (adopted)') : 'Available'} />
           </FieldGrid>
           {t.appliesTo && (
@@ -125,6 +124,28 @@ export default function TemplateDetailPage() {
           rowKey={(r) => r.questionId}
           emptyMessage="No questions in this template."
         />
+      </DataCard>
+
+      <DataCard title="Mapped obligations" subtitle={`${(t.obligations || []).length} obligation(s)`}>
+        {(t.obligations || []).length === 0 ? (
+          <Box sx={{ p: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              No obligations mapped — this template runs standalone without affecting obligation compliance.
+            </Typography>
+          </Box>
+        ) : (
+          <SectionTable
+            columns={[
+              { id: 'title', label: 'Obligation', minWidth: 280, render: (r) => r.title || `Obligation #${r.obligationId}` },
+              { id: 'actName', label: 'Act / Regulation', render: (r) => r.actName || '—' },
+            ]}
+            rows={t.obligations}
+            total={t.obligations.length}
+            page={0}
+            size={t.obligations.length || 20}
+            rowKey={(r) => r.obligationId}
+          />
+        )}
       </DataCard>
 
       {editing && (

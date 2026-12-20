@@ -16,11 +16,15 @@ import com.atheris.compliance.tenant.backend.modules.assessments.entity.Assessme
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentCampaignRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceObligationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseHistoryRepository;
+import com.atheris.compliance.tenant.backend.modules.obligations.entity.Obligation;
+import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentInstanceObligation;
 import com.atheris.compliance.tenant.backend.modules.users.service.ScreenAccessService;
 import com.atheris.compliance.tenant.backend.modules.users.service.ScopeService;
 import com.atheris.compliance.tenant.backend.modules.evidence.entity.EvidenceFile;
@@ -63,11 +67,13 @@ public class AssessmentInstanceService {
     private static final List<String> EDITABLE = List.of("PENDING", "IN_PROGRESS", "CHANGES_REQUESTED");
 
     private final AssessmentInstanceRepository instances;
+    private final AssessmentInstanceObligationRepository instanceObligations;
     private final AssessmentResponseRepository responses;
     private final AssessmentCampaignRepository campaigns;
     private final AssessmentTemplateRepository templates;
     private final AssessmentQuestionRepository questions;
     private final AssessmentScoringService scoring;
+    private final AssessmentComplianceSource assessmentSource;
     private final NotificationService notifications;
     private final AuditService audit;
     private final AssessmentApprovalRepository approvals;
@@ -78,6 +84,7 @@ public class AssessmentInstanceService {
     private final ScreenAccessService screenAccess;
     private final ScopeService scopeService;
     private final UserRepository users;
+    private final ObligationRepository obligations;
 
     @Transactional(readOnly = true)
     public Page<AssessmentInstanceDto> search(String q, String status, Long campaignId, Integer respondentUserId,
@@ -380,6 +387,9 @@ public class AssessmentInstanceService {
         if ("REJECTED".equals(next) || "FINALISED".equals(next)) {
             responses.saveAll(responses.findByInstanceIdOrderByOrdinalAsc(id));
         }
+        if ("FINALISED".equals(next)) {
+            assessmentSource.refreshInstanceObligationRatings(id);
+        }
         approvals.save(approval(id, "FINAL_APPROVAL", inst.getTemplateVersion(), decision,
             req.getNotes(), previous, next, approver));
         if ("FINALISED".equals(next)) {
@@ -675,7 +685,26 @@ public class AssessmentInstanceService {
             .totalQuestions((long) rows.size())
             .answeredQuestions(answered)
             .responses(dtos)
+            .obligations(instanceObligationDtos(inst.getInstanceId()))
             .build();
+    }
+
+    private List<AssessmentInstanceDto.InstanceObligationDto> instanceObligationDtos(Long instanceId) {
+        List<AssessmentInstanceObligation> links = instanceObligations.findByInstanceId(instanceId);
+        if (links.isEmpty()) return List.of();
+        Map<Long, Obligation> byId = new HashMap<>();
+        for (Obligation o : obligations.findAllById(links.stream().map(AssessmentInstanceObligation::getObligationId).toList())) {
+            byId.put(o.getObligationId(), o);
+        }
+        List<AssessmentInstanceDto.InstanceObligationDto> out = new ArrayList<>();
+        for (AssessmentInstanceObligation link : links) {
+            Obligation o = byId.get(link.getObligationId());
+            if (o == null) continue;
+            out.add(AssessmentInstanceDto.InstanceObligationDto.builder()
+                .obligationId(o.getObligationId()).title(o.getTitle()).actName(o.getActName())
+                .rating(link.getRating()).build());
+        }
+        return out;
     }
 
     private AssessmentInstanceDto.AssessmentInstanceDtoBuilder base(AssessmentInstance inst) {

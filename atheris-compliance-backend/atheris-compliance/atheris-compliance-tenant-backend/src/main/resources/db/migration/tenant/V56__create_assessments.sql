@@ -71,3 +71,13 @@ CREATE TABLE IF NOT EXISTS assessment_template_questions (
 
 CREATE INDEX idx_assessment_template_questions_template ON assessment_template_questions(template_id, ordinal);
 CREATE INDEX idx_assessment_template_questions_question ON assessment_template_questions(question_id);
+
+CREATE TABLE IF NOT EXISTS assessment_template_obligations (
+    id             BIGSERIAL PRIMARY KEY,
+    template_id    BIGINT NOT NULL REFERENCES assessment_templates(template_id) ON DELETE CASCADE,
+    obligation_id  BIGINT NOT NULL,
+    created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_assessment_template_obligations_template ON assessment_template_obligations(template_id);
+CREATE INDEX idx_assessment_template_obligations_obligation ON assessment_template_obligations(obligation_id);

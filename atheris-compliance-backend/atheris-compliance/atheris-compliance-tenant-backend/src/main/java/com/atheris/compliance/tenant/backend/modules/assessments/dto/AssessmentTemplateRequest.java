@@ -18,4 +18,5 @@ public class AssessmentTemplateRequest {
     private String ownerName;
     private Map<String, Object> scoring;
     private List<TemplateQuestionRequest> questions;
+    private List<Long> obligationIds;
 }

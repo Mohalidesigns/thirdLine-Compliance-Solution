@@ -7,6 +7,7 @@ import { PlusIcon } from 'shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import QuestionPicker from './QuestionPicker';
+import LinkObligationsPicker from '../modals/LinkObligationsPicker';
 
 export default function TemplateDialog({ template, writable, onClose, onSaved }) {
   const editing = !!template.templateId;
@@ -44,10 +45,11 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
     category: data.category || '',
     framework: data.framework || '',
     description: data.description || '',
-    ownerName: data.ownerName || '',
   });
   const [questionIds, setQuestionIds] = useState(() => (data.questions || []).map((q) => String(q.questionId)));
+  const [obligations, setObligations] = useState(() => (data.obligations || []).map((o) => ({ obligationId: o.obligationId, title: o.title, actName: o.actName, obligationNumber: o.obligationNumber, sectionReference: o.sectionReference })));
   const [picker, setPicker] = useState(false);
+  const [obligationPicker, setObligationPicker] = useState(false);
   const [error, setError] = useState('');
 
   const setM = (k, v) => setMeta((m) => ({ ...m, [k]: v }));
@@ -68,6 +70,7 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
       const payload = {
         ...meta,
         questions: orderedIds.map((id, idx) => ({ questionId: Number(id), section: null, ordinal: idx })),
+        obligationIds: obligations.map((o) => o.obligationId),
       };
       return editing
         ? api.assessments.updateTemplate(template.templateId, payload)
@@ -91,8 +94,6 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
           </Box>
           <TextField label="Description" multiline minRows={2} value={meta.description}
             onChange={(e) => setM('description', e.target.value)} />
-          <TextField label="Owner" sx={{ width: 260 }} value={meta.ownerName}
-            onChange={(e) => setM('ownerName', e.target.value)} />
 
           <Divider />
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
@@ -110,6 +111,33 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
               <Button size="small" color="error" onClick={() => removeQuestion(id)}>Remove</Button>
             </Box>
           ))}
+
+          <Divider />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+            <Typography variant="subtitle2">
+              Mapped obligations ({obligations.length})
+              <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                optional — answers can rate these obligations
+              </Typography>
+            </Typography>
+            <Button size="small" variant="outlined" startIcon={<PlusIcon size={16} />} onClick={() => setObligationPicker(true)}>
+              Map obligations
+            </Button>
+          </Box>
+          {obligations.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">No obligations mapped — the assessment will run standalone.</Typography>
+          ) : obligations.map((o) => (
+            <Box key={o.obligationId} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="body2">{o.title || `Obligation #${o.obligationId}`}</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {[o.obligationNumber ? `#${o.obligationNumber}` : null, o.sectionReference, o.actName].filter(Boolean).join(' · ')}
+                </Typography>
+              </Box>
+              <Button size="small" color="error"
+                onClick={() => setObligations((prev) => prev.filter((x) => x.obligationId !== o.obligationId))}>Remove</Button>
+            </Box>
+          ))}
         </Stack>
       </DialogContent>
 
@@ -123,6 +151,16 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
 
       {picker && (
         <QuestionPicker open initialIds={orderedIds.map(Number)} onClose={() => setPicker(false)} onSave={applyPick} />
+      )}
+
+      {obligationPicker && (
+        <LinkObligationsPicker open initialIds={obligations.map((o) => o.obligationId)}
+          onClose={() => setObligationPicker(false)}
+          onSave={(ids, rows) => setObligations(
+            ids.map((id) => {
+              const r = rows.find((x) => x.obligationId === id) || {};
+              return { obligationId: id, title: r.title || r.name, actName: r.actName, obligationNumber: r.obligationNumber, sectionReference: r.sectionReference };
+            }))} />
       )}
     </>
   );

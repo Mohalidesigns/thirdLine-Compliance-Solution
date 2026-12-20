@@ -5,17 +5,21 @@ import com.atheris.compliance.tenant.backend.modules.assessments.dto.AssessmentC
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentApproval;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentCampaign;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentInstance;
+import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentInstanceObligation;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentResponse;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateQuestion;
+import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateObligation;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAdoptionRequestRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentApprovalRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentCampaignRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceObligationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentResponseRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateQuestionRepository;
+import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateObligationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
 import com.atheris.compliance.tenant.backend.modules.org.entity.Owner;
 import com.atheris.compliance.tenant.backend.modules.org.entity.Department;
@@ -53,7 +57,9 @@ public class AssessmentCampaignService {
     private final AssessmentTemplateRepository templates;
     private final AssessmentAdoptionRequestRepository adoptionRequests;
     private final AssessmentTemplateQuestionRepository templateQuestions;
+    private final AssessmentTemplateObligationRepository templateObligations;
     private final AssessmentInstanceRepository instances;
+    private final AssessmentInstanceObligationRepository instanceObligations;
     private final AssessmentResponseRepository responses;
     private final AssessmentQuestionRepository questions;
     private final AssessmentApprovalRepository approvals;
@@ -280,12 +286,15 @@ public class AssessmentCampaignService {
         }
         List<AssessmentTemplateQuestion> questions = templateQuestions.findByTemplateIdOrderByOrdinalAsc(c.getTemplateId());
         if (questions.isEmpty()) throw ApiException.badRequest("template_questions_required", "The adopted template has no questions to launch");
+        List<Long> templateObligationIds = templateObligations.findByTemplateId(c.getTemplateId()).stream()
+            .map(AssessmentTemplateObligation::getObligationId).toList();
         List<Integer> respondentIds = respondentIds(c.getRespondents());
         if (respondentIds.isEmpty()) {
             AssessmentInstance inst = instances.save(AssessmentInstance.builder()
                 .campaignId(c.getCampaignId()).templateId(c.getTemplateId()).templateVersion(c.getTemplateVersion())
                 .reference(instanceRef(c, 1)).status("PENDING").build());
             seedResponses(inst.getInstanceId(), questions);
+            seedObligations(inst.getInstanceId(), templateObligationIds);
             return;
         }
         if (respondentIds.stream().distinct().count() != respondentIds.size()) {
@@ -311,6 +320,7 @@ public class AssessmentCampaignService {
                 .status("PENDING")
                 .build());
             seedResponses(inst.getInstanceId(), questions);
+            seedObligations(inst.getInstanceId(), templateObligationIds);
             if (respondent != null) {
                 notifications.notifyUser(rid, NotificationConstants.CATEGORY_ASSESSMENTS,
                     NotificationConstants.SEVERITY_MEDIUM,
@@ -335,6 +345,16 @@ public class AssessmentCampaignService {
                 .section(q.getSection()).ordinal(q.getOrdinal()).build());
         }
         if (!rows.isEmpty()) responses.saveAll(rows);
+    }
+
+    private void seedObligations(Long instanceId, List<Long> obligationIds) {
+        if (obligationIds == null || obligationIds.isEmpty()) return;
+        List<AssessmentInstanceObligation> rows = new ArrayList<>();
+        for (Long oid : obligationIds) {
+            if (oid == null) continue;
+            rows.add(AssessmentInstanceObligation.builder().instanceId(instanceId).obligationId(oid).build());
+        }
+        if (!rows.isEmpty()) instanceObligations.saveAll(rows);
     }
 
     @SuppressWarnings("unchecked")

@@ -141,6 +141,21 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
         ) : (
           <Stack spacing={2} sx={{ mt: 1 }}>
+            {(inst.obligations || []).length > 0 && (
+              <Box>
+                <Typography variant="subtitle2" sx={{ mb: 1 }}>Mapped obligations ({inst.obligations.length})</Typography>
+                <Stack spacing={0.5}>
+                  {inst.obligations.map((o) => (
+                    <Box key={o.obligationId} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="body2" sx={{ flex: 1 }}>{o.title || `Obligation #${o.obligationId}`}</Typography>
+                      {o.rating
+                        ? <Chip size="small" color={o.rating === 'COMPLIANT' ? 'success' : o.rating === 'NON_COMPLIANT' ? 'error' : 'warning'} label={o.rating.replace('_', ' ')} />
+                        : <Chip size="small" variant="outlined" label="Not rated" />}
+                    </Box>
+                  ))}
+                </Stack>
+              </Box>
+            )}
             {(inst.responses || []).map((r) => {
               const a = currentAnswers[r.questionId] || {};
               return (

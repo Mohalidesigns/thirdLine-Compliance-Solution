@@ -434,6 +434,9 @@ public class ObligationService {
                 .collect(Collectors.groupingBy(Finding::getLinkedObligationId));
 
         List<ObligationRegisterItem> rows = new ArrayList<>();
+        Map<Long, String> assessmentRatings = complianceSettings.assessmentsDriveCompliance()
+            ? assessmentSource.obligationResults(allObligations.stream().map(Obligation::getObligationId).toList())
+            : Map.of();
         for (Obligation ob : allObligations) {
             ObligationClassification c = classByObligation.get(ob.getObligationId());
             PlatformInstrumentDetail d = ob.getInstrumentId() != null
@@ -498,7 +501,7 @@ public class ObligationService {
                 .requirementCount(requirementSummaries.get(ob.getObligationId()).getRequirementCount())
                 .coveredRequirementCount(requirementSummaries.get(ob.getObligationId()).getCoveredCount())
                 .gapRequirementCount(requirementSummaries.get(ob.getObligationId()).getGapCount())
-                .complianceState(requirementSummaries.get(ob.getObligationId()).getState())
+                .complianceState(assessmentRatings.getOrDefault(ob.getObligationId(), requirementSummaries.get(ob.getObligationId()).getState()))
                 .hasGap(requirementSummaries.get(ob.getObligationId()).isHasGap())
                 .linkedReturnIds(linkedReturnIds)
                 .returnNames(returnNames)

@@ -91,6 +91,17 @@ CREATE INDEX idx_assessment_instances_campaign ON assessment_instances(campaign_
 CREATE INDEX idx_assessment_instances_respondent ON assessment_instances(respondent_user_id);
 CREATE INDEX idx_assessment_instances_status ON assessment_instances(status);
 
+CREATE TABLE IF NOT EXISTS assessment_instance_obligations (
+    id             BIGSERIAL PRIMARY KEY,
+    instance_id    BIGINT NOT NULL REFERENCES assessment_instances(instance_id) ON DELETE CASCADE,
+    obligation_id  BIGINT NOT NULL,
+    rating         VARCHAR(40),
+    created_at     TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_assessment_instance_obligations_instance ON assessment_instance_obligations(instance_id);
+CREATE INDEX idx_assessment_instance_obligations_obligation ON assessment_instance_obligations(obligation_id);
+
 CREATE TABLE IF NOT EXISTS assessment_responses (
     response_id        BIGSERIAL PRIMARY KEY,
     instance_id        BIGINT NOT NULL REFERENCES assessment_instances(instance_id) ON DELETE CASCADE,

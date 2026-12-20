@@ -28,4 +28,14 @@ public class AssessmentTemplateDto {
     private Instant createdAt;
     private Instant updatedAt;
     private List<TemplateQuestionDto> questions;
+    private List<ObligationRef> obligations;
+
+    @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
+    public static class ObligationRef {
+        private Long obligationId;
+        private String title;
+        private String actName;
+        private Integer obligationNumber;
+        private String sectionReference;
+    }
 }
