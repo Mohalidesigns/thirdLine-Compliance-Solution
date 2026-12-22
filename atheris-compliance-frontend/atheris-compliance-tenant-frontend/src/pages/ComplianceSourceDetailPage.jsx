@@ -27,6 +27,52 @@ const KIND_NOUN = {
   PROCESS: 'process',
 };
 
+const DESCRIPTION_HEADINGS = new Set([
+  'Purpose', 'Scope', 'Key requirements', 'Key steps', 'Review', 'Owner & cadence',
+]);
+
+function parseDescription(text) {
+  if (!text) return [];
+  const blocks = text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  return blocks.map((block) => {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+    const heading = lines.length && DESCRIPTION_HEADINGS.has(lines[0]) ? lines[0] : null;
+    const body = heading ? lines.slice(1) : lines;
+    const bullets = body.length > 0 && body.every((l) => l.startsWith('-'));
+    return { heading, bullets, body };
+  });
+}
+
+function SourceDescription({ text }) {
+  const blocks = parseDescription(text);
+  if (!blocks.length) return null;
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {blocks.map((b, i) => (
+        <Box key={i}>
+          {b.heading && (
+            <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em',
+              textTransform: 'uppercase', color: TL.gray500, mb: 0.75 }}>{b.heading}</Typography>
+          )}
+          {b.bullets ? (
+            <Box component="ul" sx={{ m: 0, pl: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {b.body.map((line, j) => (
+                <Typography key={j} component="li" variant="body2" sx={{ color: TL.gray700, lineHeight: 1.5 }}>
+                  {line.replace(/^-\s*/, '')}
+                </Typography>
+              ))}
+            </Box>
+          ) : (
+            <Typography variant="body2" sx={{ color: TL.gray700, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+              {b.body.join('\n')}
+            </Typography>
+          )}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 const ellipsis = (w) => ({ maxWidth: w, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
 const primarySx = { color: 'primary.main', fontWeight: 500 };
 const monoMd = { fontFamily: TL.mono, fontSize: '0.75rem', color: TL.gray500 };
@@ -137,9 +183,9 @@ export default function ComplianceSourceDetailPage() {
           <FieldGrid>
             <Field label="Kind" value={KIND_LABEL[source.kind] || source.kind} />
             <Field label="Code" value={source.code} />
-            <Field label="Issuer" value={source.issuer} />
-            <Field label="Jurisdiction" value={source.jurisdiction} />
-            <Field label="Version" value={source.versionLabel} />
+            {!source.isInternal && <Field label="Issuer" value={source.issuer} />}
+            {!source.isInternal && <Field label="Jurisdiction" value={source.jurisdiction} />}
+            {!source.isInternal && <Field label="Version" value={source.versionLabel} />}
             <Field label="Status" value={source.status} />
           </FieldGrid>
           {source.sourceUrl && (
@@ -149,14 +195,14 @@ export default function ComplianceSourceDetailPage() {
                 sx={{ display: 'block', color: 'primary.main', wordBreak: 'break-all' }}>{source.sourceUrl}</Typography>
             </Box>
           )}
-          {source.description && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="caption" color="text.secondary">Description</Typography>
-              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{source.description}</Typography>
-            </Box>
-          )}
         </Box>
       </DataCard>
+
+      {source.description && (
+        <DataCard title="Overview" sx={{ mt: 2 }}>
+          <SourceDescription text={source.description} />
+        </DataCard>
+      )}
 
       <CoverageStrip title="Coverage" items={coverage} onTileClick={(k) => setTab(k)} />
 
