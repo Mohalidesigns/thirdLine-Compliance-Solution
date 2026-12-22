@@ -1,22 +1,30 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Box, Typography, CircularProgress, Alert, Button } from '@mui/material';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Box, Typography, CircularProgress, Alert, Button, Stack } from '@mui/material';
 import {
-  PageHeader, DetailHeader, CoverageStrip, SectionTabs, SectionTable, StateBadge, DataCard, TL,
-  PencilSquareIcon,
+  PageHeader, DetailHeader, DataCard, CoverageStrip, SectionTabs, SectionTable, StateBadge, TL,
+  PencilSquareIcon, LinkIcon,
 } from 'shared';
 import { api } from '../services/api';
 import { Field, FieldGrid } from '../components/detailKit';
 import { useAuth } from '../contexts/AuthContext';
 import { canWrite } from '../utils/rbac';
 import CreateSourceDialog from '../components/sources/CreateSourceDialog';
+import LinkControlsPicker from '../components/modals/LinkControlsPicker';
 
 const KIND_LABEL = {
   REGULATION: 'Act',
   STANDARD: 'Standard',
   INTERNAL_POLICY: 'Internal Policy',
   PROCESS: 'Process',
+};
+
+const KIND_NOUN = {
+  REGULATION: 'regulation',
+  STANDARD: 'standard',
+  INTERNAL_POLICY: 'policy',
+  PROCESS: 'process',
 };
 
 const ellipsis = (w) => ({ maxWidth: w, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
@@ -33,6 +41,7 @@ export default function ComplianceSourceDetailPage() {
   const { user } = useAuth();
   const [tab, setTab] = useState('obligations');
   const [editing, setEditing] = useState(false);
+  const [mapping, setMapping] = useState(false);
 
   const { data: source, isLoading, error } = useQuery({
     queryKey: ['sources', String(id)],
@@ -41,6 +50,11 @@ export default function ComplianceSourceDetailPage() {
   });
 
   const writable = canWrite(user, 'SOURCES') && source?.kind !== 'REGULATION';
+
+  const linkControls = useMutation({
+    mutationFn: (controlIds) => api.sources.update(id, { controlIds }),
+    onSuccess: () => { setMapping(false); qc.invalidateQueries({ queryKey: ['sources'] }); },
+  });
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress /></Box>;
@@ -109,7 +123,12 @@ export default function ComplianceSourceDetailPage() {
           </Box>
         }
         right={writable ? (
-          <Button variant="contained" startIcon={<PencilSquareIcon size={16} />} onClick={() => setEditing(true)}>Edit source</Button>
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" startIcon={<LinkIcon size={16} />} onClick={() => setMapping(true)}>Map controls</Button>
+            <Button variant="contained" startIcon={<PencilSquareIcon size={16} />} onClick={() => setEditing(true)}>
+              Edit {KIND_NOUN[source.kind] || 'source'}
+            </Button>
+          </Stack>
         ) : null}
       />
 
@@ -180,6 +199,15 @@ export default function ComplianceSourceDetailPage() {
           source={source}
           onClose={() => setEditing(false)}
           onSaved={() => { setEditing(false); qc.invalidateQueries({ queryKey: ['sources'] }); }}
+        />
+      )}
+
+      {mapping && (
+        <LinkControlsPicker
+          open
+          initialIds={(source.directControls || []).map((c) => c.controlId)}
+          onClose={() => setMapping(false)}
+          onSave={(ids) => linkControls.mutate(ids)}
         />
       )}
     </Box>

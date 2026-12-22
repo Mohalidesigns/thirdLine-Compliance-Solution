@@ -17,7 +17,7 @@ export default function LinkControlsPicker({ open, onClose, initialIds = [], onS
 
   const { data, isPending } = useQuery({
     queryKey: ['controls', 'picker'],
-    queryFn: () => api.controls.list({}),
+    queryFn: () => api.controls.register({ size: 2000 }),
     enabled: open,
   });
   const rows = Array.isArray(data) ? data : (data?.content || []);
