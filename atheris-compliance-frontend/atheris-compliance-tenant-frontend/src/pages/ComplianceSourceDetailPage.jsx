@@ -186,15 +186,7 @@ export default function ComplianceSourceDetailPage() {
             {!source.isInternal && <Field label="Issuer" value={source.issuer} />}
             {!source.isInternal && <Field label="Jurisdiction" value={source.jurisdiction} />}
             {!source.isInternal && <Field label="Version" value={source.versionLabel} />}
-            <Field label="Status" value={source.status} />
           </FieldGrid>
-          {source.sourceUrl && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="caption" color="text.secondary">Source URL</Typography>
-              <Typography variant="body2" component="a" href={source.sourceUrl} target="_blank" rel="noreferrer"
-                sx={{ display: 'block', color: 'primary.main', wordBreak: 'break-all' }}>{source.sourceUrl}</Typography>
-            </Box>
-          )}
         </Box>
       </DataCard>
 
