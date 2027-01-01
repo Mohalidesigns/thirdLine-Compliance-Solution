@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS compliance_sources (
     code           VARCHAR(64),
     name           TEXT NOT NULL,
     description    TEXT,
+    theme          VARCHAR(120),
     issuer         TEXT,
     jurisdiction   VARCHAR(120),
     version_label  VARCHAR(120),

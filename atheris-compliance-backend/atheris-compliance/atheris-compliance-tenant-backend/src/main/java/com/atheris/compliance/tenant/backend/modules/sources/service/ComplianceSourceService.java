@@ -3,7 +3,6 @@ package com.atheris.compliance.tenant.backend.modules.sources.service;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.modules.controls.entity.Control;
 import com.atheris.compliance.tenant.backend.modules.controls.repository.ControlRepository;
-import com.atheris.compliance.tenant.backend.modules.controls.repository.ControlThemeRepository;
 import com.atheris.compliance.tenant.backend.modules.obligations.entity.Obligation;
 import com.atheris.compliance.tenant.backend.modules.obligations.entity.ObligationClassification;
 import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationClassificationRepository;
@@ -51,7 +50,6 @@ public class ComplianceSourceService {
     private final ObligationRepository obligations;
     private final ObligationClassificationRepository classifications;
     private final ControlRepository controls;
-    private final ControlThemeRepository themesRepo;
     private final RequirementService requirements;
     private final AuditService audit;
 
@@ -71,41 +69,7 @@ public class ComplianceSourceService {
         };
         Pageable sorted = PageRequest.of(Math.max(p.getPageNumber(), 0), Math.min(Math.max(p.getPageSize(), 1), 200),
             Sort.by(Sort.Direction.ASC, "name"));
-        Page<ComplianceSource> page = sources.findAll(spec, sorted);
-        Map<Long, String> themes = dominantThemes(page.getContent());
-        return page.map(s -> toItem(s, themes.get(s.getSourceId())));
-    }
-
-    private Map<Long, String> dominantThemes(List<ComplianceSource> page) {
-        if (page.isEmpty()) return Map.of();
-        List<Long> sourceIds = page.stream().map(ComplianceSource::getSourceId).toList();
-        Map<Long, List<Integer>> controlIdsBySource = new HashMap<>();
-        Set<Integer> allControlIds = new HashSet<>();
-        for (SourceControl sc : sourceControls.findBySourceIdIn(sourceIds)) {
-            controlIdsBySource.computeIfAbsent(sc.getSourceId(), k -> new ArrayList<>()).add(sc.getControlId());
-            allControlIds.add(sc.getControlId());
-        }
-        if (allControlIds.isEmpty()) return Map.of();
-        Map<Integer, Integer> themeByControl = new HashMap<>();
-        for (Control c : controls.findAllById(allControlIds)) {
-            if (c.getControlThemeId() != null) themeByControl.put(c.getControlId(), c.getControlThemeId());
-        }
-        Set<Integer> themeIds = new HashSet<>(themeByControl.values());
-        if (themeIds.isEmpty()) return Map.of();
-        Map<Integer, String> themeNames = new HashMap<>();
-        for (var t : themesRepo.findAllById(themeIds)) themeNames.put(t.getThemeId(), t.getName());
-        Map<Long, String> out = new HashMap<>();
-        for (Map.Entry<Long, List<Integer>> e : controlIdsBySource.entrySet()) {
-            Map<Integer, Long> counts = new HashMap<>();
-            for (Integer cid : e.getValue()) {
-                Integer tid = themeByControl.get(cid);
-                if (tid != null) counts.merge(tid, 1L, Long::sum);
-            }
-            Integer top = counts.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
-            String name = top == null ? null : themeNames.get(top);
-            if (name != null) out.put(e.getKey(), name);
-        }
-        return out;
+        return sources.findAll(spec, sorted).map(this::toItem);
     }
 
     @Transactional(readOnly = true)
@@ -160,6 +124,7 @@ public class ComplianceSourceService {
             .code(trim(req.getCode()))
             .name(name)
             .description(req.getDescription())
+            .theme(req.getTheme())
             .issuer(req.getIssuer())
             .jurisdiction(req.getJurisdiction())
             .versionLabel(req.getVersionLabel())
@@ -181,6 +146,7 @@ public class ComplianceSourceService {
         if (req.getName() != null && !req.getName().trim().isBlank()) s.setName(req.getName().trim());
         if (req.getCode() != null) s.setCode(trim(req.getCode()));
         if (req.getDescription() != null) s.setDescription(req.getDescription());
+        if (req.getTheme() != null) s.setTheme(req.getTheme());
         if (req.getIssuer() != null) s.setIssuer(req.getIssuer());
         if (req.getJurisdiction() != null) s.setJurisdiction(req.getJurisdiction());
         if (req.getVersionLabel() != null) s.setVersionLabel(req.getVersionLabel());
@@ -255,16 +221,17 @@ public class ComplianceSourceService {
         return out;
     }
 
-    private ComplianceSourceListItem toItem(ComplianceSource s, String theme) {
+    private ComplianceSourceListItem toItem(ComplianceSource s) {
         List<Obligation> obls = obligationsOf(s);
         Set<Integer> controlIds = controlIdsViaObligations(obls);
         for (SourceControl sc : sourceControls.findBySourceId(s.getSourceId())) controlIds.add(sc.getControlId());
-        return base(s).theme(theme).obligationCount(obls.size()).controlCount(controlIds.size()).build();
+        return base(s).obligationCount(obls.size()).controlCount(controlIds.size()).build();
     }
 
     private ComplianceSourceListItem.ComplianceSourceListItemBuilder base(ComplianceSource s) {
         return ComplianceSourceListItem.builder()
             .sourceId(s.getSourceId()).kind(s.getKind()).code(s.getCode()).name(s.getName())
+            .theme(s.getTheme())
             .issuer(s.getIssuer()).jurisdiction(s.getJurisdiction()).versionLabel(s.getVersionLabel())
             .isInternal(s.getIsInternal()).status(s.getStatus());
     }
@@ -272,6 +239,7 @@ public class ComplianceSourceService {
     private ComplianceSourceDto.ComplianceSourceDtoBuilder baseDto(ComplianceSource s) {
         return ComplianceSourceDto.builder()
             .sourceId(s.getSourceId()).kind(s.getKind()).code(s.getCode()).name(s.getName())
+            .theme(s.getTheme())
             .issuer(s.getIssuer()).jurisdiction(s.getJurisdiction()).versionLabel(s.getVersionLabel())
             .isInternal(s.getIsInternal()).status(s.getStatus());
     }

@@ -24,6 +24,8 @@ public class ComplianceSource {
     @Column(columnDefinition = "text")
     private String description;
 
+    private String theme;
+
     @Column(columnDefinition = "text")
     private String issuer;
 

@@ -12,6 +12,7 @@ public class ComplianceSourceRequest {
     private String code;
     private String name;
     private String description;
+    private String theme;
     private String issuer;
     private String jurisdiction;
     private String versionLabel;

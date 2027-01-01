@@ -1,6 +1,6 @@
 -- Seed the Compliance Sources reference vocabulary: Standards, Internal Policies and Processes.
 -- Regulations are derived from the acts table at runtime; these curated rows are Flyway-seeded.
-INSERT INTO compliance_sources (kind, code, name, description, issuer, jurisdiction, version_label, source_url, is_internal, status) VALUES
+INSERT INTO compliance_sources (kind, code, name, description, issuer, jurisdiction, version_label, source_url, theme, is_internal, status) VALUES
 ('STANDARD', 'ISO27001', 'ISO/IEC 27001:2022 Information Security Management',
 'Purpose
 Specifies requirements for establishing, implementing, maintaining and continually improving an information security management system (ISMS).
@@ -15,7 +15,7 @@ Key requirements
 
 Review
 Reviewed at least annually with the ISMS management review; owned by the Head of Information Security.',
-'ISO/IEC', 'International', '2022', 'https://www.iso.org/standard/27001', FALSE, 'Active'),
+'ISO/IEC', 'International', '2022', 'https://www.iso.org/standard/27001', 'Cybersecurity', FALSE, 'Active'),
 ('STANDARD', 'ISO27701', 'ISO/IEC 27701 Privacy Information Management',
 'Purpose
 Extends information security management with requirements for privacy information management (PIMS) for controllers and processors.
@@ -30,7 +30,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned jointly by the Data Protection Officer and the Head of Information Security.',
-'ISO/IEC', 'International', '2019', 'https://www.iso.org/standard/71670.html', FALSE, 'Active'),
+'ISO/IEC', 'International', '2019', 'https://www.iso.org/standard/71670.html', 'Data Protection', FALSE, 'Active'),
 ('STANDARD', 'ISO22301', 'ISO 22301 Business Continuity Management',
 'Purpose
 Specifies requirements for a business continuity management system (BCMS) to prepare for, respond to and recover from disruptions.
@@ -45,7 +45,7 @@ Key requirements
 
 Review
 Reviewed at least annually with continuity exercises; owned by the Business Continuity Manager.',
-'ISO', 'International', '2019', 'https://www.iso.org/standard/75106.html', FALSE, 'Active'),
+'ISO', 'International', '2019', 'https://www.iso.org/standard/75106.html', 'Operations & Resilience', FALSE, 'Active'),
 ('STANDARD', 'ISO31000', 'ISO 31000:2018 Risk Management',
 'Purpose
 Provides principles and guidelines for risk management applicable to any organisation.
@@ -60,7 +60,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Chief Risk Officer.',
-'ISO', 'International', '2018', 'https://www.iso.org/standard/65694.html', FALSE, 'Active'),
+'ISO', 'International', '2018', 'https://www.iso.org/standard/65694.html', 'Risk Management', FALSE, 'Active'),
 ('STANDARD', 'ISO9001', 'ISO 9001:2015 Quality Management',
 'Purpose
 Specifies requirements for a quality management system (QMS).
@@ -75,7 +75,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Quality.',
-'ISO', 'International', '2015', 'https://www.iso.org/standard/62085.html', FALSE, 'Active'),
+'ISO', 'International', '2015', 'https://www.iso.org/standard/62085.html', 'Conduct Risk', FALSE, 'Active'),
 ('STANDARD', 'ISO45001', 'ISO 45001:2018 Occupational Health and Safety',
 'Purpose
 Specifies requirements for an occupational health and safety (OH&S) management system.
@@ -90,7 +90,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Health and Safety.',
-'ISO', 'International', '2018', 'https://www.iso.org/standard/63787.html', FALSE, 'Active'),
+'ISO', 'International', '2018', 'https://www.iso.org/standard/63787.html', 'Risk Management', FALSE, 'Active'),
 ('STANDARD', 'PCI-DSS', 'PCI DSS v4.0.1',
 'Purpose
 Sets security requirements for organisations that store, process or transmit cardholder data.
@@ -105,7 +105,7 @@ Key requirements
 
 Review
 Reviewed at least annually and on significant change; owned by the Head of Information Security.',
-'PCI Security Standards Council', 'International', '4.0.1', 'https://www.pcisecuritystandards.org/', FALSE, 'Active'),
+'PCI Security Standards Council', 'International', '4.0.1', 'https://www.pcisecuritystandards.org/', 'Cybersecurity', FALSE, 'Active'),
 ('STANDARD', 'NIST-CSF', 'NIST Cybersecurity Framework 2.0',
 'Purpose
 Provides a voluntary framework of cybersecurity outcomes across Govern, Identify, Protect, Detect, Respond and Recover.
@@ -120,7 +120,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Information Security.',
-'NIST', 'International', '2.0', 'https://www.nist.gov/cyberframework', FALSE, 'Active'),
+'NIST', 'International', '2.0', 'https://www.nist.gov/cyberframework', 'Cybersecurity', FALSE, 'Active'),
 ('STANDARD', 'COBIT', 'COBIT 2019 Governance and Management Objectives',
 'Purpose
 Provides a governance and management framework for enterprise IT, aligning IT objectives with business goals.
@@ -135,7 +135,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Chief Information Officer.',
-'ISACA', 'International', '2019', 'https://www.isaca.org/resources/cobit', FALSE, 'Active'),
+'ISACA', 'International', '2019', 'https://www.isaca.org/resources/cobit', 'Corporate Governance', FALSE, 'Active'),
 ('STANDARD', 'SOC2', 'SOC 2 Trust Services Criteria',
 'Purpose
 Defines reporting criteria for security, availability, processing integrity, confidentiality and privacy of service organisations.
@@ -150,7 +150,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Information Security.',
-'AICPA', 'International', '2022', 'https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2', FALSE, 'Active'),
+'AICPA', 'International', '2022', 'https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2', 'Risk Management', FALSE, 'Active'),
 ('INTERNAL_POLICY', 'POL-AUP', 'Acceptable Use Policy',
 'Purpose
 Defines the acceptable and prohibited use of the organisation''s IT systems, devices, email, internet and data so that technology is used lawfully and securely.
@@ -169,7 +169,7 @@ Key requirements
 
 Review
 Reviewed at least annually by the Head of Information Security, or on significant change.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-ISP', 'Information Security Policy',
 'Purpose
 States the organisation''s security objectives, governance, roles and the mandatory control expectations that all staff and third parties must follow.
@@ -187,7 +187,7 @@ Key requirements
 
 Review
 Reviewed at least annually by the Head of Information Security; approved by the Chief Compliance Officer.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-DRP', 'Data Retention Policy',
 'Purpose
 Sets out how long each class of record and personal data is retained and when it must be securely deleted or anonymised.
@@ -204,7 +204,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Records Manager.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-ACCS', 'Access Control Policy',
 'Purpose
 Governs how access to systems and data is requested, approved, granted, reviewed and revoked.
@@ -222,7 +222,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Information Security.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-PWD', 'Password & Authentication Policy',
 'Purpose
 Defines password strength, rotation, reuse and storage rules and where multi-factor authentication is mandatory.
@@ -239,7 +239,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Information Security.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-DPP', 'Data Protection & Privacy Policy',
 'Purpose
 Explains how the organisation lawfully collects, processes, stores, shares and transfers personal data.
@@ -257,7 +257,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Data Protection Officer.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-IRP', 'Incident Response Policy',
 'Purpose
 Establishes how security and personal-data incidents are detected, reported, triaged, escalated, contained and communicated.
@@ -275,7 +275,7 @@ Key requirements
 
 Review
 Reviewed at least annually, or on significant change; owned by the Head of Information Security.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-BCP', 'Business Continuity Policy',
 'Purpose
 Sets the organisation''s commitments, roles and governance for business continuity and disaster recovery.
@@ -292,7 +292,7 @@ Key requirements
 
 Review
 Reviewed at least annually, with continuity exercises; owned by the Business Continuity Manager.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-TPR', 'Third-Party Risk Management Policy',
 'Purpose
 Governs the selection, due diligence, contracting, monitoring and offboarding of vendors and service providers.
@@ -309,7 +309,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Third-Party Risk.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Third-Party Risk', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-AML', 'AML/CFT Policy',
 'Purpose
 States the organisation''s anti-money-laundering and counter-terrorist-financing commitments and the framework that delivers them.
@@ -327,7 +327,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the AML/CFT Compliance Officer.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-ACD', 'Anti-Bribery & Corruption Policy',
 'Purpose
 Prohibits bribery and corruption in all forms across the organisation''s activities.
@@ -345,7 +345,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Chief Compliance Officer.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Anti-Bribery & Corruption', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-SAN', 'Sanctions Screening Policy',
 'Purpose
 Defines how customers, transactions, counterparties and payments are screened against applicable sanctions and watchlists.
@@ -362,7 +362,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the AML/CFT Compliance Officer.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-CHG', 'Change Management Policy',
 'Purpose
 Governs how changes to systems, infrastructure and configurations are requested, risk-assessed, approved, tested, released and rolled back.
@@ -380,7 +380,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of IT Change.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-REC', 'Records Management Policy',
 'Purpose
 Explains how records and electronic evidence are created, classified, stored, protected, retrieved and disposed of.
@@ -397,7 +397,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Records Manager.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('INTERNAL_POLICY', 'POL-PHY', 'Physical Security Policy',
 'Purpose
 Sets controls for physical access to premises, data centres and sensitive areas.
@@ -414,7 +414,7 @@ Key requirements
 
 Review
 Reviewed at least annually; owned by the Head of Physical Security.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Physical Security', TRUE, 'Active'),
 ('PROCESS', 'PRC-INC', 'Incident Management Process',
 'Purpose
 Ensures security and personal-data incidents are detected, reported, contained, recovered and learnt from in a consistent, timely way.
@@ -432,7 +432,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Information Security; the incident register is reviewed monthly and the process is tested through at least one annual exercise.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('PROCESS', 'PRC-ACC', 'Access Management Process',
 'Purpose
 Gives the right people the right access and removes it when it is no longer needed.
@@ -449,7 +449,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Identity and Access Management; access reviews run twice yearly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('PROCESS', 'PRC-VUL', 'Vulnerability & Patch Management Process',
 'Purpose
 Finds and fixes weaknesses before they are exploited.
@@ -465,7 +465,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Information Security; scanning runs monthly and critical patches are tracked against SLAs.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('PROCESS', 'PRC-CHG', 'Change Management Process',
 'Purpose
 Controls changes to systems and infrastructure so they are assessed, approved, tested and reversible.
@@ -482,7 +482,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of IT Change; the change advisory board meets weekly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('PROCESS', 'PRC-BKUP', 'Backup & Recovery Process',
 'Purpose
 Ensures data can be restored after loss or corruption.
@@ -498,7 +498,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of IT Operations; restores are tested at least quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('PROCESS', 'PRC-MON', 'Log Monitoring & SIEM Process',
 'Purpose
 Detects and investigates suspicious activity through centralised logging.
@@ -514,7 +514,7 @@ Key steps
 
 Owner & cadence
 Owned by the Security Operations Manager; alerts are triaged daily and rules are reviewed quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('PROCESS', 'PRC-ASM', 'IT Asset Management Process',
 'Purpose
 Maintains an accurate view of assets and who owns them.
@@ -530,7 +530,7 @@ Key steps
 
 Owner & cadence
 Owned by the IT Asset Manager; the inventory is reconciled quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('PROCESS', 'PRC-DIS', 'Asset Disposal & Media Sanitisation Process',
 'Purpose
 Prevents data leakage at end of asset life.
@@ -546,7 +546,7 @@ Key steps
 
 Owner & cadence
 Owned by the IT Asset Manager; disposals are recorded as they occur and reviewed quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('PROCESS', 'PRC-NET', 'Network Security Review Process',
 'Purpose
 Keeps the network securely configured and segmented.
@@ -562,7 +562,7 @@ Key steps
 
 Owner & cadence
 Owned by the Network Security Manager; rule reviews run twice yearly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('PROCESS', 'PRC-VEND', 'Third-Party Onboarding Process',
 'Purpose
 Onboards vendors safely and manages their risk through the relationship.
@@ -578,7 +578,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Third-Party Risk; provider reviews follow each provider''s risk tier.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Third-Party Risk', TRUE, 'Active'),
 ('PROCESS', 'PRC-BCP', 'Business Continuity & Disaster Recovery Process',
 'Purpose
 Keeps critical services running and recovers them quickly after disruption.
@@ -594,7 +594,7 @@ Key steps
 
 Owner & cadence
 Owned by the Business Continuity Manager; exercises run at least annually.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Operations & Resilience', TRUE, 'Active'),
 ('PROCESS', 'PRC-DSR', 'Data Subject Rights Process',
 'Purpose
 Honours data-subject requests within statutory timeframes.
@@ -611,7 +611,7 @@ Key steps
 
 Owner & cadence
 Owned by the Data Protection Officer; requests are tracked to closure within statutory timelines.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('PROCESS', 'PRC-DPIA', 'Data Protection Impact Assessment Process',
 'Purpose
 Assesses high-risk processing before it begins.
@@ -628,7 +628,7 @@ Key steps
 
 Owner & cadence
 Owned by the Data Protection Officer; assessments are triggered by new or changed processing.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Data Protection', TRUE, 'Active'),
 ('PROCESS', 'PRC-PENTEST', 'Security Testing Process',
 'Purpose
 Validates defences through independent, adversarial testing.
@@ -644,7 +644,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Information Security; testing runs at least annually.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Cybersecurity', TRUE, 'Active'),
 ('PROCESS', 'PRC-PHYD', 'Physical Access Management Process',
 'Purpose
 Protects sensitive physical areas with controlled, auditable access.
@@ -660,7 +660,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Physical Security; access lists are reviewed quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Physical Security', TRUE, 'Active'),
 ('PROCESS', 'PRC-CDD', 'Customer Due Diligence Process',
 'Purpose
 Establishes who the customer is and the risk they present.
@@ -676,7 +676,7 @@ Key steps
 
 Owner & cadence
 Owned by the AML/CFT Compliance Officer; refresh follows each customer''s risk tier.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('PROCESS', 'PRC-EDD', 'Enhanced Due Diligence Process',
 'Purpose
 Applies extra scrutiny to higher-risk relationships.
@@ -692,7 +692,7 @@ Key steps
 
 Owner & cadence
 Owned by the AML/CFT Compliance Officer; high-risk relationships are reviewed at least annually.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('PROCESS', 'PRC-SAN', 'Sanctions & Watchlist Screening Process',
 'Purpose
 Prevents prohibited dealings through sanctions screening.
@@ -708,7 +708,7 @@ Key steps
 
 Owner & cadence
 Owned by the AML/CFT Compliance Officer; lists are refreshed as published and screening is continuous.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('PROCESS', 'PRC-TXN', 'Transaction Monitoring Process',
 'Purpose
 Detects suspicious activity through monitoring rules and typologies.
@@ -724,7 +724,7 @@ Key steps
 
 Owner & cadence
 Owned by the AML/CFT Compliance Officer; alerts are triaged within defined timelines and rules are tuned periodically.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('PROCESS', 'PRC-STR', 'Suspicious Transaction Reporting Process',
 'Purpose
 Reports suspicious activity to the authorities.
@@ -740,7 +740,7 @@ Key steps
 
 Owner & cadence
 Owned by the AML/CFT Compliance Officer; reports are filed within statutory timelines.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'AML/CFT', TRUE, 'Active'),
 ('PROCESS', 'PRC-FRD', 'Fraud Investigation Process',
 'Purpose
 Detects, investigates and recovers from fraud.
@@ -757,7 +757,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Fraud; cases are tracked to closure and outcomes feed control improvements.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Conduct Risk', TRUE, 'Active'),
 ('PROCESS', 'PRC-CMP', 'Complaint Handling Process',
 'Purpose
 Resolves customer complaints fairly and on time.
@@ -774,7 +774,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Customer Experience; complaints are reported monthly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Consumer Protection', TRUE, 'Active'),
 ('PROCESS', 'PRC-RET', 'Regulatory Returns Filing Process',
 'Purpose
 Files accurate returns on time.
@@ -790,7 +790,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Regulatory Reporting; the filing calendar is monitored continuously.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Corporate Governance', TRUE, 'Active'),
 ('PROCESS', 'PRC-REG', 'Regulatory Change Management Process',
 'Purpose
 Keeps pace with regulatory change.
@@ -807,7 +807,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Regulatory Change; impact assessments are performed as changes arise.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Corporate Governance', TRUE, 'Active'),
 ('PROCESS', 'PRC-RISK', 'Risk Assessment Process',
 'Purpose
 Identifies, rates and manages risk in a consistent way.
@@ -824,7 +824,7 @@ Key steps
 
 Owner & cadence
 Owned by the Chief Risk Officer; the risk register is reviewed quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Risk Management', TRUE, 'Active'),
 ('PROCESS', 'PRC-CTRL', 'Control Testing Process',
 'Purpose
 Proves that controls operate as intended.
@@ -841,7 +841,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Compliance Assurance; testing follows each control''s cadence.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Risk Management', TRUE, 'Active'),
 ('PROCESS', 'PRC-ISSUE', 'Issue & Remediation Management Process',
 'Purpose
 Fixes problems and proves it with evidence.
@@ -858,7 +858,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Compliance Assurance; open issues are reported monthly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Risk Management', TRUE, 'Active'),
 ('PROCESS', 'PRC-POL', 'Policy Lifecycle Process',
 'Purpose
 Keeps policies current, approved and communicated.
@@ -875,7 +875,7 @@ Key steps
 
 Owner & cadence
 Owned by the Chief Compliance Officer; each policy is reviewed at least annually.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'Corporate Governance', TRUE, 'Active'),
 ('PROCESS', 'PRC-TRN', 'Training & Awareness Process',
 'Purpose
 Builds a compliant, security-aware workforce.
@@ -891,7 +891,7 @@ Key steps
 
 Owner & cadence
 Owned by the Head of Compliance Training; completion is tracked continuously.',
-NULL, NULL, NULL, NULL, TRUE, 'Active'),
+NULL, NULL, NULL, NULL, 'People & Training', TRUE, 'Active'),
 ('PROCESS', 'PRC-WBL', 'Whistleblowing Process',
 'Purpose
 Surfaces wrongdoing safely and without retaliation.
@@ -908,5 +908,5 @@ Key steps
 
 Owner & cadence
 Owned by the Chief Compliance Officer; cases are reported to governance quarterly.',
-NULL, NULL, NULL, NULL, TRUE, 'Active')
+NULL, NULL, NULL, NULL, 'Conduct Risk', TRUE, 'Active')
 ON CONFLICT DO NOTHING;

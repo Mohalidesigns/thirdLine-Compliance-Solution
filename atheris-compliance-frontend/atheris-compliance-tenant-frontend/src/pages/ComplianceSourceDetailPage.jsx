@@ -181,6 +181,7 @@ export default function ComplianceSourceDetailPage() {
           <FieldGrid>
             <Field label="Kind" value={KIND_LABEL[source.kind] || source.kind} />
             <Field label="Code" value={source.code} />
+            <Field label="Theme" value={source.theme} />
             {!source.isInternal && <Field label="Issuer" value={source.issuer} />}
             {!source.isInternal && <Field label="Jurisdiction" value={source.jurisdiction} />}
             {!source.isInternal && <Field label="Version" value={source.versionLabel} />}

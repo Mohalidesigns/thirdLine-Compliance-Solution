@@ -18,6 +18,7 @@ export default function CreateSourceDialog({ source, initialKind, onClose, onSav
     kind: source?.kind || initialKind || 'INTERNAL_POLICY',
     name: source?.name || '',
     code: source?.code || '',
+    theme: source?.theme || '',
     issuer: source?.issuer || '',
     jurisdiction: source?.jurisdiction || '',
     versionLabel: source?.versionLabel || '',
@@ -49,8 +50,12 @@ export default function CreateSourceDialog({ source, initialKind, onClose, onSav
           </Box>
           <TextField label="Name" required fullWidth value={form.name} onChange={(e) => set('name', e.target.value)} />
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <TextField label="Theme" size="small" sx={{ flex: '1 1 200px' }} value={form.theme}
+              onChange={(e) => set('theme', e.target.value)} placeholder="e.g. Cybersecurity" />
             <TextField label="Issuer" size="small" sx={{ flex: '1 1 220px' }} value={form.issuer}
               onChange={(e) => set('issuer', e.target.value)} />
+          </Box>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <TextField label="Jurisdiction" size="small" sx={{ flex: '1 1 160px' }} value={form.jurisdiction}
               onChange={(e) => set('jurisdiction', e.target.value)} />
             <TextField label="Version" size="small" sx={{ width: 140 }} value={form.versionLabel}
