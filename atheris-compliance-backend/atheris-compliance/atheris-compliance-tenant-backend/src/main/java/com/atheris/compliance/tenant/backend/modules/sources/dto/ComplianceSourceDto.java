@@ -17,7 +17,6 @@ public class ComplianceSourceDto {
     private String jurisdiction;
     private String versionLabel;
     private String sourceUrl;
-    private Long regulationId;
     private Boolean isInternal;
     private String status;
     private long obligationCount;

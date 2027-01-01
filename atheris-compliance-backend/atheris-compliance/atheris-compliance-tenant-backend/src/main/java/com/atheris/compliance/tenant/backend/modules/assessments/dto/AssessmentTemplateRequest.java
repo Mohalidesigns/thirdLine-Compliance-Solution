@@ -14,9 +14,9 @@ public class AssessmentTemplateRequest {
     private String appliesTo;
     private String versionNote;
     private String description;
+    private Long sourceId;
     private Integer ownerUserId;
     private String ownerName;
     private Map<String, Object> scoring;
     private List<TemplateQuestionRequest> questions;
-    private List<Long> obligationIds;
 }

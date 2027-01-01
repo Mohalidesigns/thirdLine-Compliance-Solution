@@ -1,7 +1,5 @@
 package com.atheris.compliance.tenant.backend.modules.sources.service;
 
-import com.atheris.compliance.tenant.backend.modules.acts.entity.Act;
-import com.atheris.compliance.tenant.backend.modules.acts.repository.ActRepository;
 import com.atheris.compliance.tenant.backend.modules.controls.entity.Control;
 import com.atheris.compliance.tenant.backend.modules.controls.entity.ControlTheme;
 import com.atheris.compliance.tenant.backend.modules.controls.repository.ControlRepository;
@@ -16,10 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Slf4j
 @Service
@@ -30,41 +26,15 @@ public class ComplianceSourceSeeder {
 
     private final ComplianceSourceRepository sources;
     private final SourceControlRepository sourceControls;
-    private final ActRepository acts;
     private final ControlRepository controls;
     private final ControlThemeRepository themes;
 
     @Transactional
     public int seedAll() {
-        int created = seedRegulations();
         int linked = linkSampleControls();
-
         long total = sources.count();
-        log.info("[ComplianceSource] seeded {} source(s) ({} control links)", total, linked);
-        return created;
-    }
-
-    private int seedRegulations() {
-        Set<Long> existing = new HashSet<>();
-        Set<String> codes = new HashSet<>();
-        for (ComplianceSource s : sources.findAll()) {
-            if (s.getRegulationId() != null) existing.add(s.getRegulationId());
-            if (s.getCode() != null) codes.add(s.getCode());
-        }
-        int created = 0;
-        for (Act act : acts.findAll()) {
-            if (act.getRegulationId() == null || existing.contains(act.getRegulationId())) continue;
-            String code = act.getAbbreviation() == null || act.getAbbreviation().isBlank()
-                ? "ACT-" + act.getRegulationId() : act.getAbbreviation();
-            if (!codes.add(code)) code = "ACT-" + act.getRegulationId();
-            codes.add(code);
-            sources.save(ComplianceSource.builder()
-                .kind(ComplianceSourceService.KIND_REGULATION)
-                .code(code).name(act.getName()).issuer(act.getRegulatorName())
-                .regulationId(act.getRegulationId()).isInternal(false).status("Active").build());
-            created++;
-        }
-        return created;
+        log.info("[ComplianceSource] {} source(s) present ({} control links)", total, linked);
+        return linked;
     }
 
     private int linkSampleControls() {

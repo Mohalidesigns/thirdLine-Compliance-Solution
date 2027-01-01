@@ -32,6 +32,8 @@ public class AssessmentTemplate {
     @Column(columnDefinition = "text")
     private String description;
 
+    private Long sourceId;
+
     @Builder.Default
     private Integer version = 1;
 

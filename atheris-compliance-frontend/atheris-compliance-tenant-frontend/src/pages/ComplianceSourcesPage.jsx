@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import {
   SectionTable, PageHeader, KpiCards, FilterBar, StateBadge,
-  PlusIcon, ScaleIcon, ShieldCheckIcon, ClipboardDocumentListIcon, DocumentTextIcon, Cog6ToothIcon,
+  PlusIcon, ShieldCheckIcon, ClipboardDocumentListIcon, DocumentTextIcon, Cog6ToothIcon,
 } from 'shared';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,14 +12,12 @@ import { canWrite } from '../utils/rbac';
 import CreateSourceDialog from '../components/sources/CreateSourceDialog';
 
 const KIND_LABEL = {
-  REGULATION: 'Act',
   STANDARD: 'Standard',
   INTERNAL_POLICY: 'Internal Policy',
   PROCESS: 'Process',
 };
 
 const KIND_TONE = {
-  REGULATION: 'blue',
   STANDARD: 'teal',
   INTERNAL_POLICY: 'amber',
   PROCESS: 'purple',
@@ -80,7 +78,6 @@ export default function ComplianceSourcesPage() {
 
   const kpis = [
     { key: 'ALL', label: 'All Sources', value: stats?.total ?? 0, tone: 'purple', icon: <ClipboardDocumentListIcon />, active: kind === 'All' },
-    { key: 'REGULATION', label: 'Acts', value: byKind.REGULATION ?? 0, tone: 'blue', icon: <ScaleIcon />, active: kind === 'REGULATION' },
     { key: 'STANDARD', label: 'Standards', value: byKind.STANDARD ?? 0, tone: 'teal', icon: <ShieldCheckIcon />, active: kind === 'STANDARD' },
     { key: 'INTERNAL_POLICY', label: 'Internal Policies', value: byKind.INTERNAL_POLICY ?? 0, tone: 'amber', icon: <DocumentTextIcon />, active: kind === 'INTERNAL_POLICY' },
     { key: 'PROCESS', label: 'Processes', value: byKind.PROCESS ?? 0, tone: 'green', icon: <Cog6ToothIcon />, active: kind === 'PROCESS' },
@@ -89,8 +86,8 @@ export default function ComplianceSourcesPage() {
   return (
     <Box>
       <PageHeader
-        title="Regulations"
-        subtitle={`${total} source${total !== 1 ? 's' : ''} — acts, standards, internal policies and processes`}
+        title="Compliance Sources"
+        subtitle={`${total} source${total !== 1 ? 's' : ''} — standards, internal policies and processes`}
         actions={writable && creatableKind && (
           <Button variant="contained" startIcon={<PlusIcon size={16} />} onClick={() => setCreating(true)}>
             Add {KIND_LABEL[creatableKind]}
@@ -98,7 +95,7 @@ export default function ComplianceSourcesPage() {
         )}
       />
 
-      <KpiCards items={kpis} columns={5}
+      <KpiCards items={kpis} columns={4}
         onSelect={(key) => { setKind(key === 'ALL' ? 'All' : key); setPage(0); }} />
 
       <FilterBar

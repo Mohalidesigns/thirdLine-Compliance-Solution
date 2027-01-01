@@ -73,11 +73,17 @@ public class ObligationService {
 
     private static final List<String> RISK_LEVELS = List.of("Critical", "High", "Moderate", "Low");
 
-    /** Control effectiveness source: assessment-derived when configured as the compliance source, else accepted tests. */
+    /** Control effectiveness: the latest accepted control test decides; a failed or partial assessment
+     *  of a source covering the control downgrades a pass to PARTIAL. */
     private Map<Integer, String> complianceResults(Collection<Integer> controlIds) {
         if (controlIds == null || controlIds.isEmpty()) return Map.of();
-        if (complianceSettings.assessmentsDriveCompliance()) return assessmentSource.controlResults(controlIds);
-        return latestAcceptedResults(controlIds);
+        Map<Integer, String> latest = new java.util.HashMap<>(latestAcceptedResults(controlIds));
+        Map<Integer, String> downgrades = assessmentSource.controlDowngrades(controlIds);
+        for (Map.Entry<Integer, String> e : downgrades.entrySet()) {
+            latest.put(e.getKey(), com.atheris.compliance.tenant.backend.modules.requirements.service.ComplianceState
+                .blendWithAssessment(latest.get(e.getKey()), e.getValue()));
+        }
+        return latest;
     }
 
     private volatile List<ObligationRegisterItem> cachedRows;
@@ -434,9 +440,6 @@ public class ObligationService {
                 .collect(Collectors.groupingBy(Finding::getLinkedObligationId));
 
         List<ObligationRegisterItem> rows = new ArrayList<>();
-        Map<Long, String> assessmentRatings = complianceSettings.assessmentsDriveCompliance()
-            ? assessmentSource.obligationResults(allObligations.stream().map(Obligation::getObligationId).toList())
-            : Map.of();
         for (Obligation ob : allObligations) {
             ObligationClassification c = classByObligation.get(ob.getObligationId());
             PlatformInstrumentDetail d = ob.getInstrumentId() != null
@@ -501,7 +504,7 @@ public class ObligationService {
                 .requirementCount(requirementSummaries.get(ob.getObligationId()).getRequirementCount())
                 .coveredRequirementCount(requirementSummaries.get(ob.getObligationId()).getCoveredCount())
                 .gapRequirementCount(requirementSummaries.get(ob.getObligationId()).getGapCount())
-                .complianceState(assessmentRatings.getOrDefault(ob.getObligationId(), requirementSummaries.get(ob.getObligationId()).getState()))
+                .complianceState(requirementSummaries.get(ob.getObligationId()).getState())
                 .hasGap(requirementSummaries.get(ob.getObligationId()).isHasGap())
                 .linkedReturnIds(linkedReturnIds)
                 .returnNames(returnNames)

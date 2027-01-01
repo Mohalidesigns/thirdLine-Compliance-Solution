@@ -14,14 +14,12 @@ import CreateSourceDialog from '../components/sources/CreateSourceDialog';
 import LinkControlsPicker from '../components/modals/LinkControlsPicker';
 
 const KIND_LABEL = {
-  REGULATION: 'Act',
   STANDARD: 'Standard',
   INTERNAL_POLICY: 'Internal Policy',
   PROCESS: 'Process',
 };
 
 const KIND_NOUN = {
-  REGULATION: 'regulation',
   STANDARD: 'standard',
   INTERNAL_POLICY: 'policy',
   PROCESS: 'process',
@@ -95,7 +93,7 @@ export default function ComplianceSourceDetailPage() {
     enabled: !!id,
   });
 
-  const writable = canWrite(user, 'SOURCES') && source?.kind !== 'REGULATION';
+  const writable = canWrite(user, 'SOURCES');
 
   const linkControls = useMutation({
     mutationFn: (controlIds) => api.sources.update(id, { controlIds }),
@@ -118,7 +116,7 @@ export default function ComplianceSourceDetailPage() {
   const directCount = (source.directControls || []).length;
   const viaCount = (source.obligationControls || []).length;
 
-  const showsObligations = source.kind === 'REGULATION' || source.kind === 'STANDARD';
+  const showsObligations = true;
   const activeTab = (!showsObligations && tab === 'obligations') ? 'controls' : tab;
 
   const tabs = [
@@ -158,7 +156,7 @@ export default function ComplianceSourceDetailPage() {
       <DetailHeader
         band
         onBack={() => navigate('/sources')}
-        backLabel="Back to Regulations"
+        backLabel="Back to Compliance Sources"
         title={source.name}
         status={KIND_LABEL[source.kind] || source.kind}
         meta={

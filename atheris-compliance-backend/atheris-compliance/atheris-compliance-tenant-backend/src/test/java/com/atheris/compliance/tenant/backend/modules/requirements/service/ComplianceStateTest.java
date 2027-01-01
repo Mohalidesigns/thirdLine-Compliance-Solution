@@ -74,4 +74,21 @@ class ComplianceStateTest {
     void anObligationWithOneUncoveredRequirementIsAGapEvenIfTheOthersAreCovered() {
         assertEquals(GAP, ofObligation(List.of(COMPLIANT, COMPLIANT, NO_CONTROL)));
     }
+
+    @Test
+    void aPassingTestIsDowngradedToPartialWhenTheSourceAssessmentIsNotFullyCompliant() {
+        assertEquals(PARTIAL, blendWithAssessment("Passed", PARTIAL));
+        assertEquals(PARTIAL, blendWithAssessment("Passed", PARTIAL));
+    }
+
+    @Test
+    void aPassingTestStaysCompliantWithoutADowngrade() {
+        assertEquals("Passed", blendWithAssessment("Passed", null));
+    }
+
+    @Test
+    void aFailedOrUntestedControlIsNeverRaisedByAnAssessment() {
+        assertEquals("Failed", blendWithAssessment("Failed", PARTIAL));
+        assertNull(blendWithAssessment(null, PARTIAL));
+    }
 }

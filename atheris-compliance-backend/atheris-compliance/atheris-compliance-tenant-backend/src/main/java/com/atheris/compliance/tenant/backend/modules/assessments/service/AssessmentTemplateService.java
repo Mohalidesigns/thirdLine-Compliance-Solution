@@ -7,15 +7,13 @@ import com.atheris.compliance.tenant.backend.modules.assessments.dto.TemplateQue
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentQuestion;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplate;
 import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateQuestion;
-import com.atheris.compliance.tenant.backend.modules.assessments.entity.AssessmentTemplateObligation;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentAdoptionRequestRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentInstanceRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentQuestionRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateQuestionRepository;
-import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateObligationRepository;
 import com.atheris.compliance.tenant.backend.modules.assessments.repository.AssessmentTemplateRepository;
-import com.atheris.compliance.tenant.backend.modules.obligations.entity.Obligation;
-import com.atheris.compliance.tenant.backend.modules.obligations.repository.ObligationRepository;
+import com.atheris.compliance.tenant.backend.modules.sources.entity.ComplianceSource;
+import com.atheris.compliance.tenant.backend.modules.sources.repository.ComplianceSourceRepository;
 import com.atheris.compliance.tenant.backend.modules.audit.service.AuditService;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import jakarta.persistence.criteria.Predicate;
@@ -44,8 +42,7 @@ public class AssessmentTemplateService {
     private final AssessmentQuestionRepository questions;
     private final AssessmentInstanceRepository instances;
     private final AssessmentAdoptionRequestRepository adoptionRequests;
-    private final AssessmentTemplateObligationRepository templateObligations;
-    private final ObligationRepository obligations;
+    private final ComplianceSourceRepository sources;
     private final AssessmentQuestionThemeService themes;
     private final AssessmentAdoptionService adoptionService;
     private final AuditService audit;
@@ -55,8 +52,7 @@ public class AssessmentTemplateService {
                                      AssessmentQuestionRepository questions,
                                      AssessmentInstanceRepository instances,
                                      AssessmentAdoptionRequestRepository adoptionRequests,
-                                     AssessmentTemplateObligationRepository templateObligations,
-                                     ObligationRepository obligations,
+                                     ComplianceSourceRepository sources,
                                      AssessmentQuestionThemeService themes,
                                      @Lazy AssessmentAdoptionService adoptionService,
                                      AuditService audit) {
@@ -65,8 +61,7 @@ public class AssessmentTemplateService {
         this.questions = questions;
         this.instances = instances;
         this.adoptionRequests = adoptionRequests;
-        this.templateObligations = templateObligations;
-        this.obligations = obligations;
+        this.sources = sources;
         this.themes = themes;
         this.adoptionService = adoptionService;
         this.audit = audit;
@@ -136,6 +131,7 @@ public class AssessmentTemplateService {
             .appliesTo(req.getAppliesTo())
             .versionNote(req.getVersionNote())
             .description(req.getDescription())
+            .sourceId(req.getSourceId())
             .ownerUserId(req.getOwnerUserId())
             .ownerName(req.getOwnerName())
             .scoring(req.getScoring() == null ? defaultScoring() : req.getScoring())
@@ -143,7 +139,6 @@ public class AssessmentTemplateService {
             .build();
         AssessmentTemplate saved = repo.save(t);
         replaceQuestions(saved.getTemplateId(), req.getQuestions());
-        replaceObligations(saved.getTemplateId(), req.getObligationIds());
         audit.logCurrentUser("assessment_template_created", "assessment_template", saved.getTemplateId(),
             Map.of("name", name));
         return toDetail(saved, false);
@@ -160,11 +155,11 @@ public class AssessmentTemplateService {
         if (req.getAppliesTo() != null) t.setAppliesTo(req.getAppliesTo());
         if (req.getVersionNote() != null) t.setVersionNote(req.getVersionNote());
         if (req.getDescription() != null) t.setDescription(req.getDescription());
+        if (req.getSourceId() != null) t.setSourceId(req.getSourceId());
         if (req.getOwnerUserId() != null) t.setOwnerUserId(req.getOwnerUserId());
         if (req.getOwnerName() != null) t.setOwnerName(req.getOwnerName());
         if (req.getScoring() != null) t.setScoring(req.getScoring());
         if (req.getQuestions() != null) replaceQuestions(id, req.getQuestions());
-        if (req.getObligationIds() != null) replaceObligations(id, req.getObligationIds());
         boolean adopted = Boolean.TRUE.equals(t.getAdopted());
         if (adopted && instances.countByTemplateIdAndStatusNot(id, "REJECTED") > 0) {
             t.setVersion((t.getVersion() == null ? 1 : t.getVersion()) + 1);
@@ -234,42 +229,22 @@ public class AssessmentTemplateService {
     }
 
     private AssessmentTemplateDto toSummary(AssessmentTemplate t, boolean pending) {
-        return base(t, pending).questionCount(templateQuestions.countByTemplateId(t.getTemplateId())).build();
+        return withSource(base(t, pending), t)
+            .questionCount(templateQuestions.countByTemplateId(t.getTemplateId())).build();
     }
 
     private AssessmentTemplateDto toDetail(AssessmentTemplate t, boolean pending) {
-        return base(t, pending).questionCount((long) questionsOf(t).size()).questions(questionsOf(t))
-            .obligations(obligationRefs(t.getTemplateId())).build();
+        return withSource(base(t, pending), t)
+            .questionCount((long) questionsOf(t).size()).questions(questionsOf(t)).build();
     }
 
-    private void replaceObligations(Long templateId, List<Long> obligationIds) {
-        templateObligations.deleteByTemplateId(templateId);
-        if (obligationIds == null || obligationIds.isEmpty()) return;
-        Set<Long> ids = new HashSet<>();
-        List<AssessmentTemplateObligation> rows = new ArrayList<>();
-        for (Long oid : obligationIds) {
-            if (oid == null || !ids.add(oid)) continue;
-            rows.add(AssessmentTemplateObligation.builder().templateId(templateId).obligationId(oid).build());
+    private AssessmentTemplateDto.AssessmentTemplateDtoBuilder withSource(AssessmentTemplateDto.AssessmentTemplateDtoBuilder b, AssessmentTemplate t) {
+        b.sourceId(t.getSourceId());
+        if (t.getSourceId() != null) {
+            sources.findById(t.getSourceId()).ifPresent(s -> b
+                .sourceCode(s.getCode()).sourceName(s.getName()).sourceKind(s.getKind()));
         }
-        templateObligations.saveAll(rows);
-    }
-
-    private List<AssessmentTemplateDto.ObligationRef> obligationRefs(Long templateId) {
-        List<AssessmentTemplateObligation> links = templateObligations.findByTemplateId(templateId);
-        if (links.isEmpty()) return List.of();
-        Map<Long, Obligation> byId = new HashMap<>();
-        for (Obligation o : obligations.findAllById(links.stream().map(AssessmentTemplateObligation::getObligationId).toList())) {
-            byId.put(o.getObligationId(), o);
-        }
-        List<AssessmentTemplateDto.ObligationRef> out = new ArrayList<>();
-        for (AssessmentTemplateObligation link : links) {
-            Obligation o = byId.get(link.getObligationId());
-            if (o == null) continue;
-            out.add(AssessmentTemplateDto.ObligationRef.builder()
-                .obligationId(o.getObligationId()).title(o.getTitle()).actName(o.getActName())
-                .obligationNumber(o.getObligationNumber()).sectionReference(o.getSectionReference()).build());
-        }
-        return out;
+        return b;
     }
 
     private Set<Long> openPendingTemplateIds() {

@@ -33,8 +33,6 @@ public class ComplianceSource {
     @Column(columnDefinition = "text")
     private String sourceUrl;
 
-    private Long regulationId;
-
     @Builder.Default
     private Boolean isInternal = false;
 

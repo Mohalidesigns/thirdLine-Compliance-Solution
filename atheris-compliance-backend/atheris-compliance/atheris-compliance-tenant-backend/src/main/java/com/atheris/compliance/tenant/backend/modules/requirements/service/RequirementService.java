@@ -18,7 +18,6 @@ import com.atheris.compliance.tenant.backend.modules.requirements.entity.Require
 import com.atheris.compliance.tenant.backend.modules.requirements.entity.RequirementControl;
 import com.atheris.compliance.tenant.backend.modules.requirements.repository.RequirementControlRepository;
 import com.atheris.compliance.tenant.backend.modules.requirements.repository.RequirementRepository;
-import com.atheris.compliance.tenant.backend.modules.settings.service.ComplianceSettingsService;
 import com.atheris.compliance.tenant.backend.shared.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,15 +42,18 @@ public class RequirementService {
     private final ControlRepository controls;
     private final ControlTestResultRepository testResults;
     private final AssessmentComplianceSource assessmentSource;
-    private final ComplianceSettingsService settings;
     private final AuditService audit;
 
-    /** Control id → effectiveness verdict; assessment-derived when the tenant configures
-     *  assessments as the compliance source, else the latest accepted control test. */
+    /** Control id → effectiveness verdict; the latest accepted control test decides, and a failed or
+     *  partial assessment of a source covering the control downgrades a pass to PARTIAL. */
     private Map<Integer, String> controlResults(Collection<Integer> activeControlIds) {
         if (activeControlIds.isEmpty()) return Map.of();
-        if (settings.assessmentsDriveCompliance()) return assessmentSource.controlResults(activeControlIds);
-        return latestResults(activeControlIds);
+        Map<Integer, String> latest = new HashMap<>(latestResults(activeControlIds));
+        Map<Integer, String> downgrades = assessmentSource.controlDowngrades(activeControlIds);
+        for (Map.Entry<Integer, String> e : downgrades.entrySet()) {
+            latest.put(e.getKey(), ComplianceState.blendWithAssessment(latest.get(e.getKey()), e.getValue()));
+        }
+        return latest;
     }
 
     @Transactional(readOnly = true)

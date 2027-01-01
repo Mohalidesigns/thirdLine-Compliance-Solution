@@ -39,13 +39,8 @@ public class AssessmentInstanceDto {
     private Instant createdAt;
     private Instant updatedAt;
     private List<AssessmentResponseDto> responses;
-    private List<InstanceObligationDto> obligations;
-
-    @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
-    public static class InstanceObligationDto {
-        private Long obligationId;
-        private String title;
-        private String actName;
-        private String rating;
-    }
+    private Long sourceId;
+    private String sourceCode;
+    private String sourceName;
+    private String sourceKind;
 }

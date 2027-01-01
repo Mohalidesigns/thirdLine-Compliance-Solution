@@ -40,11 +40,10 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ComplianceSourceService {
 
-    public static final String KIND_REGULATION = "REGULATION";
     public static final String KIND_STANDARD = "STANDARD";
     public static final String KIND_POLICY = "INTERNAL_POLICY";
     public static final String KIND_PROCESS = "PROCESS";
-    public static final List<String> KINDS = List.of(KIND_REGULATION, KIND_STANDARD, KIND_POLICY, KIND_PROCESS);
+    public static final List<String> KINDS = List.of(KIND_STANDARD, KIND_POLICY, KIND_PROCESS);
 
     private final ComplianceSourceRepository sources;
     private final SourceControlRepository sourceControls;
@@ -106,7 +105,6 @@ public class ComplianceSourceService {
         return baseDto(s)
             .description(s.getDescription())
             .sourceUrl(s.getSourceUrl())
-            .regulationId(s.getRegulationId())
             .obligations(obligationRefs)
             .directControls(controlRefs(directIds, byId))
             .obligationControls(controlRefs(obligationControlIds, byId))
@@ -119,7 +117,6 @@ public class ComplianceSourceService {
     public ComplianceSourceDto create(ComplianceSourceRequest req, Integer userId) {
         String kind = req.getKind() == null ? "" : req.getKind().trim().toUpperCase();
         if (!KINDS.contains(kind)) throw ApiException.badRequest("invalid_kind", "Kind must be one of " + KINDS);
-        if (KIND_REGULATION.equals(kind)) throw ApiException.badRequest("regulation_read_only", "Regulations are seeded and cannot be created manually");
         String name = req.getName() == null ? "" : req.getName().trim();
         if (name.isBlank()) throw ApiException.badRequest("name_required", "Name is required");
         ComplianceSource s = sources.save(ComplianceSource.builder()
@@ -145,7 +142,6 @@ public class ComplianceSourceService {
     public ComplianceSourceDto update(Long id, ComplianceSourceRequest req) {
         ComplianceSource s = sources.findById(id)
             .orElseThrow(() -> ApiException.notFound("Source not found: " + id));
-        if (KIND_REGULATION.equals(s.getKind())) throw ApiException.badRequest("regulation_read_only", "Regulations cannot be edited");
         if (req.getName() != null && !req.getName().trim().isBlank()) s.setName(req.getName().trim());
         if (req.getCode() != null) s.setCode(trim(req.getCode()));
         if (req.getDescription() != null) s.setDescription(req.getDescription());
@@ -164,7 +160,6 @@ public class ComplianceSourceService {
     public void delete(Long id) {
         ComplianceSource s = sources.findById(id)
             .orElseThrow(() -> ApiException.notFound("Source not found: " + id));
-        if (KIND_REGULATION.equals(s.getKind())) throw ApiException.badRequest("regulation_read_only", "Regulations cannot be deleted");
         sourceControls.deleteBySourceId(id);
         sources.delete(s);
         audit.logCurrentUser("compliance_source_deleted", "compliance_source", id, Map.of("kind", s.getKind()));
@@ -187,9 +182,6 @@ public class ComplianceSourceService {
     }
 
     private List<Obligation> obligationsOf(ComplianceSource s) {
-        if (KIND_REGULATION.equals(s.getKind())) {
-            return s.getRegulationId() == null ? List.of() : obligations.findByRegulationId(s.getRegulationId());
-        }
         return obligations.findBySourceRefId(s.getSourceId());
     }
 

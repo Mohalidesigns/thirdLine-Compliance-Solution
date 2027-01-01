@@ -67,4 +67,15 @@ public final class ComplianceState {
     public static boolean isGap(String requirementState) {
         return NO_CONTROL.equals(requirementState);
     }
+
+    /**
+     * Blend a control's latest accepted test result with an assessment downgrade for a source covering
+     * that control. The test decides; an assessment that is not fully compliant can only pull a passing
+     * test down to {@link #PARTIAL}. A failed test stays non-compliant; untested stays untouched.
+     */
+    public static String blendWithAssessment(String latestTestResult, String assessmentVerdict) {
+        if (assessmentVerdict == null) return latestTestResult;
+        if (effective(latestTestResult) && PARTIAL.equals(assessmentVerdict)) return PARTIAL;
+        return latestTestResult;
+    }
 }

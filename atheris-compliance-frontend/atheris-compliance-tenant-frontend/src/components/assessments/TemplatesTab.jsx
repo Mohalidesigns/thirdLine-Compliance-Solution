@@ -109,9 +109,9 @@ export default function TemplatesTab({ writable }) {
             {r.adopted && !r.pendingApproval && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
             {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Pending approval" sx={{ ml: 1 }} />}
           </Box>
-          {(r.code || r.appliesTo) && (
+          {(r.code || r.sourceName || r.appliesTo) && (
             <Typography variant="caption" color="text.secondary" display="block">
-              {r.code}{r.code && r.appliesTo ? ' · ' : ''}{r.appliesTo}
+              {[r.code, r.sourceName].filter(Boolean).join(' · ') || r.appliesTo}
             </Typography>
           )}
         </Box>
