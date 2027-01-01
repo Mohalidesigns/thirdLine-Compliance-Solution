@@ -25,3 +25,11 @@ UPDATE assessment_templates SET source_id = (SELECT source_id FROM compliance_so
 UPDATE assessment_templates t SET source_id = s.source_id
 FROM compliance_sources s
 WHERE t.source_id IS NULL AND t.code = s.code;
+
+UPDATE assessment_templates t SET category = CASE s.kind
+    WHEN 'STANDARD' THEN 'Standards'
+    WHEN 'INTERNAL_POLICY' THEN 'Internal Policies'
+    WHEN 'PROCESS' THEN 'Processes'
+    ELSE t.category END
+FROM compliance_sources s
+WHERE t.source_id = s.source_id;

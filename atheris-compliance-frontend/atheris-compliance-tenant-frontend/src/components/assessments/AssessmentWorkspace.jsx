@@ -167,9 +167,8 @@ export default function AssessmentWorkspace({ instanceId, writable, mode = 'resp
                           Previous response: {h.responseValue || '—'} · {h.comment || h.reviewerComment || 'No comment'} · {h.changedByName || 'User'}
                         </Typography>)}
                       </Box>}
-                      {r.obligationId && <Chip size="small" label={`Obligation #${r.obligationId}`} />}
                       {r.controlId && <Chip size="small" label={`Control #${r.controlId}`} />}
-                      {(r.controlId || r.obligationId) && <LinkedControlContext controlId={r.controlId} obligationId={r.obligationId} />}
+                      {r.controlId && <LinkedControlContext controlId={r.controlId} />}
                       <EvidenceFileList sourceType="assessment_response" sourceId={r.responseId} />
                       {editable && <EvidenceUpload sourceType="assessment_response" sourceId={r.responseId} />}
                       {reviewingResponses && (
@@ -289,7 +288,7 @@ function EvidenceUpload({ sourceType, sourceId, onUploaded }) {
   );
 }
 
-function LinkedControlContext({ controlId, obligationId }) {
+function LinkedControlContext({ controlId }) {
   const controlQuery = useQuery({
     queryKey: ['assessments', 'control-context', String(controlId)],
     queryFn: () => api.controls.detail(controlId),
@@ -299,7 +298,6 @@ function LinkedControlContext({ controlId, obligationId }) {
   return (
     <Stack spacing={0.25}>
       {control?.name && <Typography variant="caption" color="text.secondary">Control: {control.name} · Status: {control.status || '—'} · Latest accepted test: {control.lastTestResult || 'Not tested'}{control.lastTestDate ? ` (${control.lastTestDate})` : ''}</Typography>}
-      {obligationId && <Typography variant="caption" color="text.secondary">Related obligation #{obligationId}</Typography>}
     </Stack>
   );
 }

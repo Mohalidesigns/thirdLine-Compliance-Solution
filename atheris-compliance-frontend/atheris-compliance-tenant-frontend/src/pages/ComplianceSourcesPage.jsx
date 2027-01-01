@@ -26,14 +26,13 @@ const KIND_TONE = {
 const KIND_OPTIONS = Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }));
 
 const COLUMNS = [
-  { id: 'name', label: 'Source', minWidth: 320, truncate: true, maxWidth: 420, render: (r) => (
+  { id: 'name', label: 'Source', minWidth: 320, truncate: true, maxWidth: 460, render: (r) => (
     <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.name}</Typography>
   ) },
   { id: 'kind', label: 'Kind', minWidth: 150, render: (r) => (
     <StateBadge value={r.kind} label={KIND_LABEL[r.kind] || r.kind} tone={KIND_TONE[r.kind] || 'gray'} />
   ) },
-  { id: 'issuer', label: 'Issuer', minWidth: 180, truncate: true, maxWidth: 220, render: (r) => r.issuer || '—' },
-  { id: 'obligationCount', label: 'Obligations', minWidth: 110 },
+  { id: 'theme', label: 'Theme', minWidth: 180, truncate: true, maxWidth: 220, render: (r) => r.theme || '—' },
   { id: 'controlCount', label: 'Controls', minWidth: 100 },
 ];
 

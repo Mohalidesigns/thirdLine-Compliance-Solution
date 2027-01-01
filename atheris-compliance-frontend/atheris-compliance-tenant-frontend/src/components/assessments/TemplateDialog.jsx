@@ -9,7 +9,7 @@ import { api } from '../../services/api';
 import QuestionPicker from './QuestionPicker';
 
 const SOURCE_KIND_LABEL = {
-  STANDARD: 'Standard', INTERNAL_POLICY: 'Policy', PROCESS: 'Process', REGULATION: 'Act',
+  STANDARD: 'Standard', INTERNAL_POLICY: 'Policy', PROCESS: 'Process',
 };
 
 export default function TemplateDialog({ template, writable, onClose, onSaved }) {
@@ -58,7 +58,7 @@ function TemplateForm({ template, data, writable, onClose, onSaved }) {
     queryKey: ['assessments', 'source-options'],
     queryFn: ({ signal }) => api.sources.list({ size: 200 }, { signal }),
   });
-  const sourceOptions = (sourcesQuery.data?.content || []).filter((s) => s.kind !== 'REGULATION');
+  const sourceOptions = sourcesQuery.data?.content || [];
 
   const setM = (k, v) => setMeta((m) => ({ ...m, [k]: v }));
   const orderedIds = questionIds;

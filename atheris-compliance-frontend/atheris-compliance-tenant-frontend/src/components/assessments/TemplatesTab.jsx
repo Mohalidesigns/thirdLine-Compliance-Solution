@@ -101,20 +101,9 @@ export default function TemplatesTab({ writable }) {
 
   const columns = [
     {
-      id: 'name', label: 'Template', minWidth: 260, truncate: true,
+      id: 'name', label: 'Template', minWidth: 320, truncate: true,
       render: (r) => (
-        <Box>
-          <Box>
-            <Box component="span">{r.name}</Box>
-            {r.adopted && !r.pendingApproval && <Chip size="small" color="success" label="Active" sx={{ ml: 1 }} />}
-            {r.adopted && r.pendingApproval && <Chip size="small" color="warning" label="Pending approval" sx={{ ml: 1 }} />}
-          </Box>
-          {(r.code || r.sourceName || r.appliesTo) && (
-            <Typography variant="caption" color="text.secondary" display="block">
-              {[r.code, r.sourceName].filter(Boolean).join(' · ') || r.appliesTo}
-            </Typography>
-          )}
-        </Box>
+        <Typography variant="body2" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</Typography>
       ),
     },
     { id: 'category', label: 'Category', render: (r) => r.category || '—' },

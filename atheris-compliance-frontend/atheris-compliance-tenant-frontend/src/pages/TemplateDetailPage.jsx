@@ -12,7 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { canWrite } from '../utils/rbac';
 
 const SOURCE_KIND_LABEL = {
-  STANDARD: 'Standard', INTERNAL_POLICY: 'Policy', PROCESS: 'Process', REGULATION: 'Act',
+  STANDARD: 'Standard', INTERNAL_POLICY: 'Policy', PROCESS: 'Process',
 };
 
 export default function TemplateDetailPage() {
@@ -100,12 +100,6 @@ export default function TemplateDetailPage() {
               : 'None'} />
             <Field label="Status" value={t.adopted ? (t.pendingApproval ? 'Pending approval' : 'Active (adopted)') : 'Available'} />
           </FieldGrid>
-          {t.appliesTo && (
-            <Box sx={{ mt: 2 }}>
-              <Typography variant="caption" color="text.secondary">Applies to</Typography>
-              <Typography variant="body2">{t.appliesTo}</Typography>
-            </Box>
-          )}
           {t.versionNote && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="caption" color="text.secondary">Version / status note</Typography>

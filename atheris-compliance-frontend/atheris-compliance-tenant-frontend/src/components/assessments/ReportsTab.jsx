@@ -51,7 +51,6 @@ export default function ReportsTab() {
     { id: 'instanceReference', label: 'Assessment', render: (r) => r.instanceReference || '—' },
     { id: 'questionText', label: 'Question', truncate: true, minWidth: 260 },
     { id: 'responseValue', label: 'Response' },
-    { id: 'obligationId', label: 'Obligation', render: (r) => r.obligationId ? `#${r.obligationId}` : '—' },
     { id: 'findingId', label: 'Remediation', render: (r) => r.findingId ? `Finding #${r.findingId}` : 'Not raised' },
   ];
   return (

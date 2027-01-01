@@ -16,6 +16,7 @@ public class ComplianceSourceListItem {
     private String versionLabel;
     private Boolean isInternal;
     private String status;
+    private String theme;
     private long obligationCount;
     private long controlCount;
 }
