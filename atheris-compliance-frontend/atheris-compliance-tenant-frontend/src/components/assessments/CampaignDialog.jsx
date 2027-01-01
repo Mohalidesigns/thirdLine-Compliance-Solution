@@ -32,31 +32,45 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
     queryKey: ['org', 'tree'],
     queryFn: ({ signal }) => api.org.tree({ signal }),
   });
-  const usersQuery = useQuery({
-    queryKey: ['assessments', 'respondent-users', String(form.departmentId || ''), String(form.teamId || '')],
-    queryFn: async ({ signal }) => {
-      const response = await api.users.list('', { signal, includeInactive: false });
-      return (response?.content || response || []).filter((person) => {
-        if (!form.departmentId && !form.teamId) return true;
-        const member = orgQuery.data?.users?.find((node) => node.userId === person.userId);
-        return !!member && (!form.departmentId || String(member.departmentId) === form.departmentId)
-          && (!form.teamId || String(member.teamId) === form.teamId);
-      });
-    },
-    enabled: !!orgQuery.data,
-  });
   const adopted = activeTemplates.filter((t) => t.adopted && !t.pendingApproval);
   const departments = orgQuery.data?.departments || [];
   const selectedDepartment = departments.find((n) => String(n.department.departmentId) === form.departmentId);
   const teams = selectedDepartment?.teams || [];
-  const users = usersQuery.data || [];
-  const selectedUsers = users.filter((person) => form.respondentIds.includes(String(person.userId)));
-  const mismatchedRespondents = selectedUsers.filter((person) => {
-    if (!form.departmentId && !form.teamId) return false;
-    const member = orgQuery.data?.users?.find((node) => node.userId === person.userId);
-    return !member || (form.departmentId && String(member.departmentId) !== form.departmentId)
-      || (form.teamId && String(member.teamId) !== form.teamId);
+  const allUsers = orgQuery.data?.users || [];
+  const users = allUsers.filter((person) => {
+    if (!person.departmentId) return !form.departmentId && !form.teamId;
+    if (form.departmentId && String(person.departmentId) !== form.departmentId) return false;
+    if (form.teamId && String(person.teamId) !== form.teamId) return false;
+    return true;
   });
+  const selectedUsers = allUsers.filter((person) => form.respondentIds.includes(String(person.userId)));
+  const outOfScopeRespondents = selectedUsers.filter((person) => {
+    if (!form.departmentId && !form.teamId) return false;
+    return (form.departmentId && String(person.departmentId) !== form.departmentId)
+      || (form.teamId && String(person.teamId) !== form.teamId);
+  });
+  const changeDepartment = (value) => {
+    setForm((f) => {
+      const kept = f.respondentIds.filter((id) => {
+        const person = allUsers.find((p) => String(p.userId) === id);
+        if (!person) return false;
+        if (!value) return true;
+        return String(person.departmentId) === value;
+      });
+      return { ...f, departmentId: value, teamId: '', respondentIds: kept };
+    });
+  };
+  const changeTeam = (value) => {
+    setForm((f) => {
+      const kept = f.respondentIds.filter((id) => {
+        const person = allUsers.find((p) => String(p.userId) === id);
+        if (!person) return false;
+        if (!value) return true;
+        return String(person.teamId) === value;
+      });
+      return { ...f, teamId: value, respondentIds: kept };
+    });
+  };
 
   const save = useMutation({
     mutationFn: () => {
@@ -90,27 +104,29 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
             {adopted.map((t) => <MenuItem key={t.templateId} value={String(t.templateId)}>{t.name}</MenuItem>)}
           </TextField>
           <TextField label="Purpose" value={form.purpose} onChange={(e) => set('purpose', e.target.value)} />
-          <TextField select SelectProps={{ multiple: true, renderValue: (values) => values.map((id) => users.find((person) => String(person.userId) === id)?.fullName || id).join(', ') }} label="Respondents" value={form.respondentIds}
-            onChange={(e) => { set('respondentIds', e.target.value); set('departmentId', ''); set('teamId', ''); }}
-            helperText="Select organisation users who will complete individual self-assessments">
-            {users.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>
-              <Checkbox checked={form.respondentIds.includes(String(person.userId))} />
-              <ListItemText primary={person.fullName || person.email} secondary={person.email} />
-            </MenuItem>)}
-          </TextField>
-          <TextField select label="Department scope" value={form.departmentId} onChange={(e) => { set('departmentId', e.target.value); set('teamId', ''); }}>
+          <TextField select label="Department scope" required value={form.departmentId} onChange={(e) => changeDepartment(e.target.value)}
+            helperText="Pick the department first — respondents are chosen from within it">
             <MenuItem value="">Whole organisation</MenuItem>
             {departments.map((n) => <MenuItem key={n.department.departmentId} value={String(n.department.departmentId)}>{n.department.name}</MenuItem>)}
           </TextField>
-          {form.departmentId && <TextField select label="Unit scope" value={form.teamId} onChange={(e) => set('teamId', e.target.value)}>
+          {form.departmentId && <TextField select label="Unit scope" value={form.teamId} onChange={(e) => changeTeam(e.target.value)}>
             <MenuItem value="">All units in department</MenuItem>
             {teams.map((n) => <MenuItem key={n.team.teamId} value={String(n.team.teamId)}>{n.team.name}</MenuItem>)}
           </TextField>}
+          <TextField select SelectProps={{ multiple: true, renderValue: (values) => values.map((id) => allUsers.find((person) => String(person.userId) === id)?.fullName || id).join(', ') }} label="Respondents" value={form.respondentIds}
+            onChange={(e) => set('respondentIds', e.target.value)}
+            disabled={!form.departmentId && users.length === 0}
+            helperText={`${users.length} user${users.length === 1 ? '' : 's'} in the selected scope — each completes an individual self-assessment`}>
+            {users.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>
+              <Checkbox checked={form.respondentIds.includes(String(person.userId))} />
+              <ListItemText primary={person.fullName || person.email} secondary={person.departmentName || person.email} />
+            </MenuItem>)}
+          </TextField>
           <TextField select label="Compliance reviewer" value={form.reviewerUserId} onChange={(e) => set('reviewerUserId', e.target.value)}>
             <MenuItem value="">CCO review queue</MenuItem>
-            {users.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>{person.fullName} · {person.jobTitle || person.roleName || person.role}</MenuItem>)}
+            {allUsers.map((person) => <MenuItem key={person.userId} value={String(person.userId)}>{person.fullName} · {person.jobTitle || person.role}</MenuItem>)}
           </TextField>
-          {mismatchedRespondents.length > 0 && <Alert severity="error">These respondents are outside the selected scope: {mismatchedRespondents.map((u) => u.fullName).join(', ')}. Adjust the scope or respondent list.</Alert>}
+          {outOfScopeRespondents.length > 0 && <Alert severity="error">These respondents are outside the selected scope: {outOfScopeRespondents.map((u) => u.fullName).join(', ')}. Adjust the scope or respondent list.</Alert>}
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <TextField label="Type" sx={{ flex: '1 1 200px' }} value={form.assessmentType} onChange={(e) => set('assessmentType', e.target.value)} />
             <TextField label="Framework" sx={{ flex: '1 1 200px' }} value={form.framework} onChange={(e) => set('framework', e.target.value)} />
@@ -133,7 +149,7 @@ export default function CampaignDialog({ campaign, activeTemplates = [], onClose
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={!form.name.trim() || !form.templateId || !form.respondentIds.length
-          || mismatchedRespondents.length > 0 || save.isPending} onClick={() => save.mutate()}>
+          || outOfScopeRespondents.length > 0 || save.isPending} onClick={() => save.mutate()}>
           {save.isPending ? 'Saving…' : 'Save'}
         </Button>
       </DialogActions>

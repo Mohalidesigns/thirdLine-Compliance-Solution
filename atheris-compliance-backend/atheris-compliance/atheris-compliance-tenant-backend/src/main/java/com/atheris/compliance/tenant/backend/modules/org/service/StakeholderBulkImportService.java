@@ -54,6 +54,7 @@ public class StakeholderBulkImportService {
     private final StakeholderTitleService titles;
     private final DepartmentRepository departments;
     private final TeamRepository teams;
+    private final com.atheris.compliance.tenant.backend.modules.users.repository.UserRepository users;
 
     /** Bulk-create/refresh placed stakeholders from a CSV or XLSX file. Idempotent by email. */
     @Transactional
@@ -143,12 +144,14 @@ public class StakeholderBulkImportService {
                     .isActive(true)
                     .build());
                 byEmail.put(emailKey, saved);
+                linkUser(saved);
                 created++;
             } else {
                 if (name != null) existing.setFullName(name);
                 if (titleId != null) existing.setTitleId(titleId);
                 existing.setDepartmentId(departmentId);
                 if (unitId != null) existing.setTeamId(unitId);
+                linkUser(existing);
                 stakeholders.save(existing);
                 updated++;
             }
@@ -320,6 +323,12 @@ public class StakeholderBulkImportService {
 
     private static String key(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void linkUser(Owner stakeholder) {
+        if (stakeholder.getUserId() != null) return;
+        users.findByEmail(stakeholder.getEmail().toLowerCase().trim())
+            .ifPresent(u -> stakeholder.setUserId(u.getUserId()));
     }
 
     private static StakeholderImportResult.RowError err(int row, String message) {

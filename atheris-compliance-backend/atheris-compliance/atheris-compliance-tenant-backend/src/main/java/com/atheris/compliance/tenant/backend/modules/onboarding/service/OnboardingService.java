@@ -59,6 +59,7 @@ public class OnboardingService {
     private final LdapAuthService ldapAuth;
     private final SmtpSettingsService smtpSettings;
     private final com.atheris.compliance.tenant.backend.modules.org.service.DefaultOrgSeedService orgSeedService;
+    private final com.atheris.compliance.tenant.backend.modules.org.repository.OwnerRepository owners;
 
     private static final String ACTIVE = "active";
     private static final String PENDING = "pending";
@@ -203,7 +204,14 @@ public class OnboardingService {
             u.setPasswordHash(passwordHash);
         }
         u.setInviteStatus(inviteStatus);
-        return users.save(u);
+        User saved = users.save(u);
+        owners.findFirstByEmailIgnoreCase(email).ifPresent(stakeholder -> {
+            if (stakeholder.getUserId() == null) {
+                stakeholder.setUserId(saved.getUserId());
+                owners.save(stakeholder);
+            }
+        });
+        return saved;
     }
 
     private static String normalizeRole(String role) {

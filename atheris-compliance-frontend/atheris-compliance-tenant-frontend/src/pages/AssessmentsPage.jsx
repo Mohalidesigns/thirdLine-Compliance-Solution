@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
-import { Box, CircularProgress, Typography } from '@mui/material';
+import { Box, CircularProgress, Typography, ThemeProvider } from '@mui/material';
+import legacyControlsTheme from '../theme/legacyControlsTheme';
 import {
   PageHeader, SectionTabs, KpiCards, DataCard,
   PencilSquareIcon, DocumentTextIcon,
@@ -51,21 +52,23 @@ export default function AssessmentsPage() {
   ];
 
   return (
-    <Box>
-      <PageHeader
-        title="Assessments"
-        subtitle="Question bank, assessment templates, campaigns and reviews"
-      />
-      <SectionTabs tabs={tabs} value={tab} onChange={setTab} sx={{ mb: 3 }} />
-      {tab === 'questions' && <QuestionBankTab writable={writable} />}
-      {tab === 'templates' && <TemplatesTab writable={writable} />}
-      {tab === 'dashboard' && <DashboardTab stats={stats} loading={statsQuery.isPending} />}
-      {tab === 'approvals' && <ApprovalsTab />}
-      {tab === 'assessments' && <AssessmentsTab />}
-      {tab === 'reviews' && <ReviewsTab />}
-      {tab === 'final-approvals' && <FinalApprovalsTab />}
-      {tab === 'reports' && <ReportsTab />}
-    </Box>
+    <ThemeProvider theme={legacyControlsTheme}>
+      <Box>
+        <PageHeader
+          title="Assessments"
+          subtitle="Question bank, assessment templates, campaigns and reviews"
+        />
+        <SectionTabs tabs={tabs} value={tab} onChange={setTab} sx={{ mb: 3 }} />
+        {tab === 'questions' && <QuestionBankTab writable={writable} />}
+        {tab === 'templates' && <TemplatesTab writable={writable} />}
+        {tab === 'dashboard' && <DashboardTab stats={stats} loading={statsQuery.isPending} />}
+        {tab === 'approvals' && <ApprovalsTab />}
+        {tab === 'assessments' && <AssessmentsTab />}
+        {tab === 'reviews' && <ReviewsTab />}
+        {tab === 'final-approvals' && <FinalApprovalsTab />}
+        {tab === 'reports' && <ReportsTab />}
+      </Box>
+    </ThemeProvider>
   );
 }
 
